@@ -1,17 +1,39 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
+import { ListingTile } from '@/components/listing-tile';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { formatPoints } from '@/lib/format';
+import { fetchFavorites, type ListingCard } from '@/lib/listings';
+import { shareLink } from '@/lib/share';
+import { supabase } from '@/lib/supabase';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function ProfileScreen() {
   const { session, profile, signOut } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [favorites, setFavorites] = useState<ListingCard[]>([]);
+  const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      fetchFavorites().then(setFavorites).catch(() => undefined);
+      supabase
+        .from('points_balances')
+        .select('available, pending')
+        .eq('user_id', session.user.id)
+        .maybeSingle()
+        .then(({ data }) => setPoints(data ?? { available: 0, pending: 0 }));
+    }, [session]),
+  );
 
   if (!session) {
     return (
@@ -36,6 +58,19 @@ export default function ProfileScreen() {
         {session.user.phone ? `+${session.user.phone}` : session.user.email}
       </Text>
 
+      <View style={styles.points}>
+        <View style={styles.pointsCol}>
+          <Text variant="caption" style={styles.dark}>Баллы</Text>
+          <Text variant="title" style={styles.dark}>{formatPoints(points?.available ?? 0)}</Text>
+        </View>
+        {points?.pending ? (
+          <View style={styles.pointsCol}>
+            <Text variant="caption" style={styles.dark}>Скоро начислим</Text>
+            <Text variant="heading" style={styles.dark}>+{formatPoints(points.pending)}</Text>
+          </View>
+        ) : null}
+      </View>
+
       <View style={styles.card}>
         <Text variant="label" tone="muted">
           Ваша ссылка-приглашение
@@ -57,6 +92,31 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.favHead}>
+        <Text variant="heading">Избранное</Text>
+        {favorites.length ? (
+          <Pressable
+            onPress={async () => {
+              const r = await shareLink('favorites', null, 'Мои любимые букеты в Reflora').catch(() => null);
+              setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
+            }}>
+            <Text variant="label" tone="accent">Поделиться</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {shareNote ? <Text variant="caption" tone="muted">{shareNote}</Text> : null}
+      {favorites.length ? (
+        <View style={styles.grid}>
+          {favorites.map((f) => (
+            <View key={f.id} style={styles.cell}>
+              <ListingTile card={f} source="favorites" />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
+      )}
+
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
     </Screen>
   );
@@ -77,4 +137,10 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
   },
   signOut: { marginTop: space.xxl },
+  points: { flexDirection: 'row', gap: space.xl, backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  pointsCol: { gap: 2 },
+  dark: { color: colors.accentText },
+  favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  cell: { width: '47%' },
 });
