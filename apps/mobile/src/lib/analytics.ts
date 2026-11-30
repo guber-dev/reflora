@@ -1,0 +1,57 @@
+// Minimal product analytics: events go to the `events` table.
+// Never put addresses, phone numbers or recipient names into props.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+import { supabase } from './supabase';
+
+export type EventName =
+  | 'signup_completed'
+  | 'onboarding_completed'
+  | 'onboarding_skipped'
+  | 'listing_impression'
+  | 'listing_opened'
+  | 'swipe'
+  | 'favorite_added'
+  | 'share_created'
+  | 'share_opened'
+  | 'referral_attributed'
+  | 'connection_accepted'
+  | 'checkout_started'
+  | 'order_created'
+  | 'payment_claimed'
+  | 'payment_confirmed'
+  | 'order_completed'
+  | 'order_cancelled';
+
+const ANON_KEY = 'reflora.anonId';
+let anonId: string | null = null;
+
+async function getAnonId() {
+  if (anonId) return anonId;
+  try {
+    anonId = await AsyncStorage.getItem(ANON_KEY);
+    if (!anonId) {
+      anonId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      await AsyncStorage.setItem(ANON_KEY, anonId);
+    }
+  } catch {
+    anonId = 'unknown';
+  }
+  return anonId;
+}
+
+export async function track(name: EventName, props: Record<string, string | number | boolean | null> = {}) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    await supabase.from('events').insert({
+      name,
+      props,
+      user_id: data.session?.user.id ?? null,
+      anon_id: await getAnonId(),
+      platform: Platform.OS,
+    });
+  } catch {
+    // analytics must never break the app
+  }
+}

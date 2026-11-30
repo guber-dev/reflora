@@ -1,18 +1,29 @@
 {
   "expo": {
-    "name": "expo-probe",
-    "slug": "expo-probe",
+    "name": "Reflora",
+    "slug": "reflora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "expoprobe",
-    "userInterfaceStyle": "automatic",
+    "scheme": "reflora",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E0E0F",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "me.reflora.app",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:reflora.me"],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Нужен доступ к фото, чтобы добавить снимки букета.",
+        "NSCameraUsageDescription": "Нужна камера, чтобы сфотографировать букет."
+      }
     },
     "android": {
+      "package": "me.reflora.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0E0E0F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,7 +31,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Reflora",
+      "shortName": "Reflora",
+      "lang": "ru",
+      "themeColor": "#0E0E0F",
+      "backgroundColor": "#0E0E0F",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,10 +45,18 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0E0E0F",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-apple-authentication",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        { "photosPermission": "Нужен доступ к фото, чтобы добавить снимки букета." }
       ]
     ],
     "experiments": {
