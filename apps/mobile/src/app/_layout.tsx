@@ -31,6 +31,8 @@ function RootStack() {
       <Stack.Screen name="listing/[id]" />
       <Stack.Screen name="checkout/[id]" />
       <Stack.Screen name="order/[id]" />
+      <Stack.Screen name="admin" />
+      <Stack.Screen name="legal/privacy" />
     </Stack>
   );
 }

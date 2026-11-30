@@ -74,7 +74,11 @@ export default function SignInScreen() {
       ) : null}
 
       <Text variant="caption" tone="faint" style={styles.legal}>
-        Продолжая, вы соглашаетесь с пользовательским соглашением и политикой конфиденциальности.
+        Продолжая, вы соглашаетесь с{' '}
+        <Text variant="caption" tone="muted" onPress={() => router.push('/legal/privacy')} style={styles.link}>
+          политикой конфиденциальности
+        </Text>
+        .
       </Text>
     </Screen>
   );
@@ -87,4 +91,5 @@ const styles = StyleSheet.create({
   apple: { height: 52, width: '100%' },
   error: { marginTop: space.lg },
   legal: { marginTop: space.xxl, textAlign: 'center' },
+  link: { textDecorationLine: 'underline' },
 });

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
 import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
@@ -21,11 +22,13 @@ export default function ProfileScreen() {
   const [favorites, setFavorites] = useState<ListingCard[]>([]);
   const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
       fetchFavorites().then(setFavorites).catch(() => undefined);
+      myAdminRole().then((r) => setIsAdmin(!!r)).catch(() => undefined);
       supabase
         .from('points_balances')
         .select('available, pending')
@@ -117,6 +120,7 @@ export default function ProfileScreen() {
         <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
       )}
 
+      {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
     </Screen>
   );

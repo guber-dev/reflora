@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["H8V94H9P5W.me.reflora.app"],
+        "components": [
+          { "/": "/s/*" },
+          { "/": "/i/*" },
+          { "/": "/listing/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["H8V94H9P5W.me.reflora.app"] }
+}
