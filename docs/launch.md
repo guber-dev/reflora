@@ -23,7 +23,8 @@ on conflict (user_id) do update set role = excluded.role;
 
 ## 4. Сайт reflora.me (Vercel, бесплатно)
 1. vercel.com → войти через GitHub → Add New Project → репозиторий `guber-dev/reflora`.
-2. Root Directory: `apps/mobile`. Остальное подтянется из `apps/mobile/vercel.json`. Deploy.
+2. Root Directory оставьте `./` — настройки сборки лежат в `vercel.json` в корне репозитория. Framework Preset: Other. Deploy.
+   Код должен быть в ветке `main` (PR #1 смёржен), иначе Vercel соберёт пустой репозиторий.
 3. Project → Settings → Domains → добавить `reflora.me` и `www.reflora.me`.
    Vercel покажет DNS-записи (A `76.76.21.21` и CNAME для www) — добавьте их у регистратора домена.
 4. Supabase → Authentication → URL Configuration: Site URL `https://reflora.me`,
