@@ -13,6 +13,7 @@ const nav = [
   { href: '/admin', label: 'Сводка' },
   { href: '/admin/orders', label: 'Заказы и оплаты' },
   { href: '/admin/listings', label: 'Модерация' },
+  { href: '/admin/reports', label: 'Жалобы' },
   { href: '/admin/payments', label: 'QR-реквизиты' },
   { href: '/admin/settings', label: 'Настройки' },
 ] as const;

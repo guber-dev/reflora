@@ -140,3 +140,37 @@ export async function saveSetting(key: string, value: unknown) {
   const { error } = await supabase.rpc('set_setting', { p_key: key, p_value: value, p_comment: null });
   if (error) throw error;
 }
+
+export type ListingReport = {
+  id: string;
+  reason: string;
+  created_at: string;
+  listing: { id: string; title: string; status: string; photos: { storage_path: string; position: number }[] } | null;
+};
+
+export async function openListingReports(): Promise<ListingReport[]> {
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id, reason, created_at, target_id')
+    .eq('target_type', 'listing')
+    .eq('status', 'open')
+    .order('created_at');
+  if (error) throw error;
+  const rows = data ?? [];
+  const ids = [...new Set(rows.map((r) => r.target_id as string))];
+  const { data: listings } = ids.length
+    ? await supabase.from('listings').select('id, title, status, photos:listing_photos(storage_path, position)').in('id', ids)
+    : { data: [] };
+  const byId = new Map((listings ?? []).map((l) => [l.id as string, l]));
+  return rows.map((r) => ({
+    id: r.id as string,
+    reason: r.reason as string,
+    created_at: r.created_at as string,
+    listing: (byId.get(r.target_id as string) as ListingReport['listing']) ?? null,
+  }));
+}
+
+export async function resolveListingReport(id: string, hide: boolean) {
+  const { error } = await supabase.rpc('resolve_listing_report', { p_report: id, p_hide: hide });
+  if (error) throw error;
+}
