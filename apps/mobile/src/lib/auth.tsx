@@ -26,15 +26,12 @@ export type Profile = {
   created_at: string;
 };
 
-export type OtpChannel = 'sms' | 'whatsapp';
 
 type AuthState = {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
-  sendPhoneCode: (phone: string, channel: OtpChannel) => Promise<void>;
-  verifyPhoneCode: (phone: string, code: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -77,16 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
-
-  const sendPhoneCode = useCallback(async (phone: string, channel: OtpChannel) => {
-    const { error } = await supabase.auth.signInWithOtp({ phone, options: { channel } });
-    if (error) throw error;
-  }, []);
-
-  const verifyPhoneCode = useCallback(async (phone: string, token: string) => {
-    const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
-    if (error) throw error;
-  }, []);
 
   const signInWithGoogle = useCallback(async () => {
     if (Platform.OS === 'web') {
@@ -155,13 +142,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       loading,
       refreshProfile: () => loadProfile(session?.user.id),
-      sendPhoneCode,
-      verifyPhoneCode,
       signInWithGoogle,
       signInWithApple,
       signOut,
     }),
-    [session, profile, loading, loadProfile, sendPhoneCode, verifyPhoneCode, signInWithGoogle, signInWithApple, signOut],
+    [session, profile, loading, loadProfile, signInWithGoogle, signInWithApple, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

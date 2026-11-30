@@ -26,7 +26,6 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="auth/verify" options={{ presentation: 'modal' }} />
       <Stack.Screen name="s/[code]" />
     </Stack>
   );
