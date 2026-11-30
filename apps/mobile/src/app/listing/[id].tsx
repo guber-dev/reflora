@@ -11,6 +11,7 @@ import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard, toggleFavorite } from '@/lib/listings';
+import { reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
 import { colors, layout, radius, space } from '@/theme/tokens';
 
@@ -25,6 +26,8 @@ export default function ListingScreen() {
   const [fav, setFav] = useState(false);
   const [page, setPage] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
   const photoW = Math.min(width, layout.maxContentWidth);
 
   useEffect(() => {
@@ -74,6 +77,17 @@ export default function ListingScreen() {
       if (r === 'copied') setNote('Ссылка скопирована');
     } catch {
       setNote('Не получилось создать ссылку');
+    }
+  }
+
+  async function onReport(reason: string) {
+    if (!session) return router.push('/auth');
+    try {
+      await reportListing(card!.id, reason);
+      setReported(true);
+      setReportOpen(false);
+    } catch {
+      setNote('Не получилось отправить жалобу, попробуйте ещё раз');
     }
   }
 
@@ -149,6 +163,33 @@ export default function ListingScreen() {
             </View>
             {card.description ? <Text tone="dark" style={styles.desc}>{card.description}</Text> : null}
             {note ? <Text variant="caption" tone="darkMuted">{note}</Text> : null}
+            {!card.is_mine ? (
+              <View style={styles.report}>
+                {reported ? (
+                  <Text variant="caption" tone="darkMuted">Спасибо, жалоба отправлена. Мы проверим букет в течение суток.</Text>
+                ) : reportOpen ? (
+                  <>
+                    <Text variant="label" tone="dark">Что не так с букетом?</Text>
+                    {reportReasons.map((r) => (
+                      <Pressable key={r} accessibilityRole="button" onPress={() => onReport(r)} style={styles.reportReason}>
+                        <Text tone="dark">{r}</Text>
+                      </Pressable>
+                    ))}
+                    <Pressable accessibilityRole="button" onPress={() => setReportOpen(false)}>
+                      <Text variant="caption" tone="darkMuted">Отмена</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => (session ? setReportOpen(true) : router.push('/auth'))}
+                    style={styles.reportLink}>
+                    <Ionicons name="flag-outline" size={14} color={colors.paperMuted} />
+                    <Text variant="caption" tone="darkMuted">Пожаловаться на объявление</Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : null}
           </View>
         </View>
       </ScrollView>
@@ -195,6 +236,9 @@ function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionic
 }
 
 const styles = StyleSheet.create({
+  report: { marginTop: space.lg, gap: space.sm },
+  reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
+  reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.paperMuted },
   root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { alignItems: 'center', paddingBottom: 120 },

@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { deleteMyAccount } from '@/lib/account';
 import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
 import { formatPoints } from '@/lib/format';
@@ -23,6 +24,23 @@ export default function ProfileScreen() {
   const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function onDeleteAccount() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteMyAccount();
+      setConfirmDelete(false);
+      await signOut();
+    } catch {
+      setDeleteError('Не получилось удалить аккаунт. Попробуйте ещё раз или напишите нам.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -122,6 +140,23 @@ export default function ProfileScreen() {
 
       {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
+
+      {confirmDelete ? (
+        <View style={styles.deleteBox}>
+          <Text variant="heading">Удалить аккаунт?</Text>
+          <Text tone="muted">
+            Мы удалим профиль, избранное, адреса, контакты и баллы, а ваши букеты снимем с продажи. Вход через
+            Google или Apple будет отвязан. Оплаченные заказы останутся у продавца без ваших данных. Отменить это нельзя.
+          </Text>
+          {deleteError ? <Text tone="accent">{deleteError}</Text> : null}
+          <Button title="Удалить навсегда" loading={deleting} onPress={onDeleteAccount} />
+          <Button title="Отмена" variant="secondary" onPress={() => setConfirmDelete(false)} />
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={styles.deleteLink}>
+          <Text variant="caption" tone="faint">Удалить аккаунт</Text>
+        </Pressable>
+      )}
     </Screen>
   );
 }
@@ -141,6 +176,8 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
   },
   signOut: { marginTop: space.xxl },
+  deleteLink: { alignSelf: 'center', paddingVertical: space.lg, marginTop: space.md },
+  deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
   points: { flexDirection: 'row', gap: space.xl, backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
   pointsCol: { gap: 2 },
   dark: { color: colors.accentText },

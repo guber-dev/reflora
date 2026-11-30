@@ -26,7 +26,7 @@ Team ID: `H8V94H9P5W`.
 3. Keys → «+» → имя `Reflora Sign in`, отметить Sign In with Apple → Configure → `me.reflora.app` → Register.
    Скачать .p8 (скачивается один раз!) и записать Key ID. Файл никому не пересылать.
 4. Supabase → Providers → Apple → включить:
-   - Client IDs: `me.reflora.app,me.reflora.web`
+   - Client IDs: `me.reflora.web,me.reflora.app` (Services ID первым: Supabase берёт первый ID для входа на сайте)
    - Secret Key: подписанный ключ (JWT) из Team ID, Key ID и .p8. Генератор — на странице документации Supabase «Login with Apple». Ключ действует 6 месяцев, потом сгенерировать заново.
 
 ## 4. Сделать себя администратором
