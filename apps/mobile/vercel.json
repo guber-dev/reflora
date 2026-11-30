@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npx expo export -p web",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/((?!_expo|assets|\\.well-known|favicon).*)", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
+  ]
+}

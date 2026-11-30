@@ -1,0 +1,110 @@
+import { supabase } from './supabase';
+
+export type MySeller = { id: string; name: string; type: 'shop' | 'private'; district_id: string | null };
+export type MyListing = { id: string; title: string; price_minor: number; status: string; rejection_reason: string | null; created_at: string };
+
+export const listingStatusLabel: Record<string, string> = {
+  draft: 'Черновик',
+  pending_review: 'На проверке',
+  active: 'Опубликован',
+  sold: 'Продан',
+  hidden: 'Скрыт',
+  rejected: 'Отклонён',
+};
+
+export async function mySeller(): Promise<MySeller | null> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return null;
+  const { data } = await supabase.from('sellers').select('id, name, type, district_id').eq('user_id', u.user.id).maybeSingle();
+  return (data as MySeller) ?? null;
+}
+
+export async function becomeSeller(input: { name: string; type: 'shop' | 'private'; districtId: string | null; whatsapp: string | null }) {
+  const { data: u } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('sellers')
+    .insert({
+      user_id: u.user!.id,
+      name: input.name,
+      type: input.type,
+      district_id: input.districtId,
+      contact_whatsapp: input.whatsapp,
+    })
+    .select('id, name, type, district_id')
+    .single();
+  if (error) throw error;
+  return data as MySeller;
+}
+
+export async function myListings(sellerId: string): Promise<MyListing[]> {
+  const { data } = await supabase
+    .from('listings')
+    .select('id, title, price_minor, status, rejection_reason, created_at')
+    .eq('seller_id', sellerId)
+    .order('created_at', { ascending: false });
+  return (data ?? []) as MyListing[];
+}
+
+async function uploadPhoto(uri: string, mime: string | undefined): Promise<string> {
+  const { data: u } = await supabase.auth.getUser();
+  const ext = mime?.includes('png') ? 'png' : mime?.includes('webp') ? 'webp' : 'jpg';
+  const path = `${u.user!.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const { error } = await supabase.storage.from('listing-photos').upload(path, body, { contentType: mime ?? 'image/jpeg' });
+  if (error) throw error;
+  return path;
+}
+
+export type NewListing = {
+  sellerId: string;
+  title: string;
+  composition: string;
+  description: string;
+  priceMinor: number;
+  oldPriceMinor: number | null;
+  quantity: number;
+  condition: 'new' | 'excellent' | 'good';
+  districtId: string | null;
+  pickup: boolean;
+  delivery: boolean;
+  deliveryPriceMinor: number;
+  tagIds: string[];
+  photos: { uri: string; mime?: string }[];
+};
+
+/** Uploads photos, then creates the listing for moderation. */
+export async function submitListing(l: NewListing): Promise<string> {
+  const paths: string[] = [];
+  for (const p of l.photos) paths.push(await uploadPhoto(p.uri, p.mime));
+  const { data, error } = await supabase
+    .from('listings')
+    .insert({
+      seller_id: l.sellerId,
+      title: l.title,
+      composition: l.composition || null,
+      description: l.description || null,
+      price_minor: l.priceMinor,
+      old_price_minor: l.oldPriceMinor,
+      quantity: l.quantity,
+      condition: l.condition,
+      received_at: new Date().toISOString().slice(0, 10),
+      district_id: l.districtId,
+      pickup_available: l.pickup,
+      delivery_available: l.delivery,
+      delivery_price_minor: l.delivery ? l.deliveryPriceMinor : 0,
+      status: 'pending_review',
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  const id = data.id as string;
+  if (paths.length) {
+    const { error: e1 } = await supabase.from('listing_photos').insert(paths.map((storage_path, position) => ({ listing_id: id, storage_path, position })));
+    if (e1) throw e1;
+  }
+  if (l.tagIds.length) {
+    const { error: e2 } = await supabase.from('listing_tags').insert(l.tagIds.map((taxonomy_id) => ({ listing_id: id, taxonomy_id })));
+    if (e2) throw e2;
+  }
+  return id;
+}

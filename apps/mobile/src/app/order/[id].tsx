@@ -1,0 +1,169 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { Button, Screen, Text } from '@/components/ui';
+import { track } from '@/lib/analytics';
+import { formatMoney } from '@/lib/format';
+import { cancelOrder, claimPayment, fetchOrder, getPayment, type Order, type Payment, qrUrl, statusLabel } from '@/lib/orders';
+import { colors, radius, space } from '@/theme/tokens';
+
+function useCountdown(until: string | null) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [until]);
+  if (!until) return null;
+  const left = Math.max(0, new Date(until).getTime() - now);
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  return { left, text: `${m}:${s.toString().padStart(2, '0')}` };
+}
+
+export default function OrderScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [busy, setBusy] = useState<null | 'claim' | 'cancel'>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  const load = useCallback(async () => {
+    const o = await fetchOrder(id!);
+    if (!o) return setMissing(true);
+    setOrder(o);
+    setPayment(await getPayment(id!).catch(() => null));
+  }, [id]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 15000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const timer = useCountdown(order?.status === 'created' ? order.reserved_until : null);
+
+  if (missing) {
+    return (
+      <Screen>
+        <Text variant="heading">Заказ не найден</Text>
+        <Button title="К заказам" variant="secondary" onPress={() => router.replace('/orders')} style={styles.cta} />
+      </Screen>
+    );
+  }
+  if (!order) {
+    return (
+      <Screen>
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
+      </Screen>
+    );
+  }
+
+  const expired = order.status === 'created' && timer?.left === 0;
+
+  async function run(kind: 'claim' | 'cancel') {
+    setError(null);
+    setBusy(kind);
+    try {
+      if (kind === 'claim') {
+        await claimPayment(order!.id);
+        track('payment_claimed', { order_number: order!.number });
+      } else {
+        await cancelOrder(order!.id, 'buyer_cancelled');
+        track('order_cancelled', { order_number: order!.number, by: 'buyer' });
+      }
+      await load();
+    } catch {
+      setError(kind === 'claim' ? 'Время брони истекло или заказ уже изменился.' : 'Не получилось отменить заказ.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Screen scroll edges={['top', 'bottom']}>
+      <View style={styles.top}>
+        <Button title="Заказы" variant="ghost" onPress={() => router.replace('/orders')} />
+      </View>
+      <Text variant="caption" tone="muted">Заказ №{order.number}</Text>
+      <Text variant="title">{statusLabel[order.status]}</Text>
+      <Text tone="muted" style={styles.sub}>{order.listing?.title}</Text>
+
+      {order.status === 'created' && !expired ? (
+        <View style={styles.payBox}>
+          <View style={styles.amountRow}>
+            <Text variant="heading" tone="dark">К оплате</Text>
+            <Text variant="title" tone="dark">{formatMoney(order.total_minor)}</Text>
+          </View>
+          {payment?.qr_image_path ? (
+            <Image source={{ uri: qrUrl(payment.qr_image_path) }} style={styles.qr} contentFit="contain" />
+          ) : (
+            <View style={[styles.qr, styles.qrEmpty]}>
+              <Ionicons name="qr-code-outline" size={64} color={colors.paperMuted} />
+              <Text tone="darkMuted" style={styles.centerText}>Реквизиты ещё не добавлены. Мы свяжемся с вами.</Text>
+            </View>
+          )}
+          {payment?.bank || payment?.holder_name ? (
+            <Text tone="dark" style={styles.centerText}>{[payment.bank, payment.holder_name].filter(Boolean).join(' · ')}</Text>
+          ) : null}
+          <Text variant="caption" tone="darkMuted" style={styles.centerText}>
+            В комментарии к переводу укажите: {payment?.reference ?? `Reflora ${order.number}`}
+          </Text>
+          {timer ? <Text variant="label" tone="dark" style={styles.centerText}>Бронь действует ещё {timer.text}</Text> : null}
+        </View>
+      ) : null}
+
+      {expired ? <Text tone="danger" style={styles.sub}>Время брони истекло. Если вы уже перевели деньги, напишите в поддержку.</Text> : null}
+      {order.status === 'awaiting_confirmation' ? (
+        <Text tone="muted" style={styles.sub}>Мы проверяем перевод. Обычно это занимает до 30 минут.</Text>
+      ) : null}
+
+      {error ? <Text tone="danger" style={styles.sub}>{error}</Text> : null}
+
+      {order.status === 'created' && !expired ? (
+        <View style={styles.actions}>
+          <Button title="Я оплатил" onPress={() => run('claim')} loading={busy === 'claim'} />
+          <Button title="Отменить заказ" variant="ghost" onPress={() => run('cancel')} loading={busy === 'cancel'} />
+        </View>
+      ) : null}
+
+      <View style={styles.summary}>
+        <Line label="Букет" value={formatMoney(order.item_price_minor)} />
+        {order.delivery_price_minor ? <Line label="Доставка" value={formatMoney(order.delivery_price_minor)} /> : null}
+        <Line label="Получение" value={order.delivery_type === 'pickup' ? 'Самовывоз' : 'Доставка'} />
+        {order.card_note ? <Line label="Открытка" value={order.card_note} /> : null}
+      </View>
+    </Screen>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.line}>
+      <Text tone="muted">{label}</Text>
+      <Text style={styles.lineValue}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  centerText: { textAlign: 'center' },
+  top: { alignItems: 'flex-start', marginBottom: space.md },
+  sub: { marginTop: space.sm },
+  payBox: { marginTop: space.xl, backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.xl, gap: space.md },
+  amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  qr: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: '#fff' },
+  qrEmpty: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
+  actions: { marginTop: space.xl, gap: space.sm },
+  cta: { marginTop: space.xl },
+  summary: { marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: space.sm },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
+  lineValue: { flexShrink: 1, textAlign: 'right' },
+});

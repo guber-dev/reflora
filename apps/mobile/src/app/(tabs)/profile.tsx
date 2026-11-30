@@ -1,0 +1,150 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Clipboard from 'expo-clipboard';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { EmptyState } from '@/components/empty-state';
+import { ListingTile } from '@/components/listing-tile';
+import { Button, Screen, Text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { myAdminRole } from '@/lib/admin';
+import { config } from '@/lib/config';
+import { formatPoints } from '@/lib/format';
+import { fetchFavorites, type ListingCard } from '@/lib/listings';
+import { shareLink } from '@/lib/share';
+import { supabase } from '@/lib/supabase';
+import { colors, radius, space } from '@/theme/tokens';
+
+export default function ProfileScreen() {
+  const { session, profile, signOut } = useAuth();
+  const [copied, setCopied] = useState(false);
+  const [favorites, setFavorites] = useState<ListingCard[]>([]);
+  const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      fetchFavorites().then(setFavorites).catch(() => undefined);
+      myAdminRole().then((r) => setIsAdmin(!!r)).catch(() => undefined);
+      supabase
+        .from('points_balances')
+        .select('available, pending')
+        .eq('user_id', session.user.id)
+        .maybeSingle()
+        .then(({ data }) => setPoints(data ?? { available: 0, pending: 0 }));
+    }, [session]),
+  );
+
+  if (!session) {
+    return (
+      <Screen>
+        <Text variant="title">Профиль</Text>
+        <EmptyState
+          icon="person"
+          title="Войдите в Reflora"
+          text="Сохраняйте избранное, делитесь букетами и получайте баллы за приглашения."
+          action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
+        />
+      </Screen>
+    );
+  }
+
+  const inviteLink = profile ? `${config.siteUrl}/i/${profile.referral_code}` : '';
+
+  return (
+    <Screen scroll>
+      <Text variant="title">{profile?.display_name || 'Профиль'}</Text>
+      <Text tone="muted" style={styles.sub}>
+        {session.user.phone ? `+${session.user.phone}` : session.user.email}
+      </Text>
+
+      <View style={styles.points}>
+        <View style={styles.pointsCol}>
+          <Text variant="caption" style={styles.dark}>Баллы</Text>
+          <Text variant="title" style={styles.dark}>{formatPoints(points?.available ?? 0)}</Text>
+        </View>
+        {points?.pending ? (
+          <View style={styles.pointsCol}>
+            <Text variant="caption" style={styles.dark}>Скоро начислим</Text>
+            <Text variant="heading" style={styles.dark}>+{formatPoints(points.pending)}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
+        <Text variant="label" tone="muted">
+          Ваша ссылка-приглашение
+        </Text>
+        <Text variant="heading">{inviteLink}</Text>
+        <Text variant="caption" tone="faint">
+          За каждую покупку приглашённого друга вы получаете баллы.
+        </Text>
+        <Pressable
+          onPress={async () => {
+            await Clipboard.setStringAsync(inviteLink);
+            setCopied(true);
+          }}
+          style={styles.copy}>
+          <Ionicons name={copied ? 'checkmark' : 'copy'} size={16} color={colors.accentText} />
+          <Text variant="label" style={{ color: colors.accentText }}>
+            {copied ? 'Скопировано' : 'Скопировать'}
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.favHead}>
+        <Text variant="heading">Избранное</Text>
+        {favorites.length ? (
+          <Pressable
+            onPress={async () => {
+              const r = await shareLink('favorites', null, 'Мои любимые букеты в Reflora').catch(() => null);
+              setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
+            }}>
+            <Text variant="label" tone="accent">Поделиться</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {shareNote ? <Text variant="caption" tone="muted">{shareNote}</Text> : null}
+      {favorites.length ? (
+        <View style={styles.grid}>
+          {favorites.map((f) => (
+            <View key={f.id} style={styles.cell}>
+              <ListingTile card={f} source="favorites" />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
+      )}
+
+      {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
+      <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  sub: { marginTop: space.xs, marginBottom: space.xl },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  copy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    marginTop: space.sm,
+  },
+  signOut: { marginTop: space.xxl },
+  points: { flexDirection: 'row', gap: space.xl, backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  pointsCol: { gap: 2 },
+  dark: { color: colors.accentText },
+  favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  cell: { width: '47%' },
+});

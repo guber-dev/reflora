@@ -1,0 +1,40 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { BouquetPhoto } from '@/components/bouquet-photo';
+import { Text } from '@/components/ui';
+import { track } from '@/lib/analytics';
+import { formatMoney } from '@/lib/format';
+import type { ListingCard } from '@/lib/listings';
+import { colors, radius, space } from '@/theme/tokens';
+
+export function ListingTile({ card, source }: { card: ListingCard; source: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={card.title}
+      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}
+      onPress={() => {
+        track('listing_opened', { listing_id: card.id, source });
+        router.push({ pathname: '/listing/[id]', params: { id: card.id } });
+      }}>
+      <View style={styles.photo}>
+        <BouquetPhoto card={card} />
+        {card.seller_is_demo ? (
+          <View style={styles.demo}>
+            <Text variant="caption" style={{ color: colors.accentText }}>ТЕСТ</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text variant="label" style={styles.price}>{formatMoney(card.price_minor)}</Text>
+      <Text variant="caption" tone="muted" numberOfLines={1}>{card.title}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  tile: { flex: 1, gap: 2 },
+  photo: { aspectRatio: 0.8, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: space.xs },
+  price: { fontSize: 16 },
+  demo: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: colors.warning, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
+});

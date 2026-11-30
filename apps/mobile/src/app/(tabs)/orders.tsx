@@ -1,0 +1,84 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+
+import { EmptyState } from '@/components/empty-state';
+import { Screen, Text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { formatMoney } from '@/lib/format';
+import { myOrders, type Order, statusLabel } from '@/lib/orders';
+import { colors, radius, space } from '@/theme/tokens';
+
+const activeStatuses = ['created', 'awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
+
+export default function OrdersScreen() {
+  const { session } = useAuth();
+  const [orders, setOrders] = useState<Order[] | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      myOrders().then(setOrders).catch(() => setOrders([]));
+    }, [session]),
+  );
+
+  if (!session) {
+    return (
+      <Screen>
+        <Text variant="title">Заказы</Text>
+        <EmptyState icon="receipt" title="Войдите, чтобы видеть заказы" text="Покупки и продажи в одном месте." action={{ title: 'Войти', href: '/auth' }} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Text variant="title" style={styles.title}>Заказы</Text>
+      {orders === null ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
+      ) : orders.length === 0 ? (
+        <EmptyState icon="receipt" title="Пока нет заказов" text="Выберите букет в ленте или каталоге." action={{ title: 'К букетам', href: '/' }} />
+      ) : (
+        <FlatList
+          data={orders}
+          keyExtractor={(o) => o.id}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <Pressable
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+              onPress={() => router.push({ pathname: '/order/[id]', params: { id: item.id } })}>
+              <View style={styles.rowText}>
+                <Text variant="heading" numberOfLines={1}>{item.listing?.title ?? `Заказ №${item.number}`}</Text>
+                <Text variant="caption" tone="muted">
+                  №{item.number} · {new Date(item.created_at).toLocaleDateString('ru-RU')}
+                </Text>
+              </View>
+              <View style={styles.right}>
+                <Text variant="label">{formatMoney(item.total_minor)}</Text>
+                <View style={[styles.badge, activeStatuses.includes(item.status) && styles.badgeActive]}>
+                  <Text variant="caption" style={activeStatuses.includes(item.status) ? styles.badgeTextActive : undefined}>
+                    {statusLabel[item.status]}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          )}
+        />
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { marginBottom: space.lg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  list: { gap: space.sm, paddingBottom: space.xxl },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  rowText: { flex: 1, gap: 2 },
+  right: { alignItems: 'flex-end', gap: space.xs },
+  badge: { borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
+  badgeActive: { backgroundColor: colors.accent },
+  badgeTextActive: { color: colors.accentText },
+});
