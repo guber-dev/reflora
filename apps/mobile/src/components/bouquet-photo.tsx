@@ -5,10 +5,29 @@ import { type ImageStyle, Platform, StyleSheet, View, type ViewStyle } from 'rea
 import { type ListingCard, photoUrl, placeholderColors } from '@/lib/listings';
 
 /** First photo of a bouquet, or a tinted placeholder for test bouquets without photos. */
-export function BouquetPhoto({ card, index = 0, style }: { card: Pick<ListingCard, 'photos' | 'tags'>; index?: number; style?: ViewStyle }) {
+export function BouquetPhoto({
+  card,
+  index = 0,
+  style,
+  fade = true,
+}: {
+  card: Pick<ListingCard, 'photos' | 'tags'>;
+  index?: number;
+  style?: ViewStyle;
+  /** Fade the photo in on load. Off in the swipe deck, where photos are prefetched. */
+  fade?: boolean;
+}) {
   const path = card.photos[index];
   if (path) {
-    return <Image source={{ uri: photoUrl(path) }} style={[styles.fill as ImageStyle, style as ImageStyle]} contentFit="cover" transition={150} />;
+    return (
+      <Image
+        source={{ uri: photoUrl(path) }}
+        style={[styles.fill as ImageStyle, style as ImageStyle]}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        transition={fade ? 150 : 0}
+      />
+    );
   }
   const [a, b] = placeholderColors(card);
   return (
@@ -28,6 +47,12 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   center: { alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Warm the image cache for cards that are about to be shown. */
+export function prefetchPhotos(cards: Pick<ListingCard, 'photos'>[]) {
+  const urls = cards.flatMap((c) => (c.photos[0] ? [photoUrl(c.photos[0])] : []));
+  if (urls.length) Image.prefetch(urls, 'memory-disk').catch(() => undefined);
+}
 
 /** CSS gradient on web, experimental_backgroundImage on native, solid colour as fallback. */
 export function gradient(css: string, fallback: string): ViewStyle {
