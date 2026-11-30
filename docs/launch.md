@@ -30,15 +30,14 @@ on conflict (user_id) do update set role = excluded.role;
 4. Supabase → Authentication → URL Configuration: Site URL `https://reflora.me`,
    Redirect URLs `https://reflora.me/**`, `reflora://auth/callback`.
 
-## 5. iOS (TestFlight) — Mac не нужен
-Сборка идёт в облаке Expo (EAS Build). Команды можно запустить на любом компьютере с Node.js
-(Windows, Mac или Linux) — или попросите Claude запустить их на вашем компьютере.
-1. Создайте бесплатный аккаунт на expo.dev.
-2. В папке `apps/mobile`: `npx eas-cli login`, затем `npx eas-cli build -p ios --profile production`.
-   EAS сам создаст сертификаты — войдите своим Apple ID, когда спросит.
-3. `npx eas-cli submit -p ios` — сборка уйдёт в App Store Connect → TestFlight.
-4. В App Store Connect заполните карточку: описание, скриншоты, ссылка на политику
-   `https://reflora.me/legal/privacy`, категория «Покупки».
+## 5. iOS (TestFlight)
+Готово 1 декабря 2026: приложение Reflora создано в App Store Connect (ID 6841113547), сборка 1.0.0 (5)
+в TestFlight, группа «Team (Expo)», вы добавлены тестировщиком.
+Новые сборки Claude делает на вашем Mac (папка `~/reflora`): `eas build --local`, загрузка ключом
+App Store Connect API «Reflora EAS» (файл в `~/.appstoreconnect/private_keys`). Бесплатные облачные сборки
+Expo ограничены числом в месяц, поэтому локальная сборка — основной путь.
+Осталось: в App Store Connect заполнить карточку для публикации (описание, скриншоты, политика
+`https://reflora.me/legal/privacy`, категория «Покупки»).
 
 ## 6. Перед открытием для всех
 - Юрист проверяет политику конфиденциальности (`apps/mobile/src/app/legal/privacy.tsx`).
