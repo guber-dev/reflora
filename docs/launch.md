@@ -29,9 +29,11 @@ on conflict (user_id) do update set role = excluded.role;
 4. Supabase → Authentication → URL Configuration: Site URL `https://reflora.me`,
    Redirect URLs `https://reflora.me/**`, `reflora://auth/callback`.
 
-## 5. iOS (TestFlight)
+## 5. iOS (TestFlight) — Mac не нужен
+Сборка идёт в облаке Expo (EAS Build). Команды можно запустить на любом компьютере с Node.js
+(Windows, Mac или Linux) — или попросите Claude запустить их на вашем компьютере.
 1. Создайте бесплатный аккаунт на expo.dev.
-2. На Mac в папке `apps/mobile`: `npx eas-cli login`, затем `npx eas-cli build -p ios --profile production`.
+2. В папке `apps/mobile`: `npx eas-cli login`, затем `npx eas-cli build -p ios --profile production`.
    EAS сам создаст сертификаты — войдите своим Apple ID, когда спросит.
 3. `npx eas-cli submit -p ios` — сборка уйдёт в App Store Connect → TestFlight.
 4. В App Store Connect заполните карточку: описание, скриншоты, ссылка на политику
