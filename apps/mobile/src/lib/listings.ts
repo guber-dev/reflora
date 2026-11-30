@@ -1,0 +1,99 @@
+import { publicUrl, supabase } from './supabase';
+
+export type Tag = { id: string; kind: 'flower' | 'color' | 'style' | 'format'; slug: string; name: string };
+
+export type ListingCard = {
+  id: string;
+  title: string;
+  description: string | null;
+  composition: string | null;
+  price_minor: number;
+  old_price_minor: number | null;
+  currency: string;
+  condition: 'new' | 'excellent' | 'good' | null;
+  received_at: string | null;
+  pickup_available: boolean;
+  delivery_available: boolean;
+  delivery_price_minor: number;
+  status: string;
+  available_qty: number;
+  seller_id: string;
+  seller_name: string;
+  seller_type: 'shop' | 'private';
+  seller_is_demo: boolean;
+  district_name: string | null;
+  photos: string[];
+  tags: Tag[];
+  published_at: string | null;
+  is_favorite?: boolean;
+  is_mine?: boolean;
+};
+
+export type FeedSource = 'general' | 'personal' | 'recipient';
+export type SwipeDirection = 'left' | 'up' | 'right';
+export type SortKey = 'new' | 'cheap' | 'expensive';
+
+export function photoUrl(path: string) {
+  return /^https?:\/\//.test(path) ? path : publicUrl('listing-photos', path);
+}
+
+export async function fetchFeed(exclude: string[] = [], limit = 20): Promise<ListingCard[]> {
+  const { data, error } = await supabase.rpc('get_feed', { p_limit: limit, p_exclude: exclude });
+  if (error) throw error;
+  return (data ?? []) as ListingCard[];
+}
+
+export async function fetchListing(id: string): Promise<ListingCard | null> {
+  const { data, error } = await supabase.rpc('get_listing', { p_id: id });
+  if (error) throw error;
+  return (data as ListingCard | null) ?? null;
+}
+
+export async function searchListings(opts: { tags?: string[]; sort?: SortKey; offset?: number }): Promise<ListingCard[]> {
+  const { data, error } = await supabase.rpc('search_listings', {
+    p_tags: opts.tags?.length ? opts.tags : null,
+    p_sort: opts.sort ?? 'new',
+    p_offset: opts.offset ?? 0,
+  });
+  if (error) throw error;
+  return (data ?? []) as ListingCard[];
+}
+
+export async function recordSwipe(listing: string, direction: SwipeDirection, source: FeedSource = 'general') {
+  const { error } = await supabase.rpc('record_swipe', { p_listing: listing, p_direction: direction, p_source: source });
+  if (error) throw error;
+}
+
+export async function toggleFavorite(listing: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('toggle_favorite', { p_listing: listing });
+  if (error) throw error;
+  return !!data;
+}
+
+export async function fetchFavorites(): Promise<ListingCard[]> {
+  const { data, error } = await supabase.rpc('my_favorites');
+  if (error) throw error;
+  return (data ?? []) as ListingCard[];
+}
+
+export async function fetchTaxonomy(): Promise<Tag[]> {
+  const { data, error } = await supabase.from('taxonomy').select('id, kind, slug, name:name_ru').order('kind').order('sort');
+  if (error) throw error;
+  return (data ?? []) as Tag[];
+}
+
+/** Placeholder tint for bouquets without photos, from their colour tag. */
+const tint: Record<string, [string, string]> = {
+  white: ['#E9E4DC', '#BFB6A8'],
+  pink: ['#F4B6C8', '#C9708C'],
+  red: ['#E8505B', '#8E1F2B'],
+  peach: ['#FFC9A3', '#D98A5B'],
+  yellow: ['#F7DB6A', '#C99A1E'],
+  purple: ['#C8B0F0', '#7E5CB8'],
+  blue: ['#A9C8F5', '#5079B8'],
+  mixed: ['#F7C873', '#D9547A'],
+};
+export function placeholderColors(card: Pick<ListingCard, 'tags'>): [string, string] {
+  const c = card.tags.find((t) => t.kind === 'color');
+  return (c && tint[c.slug]) || ['#3A3A40', '#1F1F23'];
+}

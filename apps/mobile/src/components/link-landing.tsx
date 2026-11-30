@@ -12,7 +12,6 @@ import { colors } from '@/theme/tokens';
 /**
  * Landing for shared links (/s/<code>) and personal invites (/i/<code>).
  * Saves the code for referral attribution, then routes to what was shared.
- * Screens for a shared bouquet / favorites list / profile arrive in step 3.
  */
 export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'invite' }) {
   const [notFound, setNotFound] = useState(false);
@@ -32,7 +31,11 @@ export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'inv
         setNotFound(true);
         return;
       }
-      router.replace('/');
+      if (link.target_type === 'listing' && link.target_id) {
+        router.replace({ pathname: '/listing/[id]', params: { id: link.target_id } });
+      } else {
+        router.replace('/');
+      }
     })();
   }, [code, kind]);
 

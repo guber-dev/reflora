@@ -1,0 +1,135 @@
+import { publicUrl, supabase } from './supabase';
+
+export type OrderStatus =
+  | 'created' | 'awaiting_confirmation' | 'paid' | 'accepted' | 'in_delivery'
+  | 'ready_for_pickup' | 'completed' | 'cancelled' | 'refunded' | 'disputed';
+
+export const statusLabel: Record<OrderStatus, string> = {
+  created: 'Ждёт оплаты',
+  awaiting_confirmation: 'Проверяем оплату',
+  paid: 'Оплачен',
+  accepted: 'Продавец собирает',
+  in_delivery: 'В пути',
+  ready_for_pickup: 'Готов к самовывозу',
+  completed: 'Получен',
+  cancelled: 'Отменён',
+  refunded: 'Возврат',
+  disputed: 'Спор',
+};
+
+export type Order = {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  delivery_type: 'pickup' | 'delivery_recipient' | 'delivery_buyer';
+  item_price_minor: number;
+  delivery_price_minor: number;
+  total_minor: number;
+  reserved_until: string | null;
+  created_at: string;
+  card_note: string | null;
+  listing: { id: string; title: string } | null;
+};
+
+export type Payment = {
+  amount_minor: number;
+  currency: string;
+  qr_image_path: string | null;
+  bank: string | null;
+  holder_name: string | null;
+  payment_status: string;
+  reference: string;
+  payment_mode: 'platform' | 'direct';
+};
+
+const orderSelect =
+  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, listing:listings(id, title)';
+
+export async function createOrder(input: {
+  listing: string;
+  deliveryType: 'pickup' | 'delivery_buyer';
+  address?: string | null;
+  cardNote?: string;
+  comment?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('create_order', {
+    p_listing: input.listing,
+    p_delivery_type: input.deliveryType,
+    p_address: input.address ?? null,
+    p_card_note: input.cardNote || null,
+    p_comment: input.comment || null,
+    p_feed_source: 'general',
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function addAddress(line: string, districtId: string | null, comment: string | null): Promise<string> {
+  const { data: u } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('addresses')
+    .insert({ user_id: u.user!.id, address_line: line, district_id: districtId, comment, is_default: true })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function myAddresses() {
+  const { data } = await supabase
+    .from('addresses')
+    .select('id, label, address_line, district_id')
+    .is('deleted_at', null)
+    .order('is_default', { ascending: false })
+    .order('created_at', { ascending: false });
+  return (data ?? []) as { id: string; label: string; address_line: string; district_id: string | null }[];
+}
+
+export async function fetchDistricts() {
+  const { data } = await supabase.from('districts').select('id, name:name_ru').eq('city_id', 'bishkek').order('sort');
+  return (data ?? []) as { id: string; name: string }[];
+}
+
+export async function fetchOrder(id: string): Promise<Order | null> {
+  const { data } = await supabase.from('orders').select(orderSelect).eq('id', id).maybeSingle();
+  return (data as unknown as Order) ?? null;
+}
+
+export async function myOrders(): Promise<Order[]> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return [];
+  const { data } = await supabase.from('orders').select(orderSelect).eq('buyer_id', u.user.id).order('created_at', { ascending: false });
+  return (data ?? []) as unknown as Order[];
+}
+
+export async function getPayment(order: string): Promise<Payment | null> {
+  const { data, error } = await supabase.rpc('get_order_payment', { p_order: order });
+  if (error) throw error;
+  return ((data as Payment[]) ?? [])[0] ?? null;
+}
+
+export function qrUrl(path: string) {
+  return /^https?:\/\//.test(path) ? path : publicUrl('payment-qr', path);
+}
+
+export async function claimPayment(order: string) {
+  const { error } = await supabase.rpc('claim_payment', { p_order: order });
+  if (error) throw error;
+}
+
+export async function cancelOrder(order: string, reason?: string) {
+  const { error } = await supabase.rpc('cancel_order', { p_order: order, p_reason: reason ?? null });
+  if (error) throw error;
+}
+
+/** Maps database exceptions from create_order to Russian messages. */
+export function orderErrorText(e: unknown) {
+  const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
+  if (m.includes('reserved') || m.includes('not available')) return 'Этот букет уже забронировали или купили.';
+  if (m.includes('own listing')) return 'Нельзя купить свой букет.';
+  if (m.includes('address')) return 'Укажите адрес доставки.';
+  if (m.includes('pickup not')) return 'Самовывоз недоступен для этого букета.';
+  if (m.includes('delivery not')) return 'Доставка недоступна для этого букета.';
+  if (m.includes('payment account') || m.includes('no active')) return 'Сейчас нет доступных реквизитов для оплаты. Попробуйте позже.';
+  return 'Не получилось оформить заказ. Попробуйте ещё раз.';
+}
