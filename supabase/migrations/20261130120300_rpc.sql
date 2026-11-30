@@ -1,7 +1,7 @@
 -- Server-side business logic. Every write to money, points, orders and connections goes through here.
 -- Listing availability is computed from open orders, so the listing row itself holds no reservation.
 
-alter table public.listings drop column reserved_until;
+-- listings.reserved_until is left unused (availability is computed from open orders).
 
 create or replace function public.guard_listing_update()
 returns trigger language plpgsql set search_path = public as $$
