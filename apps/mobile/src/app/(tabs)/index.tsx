@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
-import { SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
+import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
 import { Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
-import { fetchFeed, type ListingCard, recordSwipe, type SwipeDirection } from '@/lib/listings';
+import { formatMoney } from '@/lib/format';
+import { fetchFeed, type ListingCard, recordSwipe } from '@/lib/listings';
+import { shareLink } from '@/lib/share';
 import { colors, space } from '@/theme/tokens';
 
 export default function FeedScreen() {
@@ -16,6 +18,7 @@ export default function FeedScreen() {
   const [cards, setCards] = useState<ListingCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -39,22 +42,48 @@ export default function FeedScreen() {
   }, [load, session?.user.id]);
 
   const onSwiped = useCallback(
-    (card: ListingCard, dir: SwipeDirection) => {
+    (card: ListingCard, action: DeckAction) => {
       setCards((prev) => {
         const rest = prev.filter((c) => c.id !== card.id);
         if (rest.length < 4) load();
         return rest;
       });
-      track('swipe', { direction: dir, listing_id: card.id });
-      if (session) recordSwipe(card.id, dir).catch(() => undefined);
-      if (dir === 'up') {
+      // In the database a like is stored as direction 'up' (it adds the bouquet to favorites), a dislike as 'left'.
+      const direction = action === 'like' ? 'up' : 'left';
+      track('swipe', { direction, listing_id: card.id });
+      if (session) recordSwipe(card.id, direction).catch(() => undefined);
+      if (action === 'like') {
         if (!session) router.push('/auth');
         else track('favorite_added', { listing_id: card.id, source: 'swipe' });
       }
-      if (dir === 'right') router.push({ pathname: '/listing/[id]', params: { id: card.id, buy: '1' } });
     },
     [load, session],
   );
+
+  const top = cards[0];
+
+  const onBuy = useCallback(() => {
+    if (!top) return;
+    track('listing_opened', { listing_id: top.id, source: 'feed_buy' });
+    router.push({ pathname: '/listing/[id]', params: { id: top.id, buy: '1' } });
+  }, [top]);
+
+  const onShare = useCallback(async () => {
+    if (!top) return;
+    if (!session) return router.push('/auth');
+    try {
+      const r = await shareLink('listing', top.id, `${top.title} — ${formatMoney(top.price_minor)}`);
+      if (r === 'copied') setNote('Ссылка скопирована');
+    } catch {
+      setNote('Не получилось создать ссылку');
+    }
+  }, [top, session]);
+
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 2500);
+    return () => clearTimeout(t);
+  }, [note]);
 
   const onOpen = useCallback((card: ListingCard) => {
     track('listing_opened', { listing_id: card.id, source: 'feed' });
@@ -92,23 +121,48 @@ export default function FeedScreen() {
 
       {cards.length > 0 && !loading ? (
         <View style={styles.actions}>
-          <RoundButton icon="close" label="Пропустить" onPress={() => deck.current?.swipe('left')} />
-          <RoundButton icon="heart" label="В избранное" onPress={() => deck.current?.swipe('up')} />
-          <RoundButton icon="bag-handle" label="Купить" primary onPress={() => deck.current?.swipe('right')} />
+          {note ? (
+            <Text variant="caption" tone="muted" style={styles.note}>
+              {note}
+            </Text>
+          ) : null}
+          {/* Spacer mirrors the share button so «Купить» stays exactly in the middle. */}
+          <View style={styles.small} />
+          <RoundButton icon="close" label="Не нравится" onPress={() => deck.current?.swipe('skip')} />
+          <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
+          <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
+          <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
         </View>
       ) : null}
     </Screen>
   );
 }
 
-function RoundButton({ icon, label, primary, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; primary?: boolean; onPress: () => void }) {
+function RoundButton({
+  icon,
+  label,
+  primary,
+  small,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  primary?: boolean;
+  small?: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, primary && styles.roundPrimary, pressed && { transform: [{ scale: 0.94 }] }]}>
-      <Ionicons name={icon} size={26} color={primary ? colors.accentText : colors.text} />
+      style={({ pressed }) => [
+        styles.round,
+        primary && styles.roundPrimary,
+        small && styles.small,
+        pressed && { transform: [{ scale: 0.94 }] },
+      ]}>
+      <Ionicons name={icon} size={small ? 20 : primary ? 30 : 26} color={primary ? colors.accentText : colors.text} />
     </Pressable>
   );
 }
@@ -126,7 +180,8 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: space.xl, paddingTop: space.lg },
+  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg, paddingTop: space.lg },
+  note: { position: 'absolute', top: -space.xs, alignSelf: 'center' },
   round: {
     width: 64,
     height: 64,
@@ -137,5 +192,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roundPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  roundPrimary: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, borderColor: colors.accent },
+  small: { width: 48, height: 48, borderRadius: 24 },
 });
