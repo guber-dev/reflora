@@ -15,24 +15,25 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { BouquetPhoto, gradient, prefetchPhotos } from '@/components/bouquet-photo';
 import { Text } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
-import type { ListingCard, SwipeDirection } from '@/lib/listings';
+import type { ListingCard } from '@/lib/listings';
 import { colors, radius, space } from '@/theme/tokens';
 
-export type SwipeDeckHandle = { swipe: (dir: SwipeDirection) => void };
+/** What a swipe means: right = like (goes to favorites), left = dislike (skip). */
+export type DeckAction = 'like' | 'skip';
+export type SwipeDeckHandle = { swipe: (action: DeckAction) => void };
 
 const THRESHOLD_X = 110;
-const THRESHOLD_Y = 120;
 /** Cards kept mounted under the top one, so their photos are decoded before they surface. */
 const STACK = 3;
 
 type DeckProps = {
   cards: ListingCard[];
-  onSwiped: (card: ListingCard, dir: SwipeDirection) => void;
+  onSwiped: (card: ListingCard, action: DeckAction) => void;
   onOpen: (card: ListingCard) => void;
 };
 
 /**
- * Top card follows the finger: left = skip, up = save, right = buy.
+ * Top card follows the finger horizontally: right = like (favorites), left = dislike.
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
@@ -74,50 +75,51 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
   );
 });
 
-type CardHandle = { fly: (dir: SwipeDirection) => void };
+type CardHandle = { fly: (action: DeckAction) => void };
 
 const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number> } & Omit<DeckProps, 'cards'>
 >(function DeckCard({ card, depth, drag, onSwiped, onOpen }, ref) {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const isTop = depth === 0;
   const gone = useRef(false);
 
-  function finish(dir: SwipeDirection) {
+  function finish(action: DeckAction) {
     if (gone.current) return;
     gone.current = true;
-    onSwiped(card, dir);
+    onSwiped(card, action);
   }
 
-  function fly(dir: SwipeDirection) {
+  function fly(action: DeckAction) {
     'worklet';
-    const tx = dir === 'left' ? -width * 1.4 : dir === 'right' ? width * 1.4 : x.value;
-    const ty = dir === 'up' ? -height : y.value;
+    const tx = action === 'like' ? width * 1.4 : -width * 1.4;
     drag.value = withTiming(1, { duration: 220 });
-    x.value = withTiming(tx, { duration: 220 });
-    y.value = withTiming(ty, { duration: 220 }, (done) => {
-      if (done) scheduleOnRN(finish, dir);
+    y.value = withTiming(y.value + 40, { duration: 220 });
+    x.value = withTiming(tx, { duration: 220 }, (done) => {
+      if (done) scheduleOnRN(finish, action);
     });
   }
 
-  useImperativeHandle(ref, () => ({ fly: (dir) => fly(dir) }));
+  useImperativeHandle(ref, () => ({ fly: (action) => fly(action) }));
 
   const pan = usePanGesture({
     enabled: isTop,
+    // Only horizontal drags move the card; vertical ones are left to the page.
+    activeOffsetX: [-12, 12],
+    failOffsetY: [-24, 24],
     onUpdate: (e) => {
       'worklet';
       x.value = e.translationX;
-      y.value = e.translationY;
-      drag.value = Math.min(1, (Math.abs(e.translationX) + Math.abs(e.translationY)) / THRESHOLD_X);
+      y.value = e.translationY * 0.25;
+      drag.value = Math.min(1, Math.abs(e.translationX) / THRESHOLD_X);
     },
     onDeactivate: (e) => {
       'worklet';
-      if (e.translationX > THRESHOLD_X || e.velocityX > 900) fly('right');
-      else if (e.translationX < -THRESHOLD_X || e.velocityX < -900) fly('left');
-      else if (e.translationY < -THRESHOLD_Y || e.velocityY < -900) fly('up');
+      if (e.translationX > THRESHOLD_X || e.velocityX > 900) fly('like');
+      else if (e.translationX < -THRESHOLD_X || e.velocityX < -900) fly('skip');
       else {
         x.value = withSpring(0);
         y.value = withSpring(0);
@@ -149,7 +151,6 @@ const DeckCard = forwardRef<
   }, [depth, width]);
   const likeStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [20, THRESHOLD_X], [0, 1], 'clamp') }));
   const skipStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [-THRESHOLD_X, -20], [1, 0], 'clamp') }));
-  const saveStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [-THRESHOLD_Y, -20], [1, 0], 'clamp') }));
 
   return (
     <GestureDetector gesture={pan}>
@@ -165,14 +166,11 @@ const DeckCard = forwardRef<
         </Pressable>
         {isTop ? (
           <>
-            <Animated.View style={[styles.stamp, styles.stampBuy, likeStyle]} pointerEvents="none">
-              <Text variant="label" style={styles.stampTextDark}>КУПИТЬ</Text>
+            <Animated.View style={[styles.stamp, styles.stampLike, likeStyle]} pointerEvents="none">
+              <Text variant="label" style={styles.stampTextDark}>НРАВИТСЯ ♥</Text>
             </Animated.View>
             <Animated.View style={[styles.stamp, styles.stampSkip, skipStyle]} pointerEvents="none">
-              <Text variant="label">ДАЛЬШЕ</Text>
-            </Animated.View>
-            <Animated.View style={[styles.stamp, styles.stampSave, saveStyle]} pointerEvents="none">
-              <Text variant="label" style={styles.stampTextDark}>В ИЗБРАННОЕ</Text>
+              <Text variant="label">НЕ НРАВИТСЯ</Text>
             </Animated.View>
           </>
         ) : null}
@@ -239,8 +237,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   stamp: { position: 'absolute', top: space.xxl, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  stampBuy: { left: space.xl, backgroundColor: colors.accent, transform: [{ rotate: '-12deg' }] },
+  stampLike: { left: space.xl, backgroundColor: colors.accent, transform: [{ rotate: '-12deg' }] },
   stampSkip: { right: space.xl, backgroundColor: colors.surfaceRaised, transform: [{ rotate: '12deg' }] },
-  stampSave: { alignSelf: 'center', left: '30%', backgroundColor: colors.paper },
   stampTextDark: { color: colors.accentText },
 });
