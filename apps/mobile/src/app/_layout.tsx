@@ -1,13 +1,14 @@
 import '@/global.css';
 
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { welcomeSeen } from '@/lib/onboarding';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,15 +19,46 @@ const theme = {
 };
 
 function RootStack() {
-  const { loading } = useAuth();
+  const { loading, session, profile } = useAuth();
+  const segments = useSegments();
+  const [welcomeDone, setWelcomeDone] = useState<boolean | null>(null);
+
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync();
-  }, [loading]);
+    welcomeSeen().then(setWelcomeDone);
+  }, []);
+
+  useEffect(() => {
+    if (!loading && welcomeDone !== null) SplashScreen.hideAsync();
+  }, [loading, welcomeDone]);
+
+  // First launch: benefit slides. After sign-in: the profile questionnaire, once.
+  // Shared links, sign-in, legal pages and the admin are never interrupted.
+  const top = segments[0] as string | undefined;
+  const welcomeRedirected = useRef(false);
+  const welcomeVisited = useRef(false);
+  useEffect(() => {
+    if (loading || welcomeDone === null) return;
+    if (!welcomeDone) {
+      if (top === 'welcome') welcomeVisited.current = true;
+      else if (welcomeVisited.current) setWelcomeDone(true); // the visitor left the slides
+      else if (!welcomeRedirected.current && (!top || top === '(tabs)')) {
+        welcomeRedirected.current = true;
+        router.replace('/welcome');
+      }
+      return; // the questionnaire waits until the slides are done
+    }
+    const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i'];
+    if (session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? '')) {
+      router.push('/onboarding');
+    }
+  }, [loading, welcomeDone, session, profile?.onboarding_status, top]);
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       <Stack.Screen name="s/[code]" />
       <Stack.Screen name="listing/[id]" />
       <Stack.Screen name="checkout/[id]" />

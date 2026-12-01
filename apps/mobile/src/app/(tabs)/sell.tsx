@@ -217,6 +217,7 @@ function ListingForm({
   const [district, setDistrict] = useState<string | null>(seller.district_id);
   const [pickup, setPickup] = useState(true);
   const [delivery, setDelivery] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
   const [deliveryPrice, setDeliveryPrice] = useState('300');
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -287,6 +288,7 @@ function ListingForm({
         pickup,
         delivery,
         deliveryPriceMinor: toMinor(Number(deliveryPrice) || 0),
+        anonymous,
         tagIds: selected,
         photos: photos.slice(0, maxPhotos),
         video: videoAllowed ? video : null,
@@ -388,6 +390,22 @@ function ListingForm({
           <Chip label="Доставка" selected={delivery} onPress={() => setDelivery(!delivery)} />
         </View>
         {delivery ? <Input label="Стоимость доставки, сом" value={deliveryPrice} onChangeText={setDeliveryPrice} keyboardType="number-pad" /> : null}
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: anonymous }}
+          onPress={() => setAnonymous(!anonymous)}
+          style={styles.anon}>
+          <Ionicons name={anonymous ? 'eye-off' : 'eye'} size={22} color={anonymous ? colors.accent : colors.textMuted} />
+          <View style={styles.anonText}>
+            <Text variant="heading">Продать анонимно</Text>
+            <Text variant="caption" tone="muted">
+              {anonymous ? 'Покупатель увидит «Анонимный продавец» вместо вашего имени' : `В объявлении будет видно имя «${seller.name}»`}
+            </Text>
+          </View>
+          <View style={[styles.toggle, anonymous && styles.toggleOn]}>
+            <View style={[styles.knob, anonymous && styles.knobOn]} />
+          </View>
+        </Pressable>
 
         {groups.map((g) =>
           g.items.length ? (
@@ -411,6 +429,12 @@ function ListingForm({
 }
 
 const styles = StyleSheet.create({
+  anon: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
+  anonText: { flex: 1, gap: 2 },
+  toggle: { width: 46, height: 28, borderRadius: 14, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
+  toggleOn: { backgroundColor: colors.accent },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.text },
+  knobOn: { alignSelf: 'flex-end', backgroundColor: colors.accentText },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   lead: { marginTop: space.xs, marginBottom: space.xl },
   list: { marginTop: space.xl, gap: space.sm },

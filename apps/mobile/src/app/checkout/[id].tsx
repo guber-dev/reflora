@@ -11,7 +11,7 @@ import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, createOrder, fetchDistricts, myAddresses, orderErrorText } from '@/lib/orders';
 import { colors, radius, space } from '@/theme/tokens';
 
-type Address = { id: string; address_line: string };
+type Address = { id: string; label: string; address_line: string };
 
 export default function CheckoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -110,7 +110,7 @@ export default function CheckoutScreen() {
       ) : (
         <View style={styles.block}>
           {addresses.map((a) => (
-            <Chip key={a.id} label={a.address_line} selected={addressId === a.id} onPress={() => setAddressId(a.id)} />
+            <Chip key={a.id} label={a.label ? `${a.label} · ${a.address_line}` : a.address_line} selected={addressId === a.id} onPress={() => setAddressId(a.id)} />
           ))}
           {addresses.length ? <Chip label="Новый адрес" selected={!addressId} onPress={() => setAddressId(null)} /> : null}
           {!addressId ? (

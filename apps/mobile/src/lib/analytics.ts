@@ -7,6 +7,8 @@ import { supabase } from './supabase';
 
 export type EventName =
   | 'signup_completed'
+  | 'welcome_opened'
+  | 'welcome_finished'
   | 'onboarding_completed'
   | 'onboarding_skipped'
   | 'listing_impression'
