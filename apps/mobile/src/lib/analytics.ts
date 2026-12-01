@@ -18,11 +18,13 @@ export type EventName =
   | 'referral_attributed'
   | 'connection_accepted'
   | 'checkout_started'
+  | 'plan_payment_claimed'
   | 'order_created'
   | 'payment_claimed'
   | 'payment_confirmed'
   | 'order_completed'
-  | 'order_cancelled';
+  | 'order_cancelled'
+  | 'instagram_opened';
 
 const ANON_KEY = 'reflora.anonId';
 let anonId: string | null = null;

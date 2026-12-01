@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
 import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
 import { Screen, Text } from '@/components/ui';
@@ -19,6 +20,7 @@ export default function FeedScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [cityOpen, setCityOpen] = useState(false);
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
 
@@ -94,10 +96,15 @@ export default function FeedScreen() {
     <Screen>
       <View style={styles.header}>
         <Text variant="title">Reflora</Text>
-        <View style={styles.city}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Город: Бишкек"
+          onPress={() => setCityOpen(true)}
+          style={({ pressed }) => [styles.city, pressed && { opacity: 0.8 }]}>
           <Ionicons name="location" size={14} color={colors.text} />
           <Text variant="label">Бишкек</Text>
-        </View>
+          <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       <View style={styles.body}>
@@ -134,6 +141,7 @@ export default function FeedScreen() {
           <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
         </View>
       ) : null}
+      <CitySheet visible={cityOpen} onClose={() => setCityOpen(false)} />
     </Screen>
   );
 }

@@ -41,7 +41,7 @@ export default function AdminReports() {
       ) : (
         <View style={{ gap: space.md }}>
           {items.map((r) => {
-            const photo = r.listing?.photos.slice().sort((a, b) => a.position - b.position)[0];
+            const photo = r.listing?.photos.filter((p) => p.kind !== 'video').sort((a, b) => a.position - b.position)[0];
             return (
               <View key={r.id} style={[adminStyles.card, styles.row]}>
                 {photo ? <Image source={{ uri: photoUrl(photo.storage_path) }} style={styles.photo} contentFit="cover" /> : null}

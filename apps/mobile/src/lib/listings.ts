@@ -23,6 +23,8 @@ export type ListingCard = {
   seller_is_demo: boolean;
   district_name: string | null;
   photos: string[];
+  /** Storage path of the product video (bucket listing-videos), if the seller added one. */
+  video?: string | null;
   tags: Tag[];
   published_at: string | null;
   is_favorite?: boolean;
@@ -35,6 +37,10 @@ export type SortKey = 'new' | 'cheap' | 'expensive';
 
 export function photoUrl(path: string) {
   return /^https?:\/\//.test(path) ? path : publicUrl('listing-photos', path);
+}
+
+export function videoUrl(path: string) {
+  return /^https?:\/\//.test(path) ? path : publicUrl('listing-videos', path);
 }
 
 export async function fetchFeed(exclude: string[] = [], limit = 20): Promise<ListingCard[]> {
