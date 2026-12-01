@@ -61,7 +61,7 @@ export function ListingGallery({
           </View>
         ) : null}
       </ScrollView>
-      {total > 1 ? (
+      {total > 1 && !(hasVideo && page === photoSlides) ? (
         <View style={styles.dots} pointerEvents="box-none">
           {Array.from({ length: total }, (_, i) =>
             hasVideo && i === photoSlides ? (
