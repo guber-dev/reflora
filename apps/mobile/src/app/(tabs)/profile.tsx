@@ -138,6 +138,15 @@ export default function ProfileScreen() {
         <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
       )}
 
+      <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding?edit=1')} style={styles.row}>
+        <Ionicons name="options-outline" size={20} color={colors.accent} />
+        <View style={styles.rowText}>
+          <Text variant="heading">Мои предпочтения и адреса</Text>
+          <Text variant="caption" tone="muted">Любимые цветы, день рождения, адреса дома и работы</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+
       {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
 
@@ -176,6 +185,8 @@ const styles = StyleSheet.create({
     marginTop: space.sm,
   },
   signOut: { marginTop: space.xxl },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
+  rowText: { flex: 1, gap: 2 },
   deleteLink: { alignSelf: 'center', paddingVertical: space.lg, marginTop: space.md },
   deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
   points: { flexDirection: 'row', gap: space.xl, backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },

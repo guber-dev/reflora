@@ -15,7 +15,7 @@ import { shareLink } from '@/lib/share';
 import { colors, space } from '@/theme/tokens';
 
 export default function FeedScreen() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const [cards, setCards] = useState<ListingCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -41,7 +41,8 @@ export default function FeedScreen() {
   useEffect(() => {
     setLoading(true);
     load(true);
-  }, [load, session?.user.id]);
+    // reload after sign-in and after the questionnaire, which seeds the feed preferences
+  }, [load, session?.user.id, profile?.onboarding_status]);
 
   const onSwiped = useCallback(
     (card: ListingCard, action: DeckAction) => {

@@ -17,6 +17,7 @@ export type Profile = {
   display_name: string | null;
   avatar_path: string | null;
   gender: 'female' | 'male' | 'other' | null;
+  birth_date: string | null;
   start_intent: 'give' | 'receive' | 'sell' | null;
   city_id: string;
   referral_code: string;

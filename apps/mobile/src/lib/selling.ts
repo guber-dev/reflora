@@ -78,6 +78,7 @@ export type NewListing = {
   pickup: boolean;
   delivery: boolean;
   deliveryPriceMinor: number;
+  anonymous: boolean;
   tagIds: string[];
   photos: { uri: string; mime?: string }[];
   video: { uri: string; mime?: string; durationSeconds: number | null } | null;
@@ -107,6 +108,7 @@ export async function submitListing(l: NewListing): Promise<string> {
       pickup_available: l.pickup,
       delivery_available: l.delivery,
       delivery_price_minor: l.delivery ? l.deliveryPriceMinor : 0,
+      is_anonymous: l.anonymous,
       status: 'pending_review',
     })
     .select('id')
