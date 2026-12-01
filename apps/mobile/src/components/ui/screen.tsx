@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, layout, space } from '@/theme/tokens';
 
-/** Full-height dark screen; on web the content keeps a phone-width column. */
+/**
+ * Full-height dark screen. The content column is always exactly the screen width
+ * (capped at a phone-like width on desktop web) and never grows with its content,
+ * so long words, e-mails or links wrap instead of pushing the page sideways.
+ */
 export function Screen({
   children,
   scroll,
@@ -22,7 +26,13 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={styles.root}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          alwaysBounceHorizontal={false}
+          showsHorizontalScrollIndicator={false}
+          directionalLockEnabled>
           <View style={inner}>{children}</View>
         </ScrollView>
       ) : (
@@ -33,9 +43,13 @@ export function Screen({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
-  scroll: { flexGrow: 1, alignItems: 'center' },
-  column: { width: '100%', maxWidth: layout.maxContentWidth },
+  // No alignItems: 'center' here: it would size the ScrollView by its widest line
+  // (an e-mail, an address chip) instead of by the screen, which is what let pages
+  // scroll sideways. The column centres itself with alignSelf instead.
+  root: { flex: 1, width: '100%', backgroundColor: colors.bg, overflow: 'hidden' },
+  scrollView: { flex: 1, width: '100%', ...(Platform.OS === 'web' ? ({ overflowX: 'hidden' } as object) : null) },
+  scroll: { flexGrow: 1 },
+  column: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', minWidth: 0 },
   fill: { flex: 1 },
   padded: { paddingHorizontal: space.xl, paddingVertical: space.lg },
 });

@@ -6,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { EmptyState } from '@/components/empty-state';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { fetchListing, type ListingCard, toggleFavorite } from '@/lib/listings';
+import { fetchListing, type ListingCard, photoUrl, toggleFavorite } from '@/lib/listings';
 import { reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
 import { colors, layout, radius, space } from '@/theme/tokens';
@@ -28,6 +29,7 @@ export default function ListingScreen() {
   const [note, setNote] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
+  const [viewerAt, setViewerAt] = useState<number | null>(null);
   const photoW = Math.min(width, layout.maxContentWidth);
 
   useEffect(() => {
@@ -108,9 +110,15 @@ export default function ListingScreen() {
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / photoW))}>
               {(card.photos.length ? card.photos : ['']).map((_, i) => (
-                <View key={i} style={{ width: photoW, height: photoW * 1.15 }}>
+                <Pressable
+                  key={i}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel="Открыть фото"
+                  disabled={!card.photos.length}
+                  onPress={() => setViewerAt(i)}
+                  style={{ width: photoW, height: photoW * 1.15 }}>
                   <BouquetPhoto card={card} index={i} />
-                </View>
+                </Pressable>
               ))}
             </ScrollView>
             {card.photos.length > 1 ? (
@@ -193,6 +201,13 @@ export default function ListingScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <PhotoViewer
+        urls={card.photos.map(photoUrl)}
+        index={viewerAt ?? 0}
+        visible={viewerAt !== null}
+        onClose={() => setViewerAt(null)}
+      />
 
       <SafeAreaView edges={['top']} style={styles.topBar} pointerEvents="box-none">
         <View style={[styles.topRow, { width: photoW }]} pointerEvents="box-none">

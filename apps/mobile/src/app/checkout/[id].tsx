@@ -15,7 +15,7 @@ type Address = { id: string; address_line: string };
 
 export default function CheckoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   const [card, setCard] = useState<ListingCard | null>(null);
   const [mode, setMode] = useState<'pickup' | 'delivery_buyer'>('pickup');
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -29,6 +29,7 @@ export default function CheckoutScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return; // wait for the stored session before deciding the user is signed out
     if (!session) {
       router.replace('/auth');
       return;
@@ -42,7 +43,7 @@ export default function CheckoutScreen() {
       if (a[0]) setAddressId(a[0].id);
     });
     fetchDistricts().then(setDistricts);
-  }, [id, session]);
+  }, [id, session, authLoading]);
 
   if (!card) {
     return (
