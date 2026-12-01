@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BouquetPhoto } from '@/components/bouquet-photo';
+import { ListingGallery } from '@/components/listing-gallery';
 import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
@@ -24,7 +24,6 @@ export default function ListingScreen() {
   const [card, setCard] = useState<ListingCard | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [fav, setFav] = useState(false);
-  const [page, setPage] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
@@ -101,26 +100,7 @@ export default function ListingScreen() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.column, { width: photoW }]}>
-          <View style={{ height: photoW * 1.15 }}>
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / photoW))}>
-              {(card.photos.length ? card.photos : ['']).map((_, i) => (
-                <View key={i} style={{ width: photoW, height: photoW * 1.15 }}>
-                  <BouquetPhoto card={card} index={i} />
-                </View>
-              ))}
-            </ScrollView>
-            {card.photos.length > 1 ? (
-              <View style={styles.dots}>
-                {card.photos.map((_, i) => (
-                  <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
-                ))}
-              </View>
-            ) : null}
-          </View>
+          <ListingGallery card={card} width={photoW} height={photoW * 1.15} />
 
           <View style={styles.sheet}>
             {card.seller_is_demo ? (
@@ -243,9 +223,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { alignItems: 'center', paddingBottom: 120 },
   column: { maxWidth: layout.maxContentWidth },
-  dots: { position: 'absolute', bottom: space.xxl, alignSelf: 'center', flexDirection: 'row', gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
-  dotActive: { backgroundColor: '#fff', width: 18 },
   sheet: {
     marginTop: -space.xl,
     backgroundColor: colors.paper,

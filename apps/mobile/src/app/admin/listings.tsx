@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AdminShell, adminStyles } from '@/components/admin/shell';
 import { Button, Input, Text } from '@/components/ui';
 import { moderate, type PendingListing, pendingListings } from '@/lib/admin';
 import { formatMoney } from '@/lib/format';
-import { photoUrl } from '@/lib/listings';
+import { photoUrl, videoUrl } from '@/lib/listings';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function AdminListings() {
@@ -40,8 +40,13 @@ export default function AdminListings() {
           {items.map((l) => (
             <View key={l.id} style={adminStyles.card}>
               <ScrollView horizontal contentContainerStyle={{ gap: space.sm }}>
-                {[...l.photos].sort((a, b) => a.position - b.position).map((p) => (
+                {l.photos.filter((p) => p.kind !== 'video').sort((a, b) => a.position - b.position).map((p) => (
                   <Image key={p.storage_path} source={{ uri: photoUrl(p.storage_path) }} style={styles.photo} contentFit="cover" />
+                ))}
+                {l.photos.filter((p) => p.kind === 'video').map((p) => (
+                  <Pressable key={p.storage_path} onPress={() => Linking.openURL(videoUrl(p.storage_path))} style={[styles.photo, styles.video]}>
+                    <Text variant="label">▶ Видео</Text>
+                  </Pressable>
                 ))}
               </ScrollView>
               <Text variant="heading">{l.title} · {formatMoney(l.price_minor)}</Text>
@@ -67,4 +72,5 @@ export default function AdminListings() {
 
 const styles = StyleSheet.create({
   photo: { width: 140, height: 175, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+  video: { alignItems: 'center', justifyContent: 'center' },
 });

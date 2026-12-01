@@ -18,6 +18,7 @@ export type EventName =
   | 'referral_attributed'
   | 'connection_accepted'
   | 'checkout_started'
+  | 'plan_payment_claimed'
   | 'order_created'
   | 'payment_claimed'
   | 'payment_confirmed'

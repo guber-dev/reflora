@@ -57,7 +57,8 @@
       [
         "expo-image-picker",
         { "photosPermission": "Нужен доступ к фото, чтобы добавить снимки букета." }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

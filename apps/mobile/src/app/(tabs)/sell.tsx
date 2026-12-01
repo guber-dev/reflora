@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,7 +11,8 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, type Tag } from '@/lib/listings';
 import { fetchDistricts } from '@/lib/orders';
-import { becomeSeller, listingStatusLabel, type MyListing, myListings, type MySeller, mySeller, submitListing } from '@/lib/selling';
+import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText } from '@/lib/plans';
+import { becomeSeller, listingStatusLabel, MAX_VIDEO_BYTES, type MyListing, myListings, type MySeller, mySeller, submitListing } from '@/lib/selling';
 import { colors, radius, space } from '@/theme/tokens';
 
 type District = { id: string; name: string };
@@ -22,12 +23,17 @@ export default function SellScreen() {
   const [listings, setListings] = useState<MyListing[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [mode, setMode] = useState<'list' | 'form'>('list');
+  const [plan, setPlan] = useState<MyPlanStatus | null>(null);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     const s = await mySeller();
     setSeller(s);
-    if (s) setListings(await myListings(s.id));
+    if (s) {
+      const [ls, pl] = await Promise.all([myListings(s.id), myPlanStatus().catch(() => null)]);
+      setListings(ls);
+      setPlan(pl);
+    }
   }, [session]);
 
   useFocusEffect(
@@ -61,6 +67,7 @@ export default function SellScreen() {
     return (
       <ListingForm
         seller={seller}
+        plan={plan}
         districts={districts}
         onCancel={() => setMode('list')}
         onDone={async () => {
@@ -75,7 +82,19 @@ export default function SellScreen() {
     <Screen scroll>
       <Text variant="title">Мои букеты</Text>
       <Text tone="muted" style={styles.lead}>{seller.name}</Text>
-      <Button title="Добавить букет" icon={<Ionicons name="add" size={20} color={colors.accentText} />} onPress={() => setMode('form')} />
+      {plan ? <PlanBanner plan={plan} /> : null}
+      <Button
+        title="Добавить букет"
+        icon={<Ionicons name="add" size={20} color={colors.accentText} />}
+        onPress={() => setMode('form')}
+        disabled={!!plan && plan.remaining < 1}
+      />
+      {plan && plan.remaining < 1 ? (
+        <Text variant="caption" tone="muted" style={styles.limitNote}>
+          {plan.next_slot_at ? `Следующий букет можно добавить ${formatDay(plan.next_slot_at)}. ` : ''}
+          Чтобы публиковать больше, выберите другой тариф.
+        </Text>
+      ) : null}
       <View style={styles.list}>
         {listings.length === 0 ? (
           <Text tone="muted">Пока нет объявлений. После проверки модератором букет появится в ленте.</Text>
@@ -97,6 +116,28 @@ export default function SellScreen() {
         )}
       </View>
     </Screen>
+  );
+}
+
+function PlanBanner({ plan }: { plan: MyPlanStatus }) {
+  const p = plan.plan;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/plans')} style={styles.plan}>
+      <View style={styles.planText}>
+        <Text variant="label">
+          Тариф «{p.name}»{plan.active_until ? ` до ${formatDay(plan.active_until)}` : ''}
+        </Text>
+        <Text variant="caption" tone="muted">
+          Лимит: {listingsQuotaText(p)}, осталось {plan.remaining} · до {p.max_photos} фото{p.video_allowed ? ' · видео' : ''}
+        </Text>
+        {plan.pending ? (
+          <Text variant="caption" tone="accent">
+            {plan.pending.status === 'awaiting_confirmation' ? 'Проверяем оплату тарифа' : 'Тариф ждёт оплаты'}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="label" tone="accent">Тарифы</Text>
+    </Pressable>
   );
 }
 
@@ -145,9 +186,27 @@ function BecomeSeller({ districts, onDone }: { districts: District[]; onDone: (s
   );
 }
 
-function ListingForm({ seller, districts, onCancel, onDone }: { seller: MySeller; districts: District[]; onCancel: () => void; onDone: () => void }) {
+type Video = { uri: string; mime?: string; durationSeconds: number | null };
+
+function ListingForm({
+  seller,
+  plan,
+  districts,
+  onCancel,
+  onDone,
+}: {
+  seller: MySeller;
+  plan: MyPlanStatus | null;
+  districts: District[];
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const maxPhotos = plan?.plan.max_photos ?? 2;
+  const videoAllowed = !!plan?.plan.video_allowed;
+  const maxVideoSeconds = plan?.plan.max_video_seconds ?? 0;
   const [tags, setTags] = useState<Tag[]>([]);
   const [photos, setPhotos] = useState<{ uri: string; mime?: string }[]>([]);
+  const [video, setVideo] = useState<Video | null>(null);
   const [title, setTitle] = useState('');
   const [composition, setComposition] = useState('');
   const [description, setDescription] = useState('');
@@ -179,8 +238,30 @@ function ListingForm({ seller, districts, onCancel, onDone }: { seller: MySeller
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   async function pick() {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6 - photos.length, quality: 0.8 });
-    if (!r.canceled) setPhotos((p) => [...p, ...r.assets.map((a) => ({ uri: a.uri, mime: a.mimeType }))].slice(0, 6));
+    const r = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: maxPhotos - photos.length,
+      quality: 0.8,
+    });
+    if (!r.canceled) setPhotos((p) => [...p, ...r.assets.map((a) => ({ uri: a.uri, mime: a.mimeType }))].slice(0, maxPhotos));
+  }
+
+  async function pickVideo() {
+    if (!videoAllowed) return router.push('/plans');
+    setError(null);
+    const r = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      allowsMultipleSelection: false,
+      videoMaxDuration: maxVideoSeconds,
+      quality: 0.8,
+    });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    const seconds = a.duration ? Math.round(a.duration / 1000) : null;
+    if (seconds !== null && seconds > maxVideoSeconds) return setError(`Видео должно быть не длиннее ${maxVideoSeconds} секунд`);
+    if (a.fileSize && a.fileSize > MAX_VIDEO_BYTES) return setError('Видео слишком большое: до 50 МБ');
+    setVideo({ uri: a.uri, mime: a.mimeType, durationSeconds: seconds });
   }
 
   async function submit() {
@@ -207,11 +288,12 @@ function ListingForm({ seller, districts, onCancel, onDone }: { seller: MySeller
         delivery,
         deliveryPriceMinor: toMinor(Number(deliveryPrice) || 0),
         tagIds: selected,
-        photos,
+        photos: photos.slice(0, maxPhotos),
+        video: videoAllowed ? video : null,
       });
       setDone(true);
-    } catch {
-      setError('Не получилось опубликовать. Проверьте интернет и попробуйте ещё раз.');
+    } catch (e) {
+      setError(planErrorText(e) ?? 'Не получилось опубликовать. Проверьте интернет и попробуйте ещё раз.');
     } finally {
       setBusy(false);
     }
@@ -241,13 +323,35 @@ function ListingForm({ seller, districts, onCancel, onDone }: { seller: MySeller
             </View>
           </Pressable>
         ))}
-        {photos.length < 6 ? (
+        {photos.length < maxPhotos ? (
           <Pressable style={[styles.photo, styles.addPhoto]} onPress={pick} accessibilityLabel="Добавить фото">
             <Ionicons name="camera" size={28} color={colors.accent} />
-            <Text variant="caption" tone="muted">Фото</Text>
+            <Text variant="caption" tone="muted">Фото {photos.length}/{maxPhotos}</Text>
           </Pressable>
         ) : null}
+        {video ? (
+          <Pressable onPress={() => setVideo(null)} accessibilityLabel="Удалить видео">
+            <View style={[styles.photo, styles.addPhoto, styles.videoTile]}>
+              <Ionicons name="videocam" size={28} color={colors.accent} />
+              <Text variant="caption" tone="muted">{video.durationSeconds ? `${video.durationSeconds} сек` : 'Видео'}</Text>
+            </View>
+            <View style={styles.remove}>
+              <Ionicons name="close" size={14} color="#fff" />
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable
+            style={[styles.photo, styles.addPhoto, !videoAllowed && styles.locked]}
+            onPress={pickVideo}
+            accessibilityLabel={videoAllowed ? 'Добавить видео' : 'Видео доступно на тарифе Про'}>
+            <Ionicons name={videoAllowed ? 'videocam' : 'lock-closed'} size={24} color={videoAllowed ? colors.accent : colors.textMuted} />
+            <Text variant="caption" tone="muted" style={styles.tileText}>{videoAllowed ? `Видео до ${maxVideoSeconds} сек` : 'Видео в «Про»'}</Text>
+          </Pressable>
+        )}
       </ScrollView>
+      <Text variant="caption" tone="muted" style={styles.photoHint}>
+        Тариф «{plan?.plan.name ?? 'Старт'}»: до {maxPhotos} фото{videoAllowed ? ' и одно видео' : ''}.
+      </Text>
 
       <View style={styles.form}>
         <Input label="Название" value={title} onChangeText={setTitle} placeholder="Например: 25 белых роз" maxLength={80} />
@@ -325,4 +429,11 @@ const styles = StyleSheet.create({
   two: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
   qty: { width: 80 },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, marginBottom: space.md },
+  planText: { flex: 1, gap: 2 },
+  limitNote: { marginTop: space.sm },
+  videoTile: { borderStyle: 'solid', borderColor: colors.accent },
+  locked: { opacity: 0.6 },
+  tileText: { textAlign: 'center', paddingHorizontal: 4 },
+  photoHint: { marginTop: space.sm },
 });
