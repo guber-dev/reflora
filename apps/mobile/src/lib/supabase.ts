@@ -23,6 +23,6 @@ if (Platform.OS !== 'web') {
   });
 }
 
-export function publicUrl(bucket: 'listing-photos' | 'avatars' | 'payment-qr', path: string) {
+export function publicUrl(bucket: 'listing-photos' | 'listing-videos' | 'avatars' | 'payment-qr', path: string) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }

@@ -45,15 +45,25 @@ export async function myListings(sellerId: string): Promise<MyListing[]> {
   return (data ?? []) as MyListing[];
 }
 
-async function uploadPhoto(uri: string, mime: string | undefined): Promise<string> {
+function extFor(mime: string | undefined, video: boolean) {
+  if (video) return mime?.includes('quicktime') ? 'mov' : mime?.includes('webm') ? 'webm' : 'mp4';
+  return mime?.includes('png') ? 'png' : mime?.includes('webp') ? 'webp' : 'jpg';
+}
+
+async function uploadMedia(uri: string, mime: string | undefined, video: boolean): Promise<string> {
   const { data: u } = await supabase.auth.getUser();
-  const ext = mime?.includes('png') ? 'png' : mime?.includes('webp') ? 'webp' : 'jpg';
-  const path = `${u.user!.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const path = `${u.user!.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extFor(mime, video)}`;
   const body = await (await fetch(uri)).arrayBuffer();
-  const { error } = await supabase.storage.from('listing-photos').upload(path, body, { contentType: mime ?? 'image/jpeg' });
+  const bucket = video ? 'listing-videos' : 'listing-photos';
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(path, body, { contentType: mime ?? (video ? 'video/mp4' : 'image/jpeg') });
   if (error) throw error;
   return path;
 }
+
+/** Max video file size: the storage bucket limit (Supabase free plan maximum). */
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 export type NewListing = {
   sellerId: string;
@@ -70,12 +80,17 @@ export type NewListing = {
   deliveryPriceMinor: number;
   tagIds: string[];
   photos: { uri: string; mime?: string }[];
+  video: { uri: string; mime?: string; durationSeconds: number | null } | null;
 };
 
-/** Uploads photos, then creates the listing for moderation. */
+/**
+ * Uploads photos and the video, then creates the listing for moderation.
+ * The database enforces the plan: listing quota, photo count and video access.
+ */
 export async function submitListing(l: NewListing): Promise<string> {
   const paths: string[] = [];
-  for (const p of l.photos) paths.push(await uploadPhoto(p.uri, p.mime));
+  for (const p of l.photos) paths.push(await uploadMedia(p.uri, p.mime, false));
+  const videoPath = l.video ? await uploadMedia(l.video.uri, l.video.mime, true) : null;
   const { data, error } = await supabase
     .from('listings')
     .insert({
@@ -101,6 +116,16 @@ export async function submitListing(l: NewListing): Promise<string> {
   if (paths.length) {
     const { error: e1 } = await supabase.from('listing_photos').insert(paths.map((storage_path, position) => ({ listing_id: id, storage_path, position })));
     if (e1) throw e1;
+  }
+  if (videoPath) {
+    const { error: ev } = await supabase.from('listing_photos').insert({
+      listing_id: id,
+      storage_path: videoPath,
+      position: 100,
+      kind: 'video',
+      duration_seconds: l.video?.durationSeconds ?? null,
+    });
+    if (ev) throw ev;
   }
   if (l.tagIds.length) {
     const { error: e2 } = await supabase.from('listing_tags').insert(l.tagIds.map((taxonomy_id) => ({ listing_id: id, taxonomy_id })));

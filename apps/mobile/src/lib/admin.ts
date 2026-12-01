@@ -39,13 +39,13 @@ export type PendingListing = {
   price_minor: number;
   created_at: string;
   seller: { name: string; type: string } | null;
-  photos: { storage_path: string; position: number }[];
+  photos: { storage_path: string; position: number; kind?: 'photo' | 'video' }[];
 };
 
 export async function pendingListings(): Promise<PendingListing[]> {
   const { data, error } = await supabase
     .from('listings')
-    .select('id, title, composition, description, price_minor, created_at, seller:sellers(name, type), photos:listing_photos(storage_path, position)')
+    .select('id, title, composition, description, price_minor, created_at, seller:sellers(name, type), photos:listing_photos(storage_path, position, kind)')
     .eq('status', 'pending_review')
     .order('created_at');
   if (error) throw error;
@@ -145,7 +145,7 @@ export type ListingReport = {
   id: string;
   reason: string;
   created_at: string;
-  listing: { id: string; title: string; status: string; photos: { storage_path: string; position: number }[] } | null;
+  listing: { id: string; title: string; status: string; photos: { storage_path: string; position: number; kind?: 'photo' | 'video' }[] } | null;
 };
 
 export async function openListingReports(): Promise<ListingReport[]> {
@@ -159,7 +159,7 @@ export async function openListingReports(): Promise<ListingReport[]> {
   const rows = data ?? [];
   const ids = [...new Set(rows.map((r) => r.target_id as string))];
   const { data: listings } = ids.length
-    ? await supabase.from('listings').select('id, title, status, photos:listing_photos(storage_path, position)').in('id', ids)
+    ? await supabase.from('listings').select('id, title, status, photos:listing_photos(storage_path, position, kind)').in('id', ids)
     : { data: [] };
   const byId = new Map((listings ?? []).map((l) => [l.id as string, l]));
   return rows.map((r) => ({

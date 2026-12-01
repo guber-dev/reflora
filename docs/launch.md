@@ -46,3 +46,9 @@ Expo ограничены числом в месяц, поэтому локал�
 update public.listings set status = 'hidden'
 where seller_id in (select id from public.sellers where is_demo);
 ```
+
+## 7. Тарифы продавцов (PR «Тарифы продавцов»)
+1. Supabase → SQL Editor → вставьте целиком файл `supabase/migrations/20261201120000_seller_plans.sql` → Run.
+   Он создаёт тарифы «Старт» (бесплатно), «Плюс» и «Про», лимиты в базе и бакет `listing-videos`.
+2. Цены и лимиты меняются в админке → «Тарифы». Там же подтверждаются оплаты тарифов (как оплаты заказов).
+3. Для iOS нужна новая сборка: добавлен модуль `expo-video` (проигрывание видео букета).
