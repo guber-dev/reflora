@@ -1,4 +1,4 @@
-import { Text as RNText, type TextProps, StyleSheet } from 'react-native';
+import { Platform, Text as RNText, type TextProps, StyleSheet } from 'react-native';
 
 import { colors, font } from '@/theme/tokens';
 
@@ -15,7 +15,8 @@ export function Text({
 }
 
 const styles = StyleSheet.create({
-  base: { fontFamily: font.family, color: colors.text },
+  // On web a long word (e-mail, link) must wrap instead of widening the page; native already does this.
+  base: { fontFamily: font.family, color: colors.text, ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as object) : null) },
   display: { fontSize: font.size.display, fontWeight: font.weight.heavy, letterSpacing: -0.8, lineHeight: 40 },
   title: { fontSize: font.size.xxl, fontWeight: font.weight.bold, letterSpacing: -0.5, lineHeight: 34 },
   heading: { fontSize: font.size.lg, fontWeight: font.weight.semibold, lineHeight: 24 },
