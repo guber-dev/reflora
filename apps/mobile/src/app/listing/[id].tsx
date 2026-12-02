@@ -8,6 +8,7 @@ import { ListingGallery } from '@/components/listing-gallery';
 import { EmptyState } from '@/components/empty-state';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { Button, Screen, Text } from '@/components/ui';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
@@ -130,7 +131,23 @@ export default function ListingScreen() {
             ) : null}
 
             <View style={styles.facts}>
-              <Fact icon="storefront-outline" text={`${card.seller_name}${card.seller_type === 'shop' ? ' · магазин' : ''}`} />
+              {card.is_anonymous ? (
+                <Fact icon="storefront-outline" text={card.seller_name} />
+              ) : (
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`Продавец ${card.seller_name}`}
+                  onPress={() => router.push({ pathname: '/seller/[id]', params: { id: card.seller_id } })}
+                  style={styles.fact}>
+                  <Ionicons name="storefront-outline" size={16} color={colors.paperMuted} />
+                  <View style={styles.sellerName}>
+                    <Text tone="dark" style={styles.sellerText} numberOfLines={1}>{card.seller_name}</Text>
+                    {card.seller_verified ? <VerifiedBadge size={16} /> : null}
+                    <Text tone="darkMuted">{card.seller_type === 'shop' ? '· магазин' : ''}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.paperMuted} />
+                </Pressable>
+              )}
               {card.district_name ? <Fact icon="location-outline" text={card.district_name} /> : null}
               {card.condition ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
               <Fact
@@ -249,6 +266,8 @@ const styles = StyleSheet.create({
   facts: { gap: space.sm, marginTop: space.md },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   factText: { flex: 1 },
+  sellerName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
+  sellerText: { flexShrink: 1 },
   desc: { marginTop: space.md },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', padding: space.lg, maxWidth: layout.maxContentWidth },

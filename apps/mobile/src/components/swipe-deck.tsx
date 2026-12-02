@@ -14,6 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouquetPhoto, gradient, prefetchPhotos } from '@/components/bouquet-photo';
 import { Text } from '@/components/ui';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
 import { colors, radius, space } from '@/theme/tokens';
@@ -201,9 +202,10 @@ function CardFace({ card }: { card: ListingCard }) {
         <Text variant="heading" numberOfLines={1}>{card.title}</Text>
         <View style={styles.meta}>
           <Ionicons name="location-outline" size={13} color={colors.textMuted} />
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="caption" tone="muted" numberOfLines={1} style={styles.metaText}>
             {[card.district_name, card.seller_name].filter(Boolean).join(' · ')}
           </Text>
+          {card.seller_verified ? <VerifiedBadge size={14} /> : null}
         </View>
       </View>
     </View>
@@ -227,6 +229,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   discount: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaText: { flexShrink: 1 },
   demo: {
     position: 'absolute',
     top: space.lg,

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export type MySeller = { id: string; name: string; type: 'shop' | 'private'; district_id: string | null };
+export type MySeller = { id: string; name: string; type: 'shop' | 'private'; district_id: string | null; verified_at: string | null };
 export type MyListing = { id: string; title: string; price_minor: number; status: string; rejection_reason: string | null; created_at: string };
 
 export const listingStatusLabel: Record<string, string> = {
@@ -15,11 +15,22 @@ export const listingStatusLabel: Record<string, string> = {
 export async function mySeller(): Promise<MySeller | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
-  const { data } = await supabase.from('sellers').select('id, name, type, district_id').eq('user_id', u.user.id).maybeSingle();
-  return (data as MySeller) ?? null;
+  const { data, error } = await supabase.from('sellers').select('id, name, type, district_id, verified_at').eq('user_id', u.user.id).maybeSingle();
+  if (!error) return (data as MySeller) ?? null;
+  // Database without the shop-verification migration yet: no verified_at column.
+  const { data: old } = await supabase.from('sellers').select('id, name, type, district_id').eq('user_id', u.user.id).maybeSingle();
+  return old ? ({ ...(old as Omit<MySeller, 'verified_at'>), verified_at: null }) : null;
 }
 
-export async function becomeSeller(input: { name: string; type: 'shop' | 'private'; districtId: string | null; whatsapp: string | null }) {
+export async function becomeSeller(input: {
+  name: string;
+  type: 'shop' | 'private';
+  districtId: string | null;
+  whatsapp: string | null;
+  telegram?: string | null;
+  address?: string | null;
+  instagram?: string | null;
+}) {
   const { data: u } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from('sellers')
@@ -29,11 +40,14 @@ export async function becomeSeller(input: { name: string; type: 'shop' | 'privat
       type: input.type,
       district_id: input.districtId,
       contact_whatsapp: input.whatsapp,
+      contact_telegram: input.telegram ?? null,
+      ...(input.address ? { address: input.address } : null),
+      ...(input.instagram ? { instagram: input.instagram } : null),
     })
     .select('id, name, type, district_id')
     .single();
   if (error) throw error;
-  return data as MySeller;
+  return { ...(data as Omit<MySeller, 'verified_at'>), verified_at: null };
 }
 
 export async function myListings(sellerId: string): Promise<MyListing[]> {
