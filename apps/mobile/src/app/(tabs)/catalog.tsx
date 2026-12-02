@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Chip, Screen, Text } from '@/components/ui';
 import { fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const sorts: { key: SortKey; label: string }[] = [
   { key: 'new', label: 'Новые' },
@@ -14,6 +15,8 @@ const sorts: { key: SortKey; label: string }[] = [
 ];
 
 export default function CatalogScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [tags, setTags] = useState<Tag[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState<SortKey>('new');
@@ -67,11 +70,11 @@ export default function CatalogScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   head: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md },
   chips: { paddingHorizontal: space.xl, gap: space.sm, paddingBottom: space.md },
   sep: { width: 1, backgroundColor: colors.border, marginHorizontal: space.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.lg },
   row: { gap: space.md },
-});
+}));

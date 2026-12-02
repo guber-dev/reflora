@@ -1,16 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
-import { colors, layout, radius, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export const INSTAGRAM_HANDLE = 'reflora.me';
 export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}/`;
 
 /** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow us for news. */
 export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Закрыть" />
@@ -43,7 +46,7 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   sheet: {
@@ -65,4 +68,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cta: { marginTop: space.sm },
-});
+}));

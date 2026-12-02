@@ -7,13 +7,14 @@ import { Screen } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { rememberCode } from '@/lib/pending-code';
 import { supabase } from '@/lib/supabase';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 /**
  * Landing for shared links (/s/<code>) and personal invites (/i/<code>).
  * Saves the code for referral attribution, then routes to what was shared.
  */
 export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'invite' }) {
+  const colors = useColors();
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {

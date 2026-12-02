@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 import { Button, Text } from './ui';
 
@@ -26,6 +27,8 @@ export function EmptyState({
   action?: Action;
   secondary?: Action;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.wrap}>
       <View style={styles.badge}>
@@ -43,7 +46,7 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.xl },
   badge: {
     width: 64,
@@ -56,4 +59,4 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center' },
   button: { marginTop: space.md, alignSelf: 'stretch' },
-});
+}));

@@ -7,10 +7,12 @@ import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { fetchDistricts } from '@/lib/orders';
 import { instagramHandle, mySellerProfile, type SellerProfile, updateSellerProfile } from '@/lib/shop';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 /** Seller edits the public profile and contacts buyers use to reach them. */
 export default function EditSellerProfile() {
+  const colors = useColors();
   const { session } = useAuth();
   const [seller, setSeller] = useState<SellerProfile | null | undefined>(undefined);
   const [districts, setDistricts] = useState<{ id: string; name: string }[]>([]);

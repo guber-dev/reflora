@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } from 'react-native';
 
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 import { Text } from './text';
 
@@ -21,7 +22,8 @@ export function Button({
   loading?: boolean;
   icon?: ReactNode;
 }) {
-  const v = variants[variant];
+  const variants = useVariants();
+  const v = { container: variants[`${variant}Container`], text: variants[`${variant}Text`] };
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,13 +64,16 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 });
 
-const variants = {
-  primary: StyleSheet.create({ container: { backgroundColor: colors.accent }, text: { color: colors.accentText } }),
-  secondary: StyleSheet.create({
-    container: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
-    text: { color: colors.text },
-  }),
-  ghost: StyleSheet.create({ container: { backgroundColor: 'transparent' }, text: { color: colors.textMuted } }),
-  light: StyleSheet.create({ container: { backgroundColor: '#FFFFFF' }, text: { color: colors.paperText } }),
-  dark: StyleSheet.create({ container: { backgroundColor: '#000000' }, text: { color: '#FFFFFF' } }),
-};
+const useVariants = makeStyles((colors) => ({
+  primaryContainer: { backgroundColor: colors.accent },
+  primaryText: { color: colors.accentText },
+  secondaryContainer: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  secondaryText: { color: colors.text },
+  ghostContainer: { backgroundColor: 'transparent' },
+  ghostText: { color: colors.textMuted },
+  // Over photos and on the light payment sheet; the same in both themes.
+  lightContainer: { backgroundColor: '#FFFFFF' },
+  lightText: { color: colors.paperText },
+  darkContainer: { backgroundColor: '#000000' },
+  darkText: { color: '#FFFFFF' },
+}));

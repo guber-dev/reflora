@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Input, Screen, Text } from '@/components/ui';
@@ -9,10 +9,13 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatDay } from '@/lib/plans';
 import { instagramHandle, type MyVerification, myShopVerification, mySellerProfile, requestShopVerification, type SellerProfile } from '@/lib/shop';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 /** Shop registration: the seller sends shop details, an admin checks them and grants the badge. */
 export default function VerifyShop() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session } = useAuth();
   const [seller, setSeller] = useState<SellerProfile | null | undefined>(undefined);
   const [state, setState] = useState<MyVerification | null>(null);
@@ -103,6 +106,7 @@ export default function VerifyShop() {
 }
 
 function RequestForm({ seller, onDone }: { seller: SellerProfile; onDone: () => void }) {
+  const styles = useStyles();
   const [shopName, setShopName] = useState(seller.name);
   const [legalName, setLegalName] = useState('');
   const [inn, setInn] = useState('');
@@ -159,6 +163,7 @@ function RequestForm({ seller, onDone }: { seller: SellerProfile; onDone: () => 
 }
 
 function Status({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.status}>
       {icon}
@@ -169,6 +174,8 @@ function Status({ icon, title, text }: { icon: ReactNode; title: string; text: s
 }
 
 function Point({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.point}>
       <Ionicons name={icon} size={20} color={colors.accent} />
@@ -177,7 +184,7 @@ function Point({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: str
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', marginBottom: space.md, marginLeft: -space.md },
   lead: { marginTop: space.xs, marginBottom: space.xl },
@@ -188,4 +195,4 @@ const styles = StyleSheet.create({
   points: { gap: space.md, marginBottom: space.xl },
   point: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   pointText: { flex: 1 },
-});
+}));

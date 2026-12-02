@@ -1,17 +1,20 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { myOrders, type Order, statusLabel } from '@/lib/orders';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const activeStatuses = ['created', 'awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
 
 export default function OrdersScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session } = useAuth();
   const [orders, setOrders] = useState<Order[] | null>(null);
 
@@ -71,7 +74,7 @@ export default function OrdersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   title: { marginBottom: space.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: space.sm, paddingBottom: space.xxl },
@@ -81,4 +84,4 @@ const styles = StyleSheet.create({
   badge: { borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   badgeActive: { backgroundColor: colors.accent },
   badgeTextActive: { color: colors.accentText },
-});
+}));

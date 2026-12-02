@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.icon, focused && styles.iconFocused]}>
       <Ionicons name={name} size={22} color={focused ? colors.accentText : colors.textMuted} />
@@ -15,6 +17,8 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
 }
 
 export default function TabsLayout() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Tabs
       screenOptions={{
@@ -47,7 +51,7 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     backgroundColor: colors.bg,
     borderTopColor: colors.border,
@@ -56,4 +60,4 @@ const styles = StyleSheet.create({
   },
   icon: { width: 48, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   iconFocused: { backgroundColor: colors.accent },
-});
+}));
