@@ -21,6 +21,9 @@ export type ListingCard = {
   seller_name: string;
   seller_type: 'shop' | 'private';
   seller_is_demo: boolean;
+  /** The shop passed the admin check (never true on anonymous listings). */
+  seller_verified?: boolean;
+  is_anonymous?: boolean;
   district_name: string | null;
   photos: string[];
   /** Storage path of the product video (bucket listing-videos), if the seller added one. */

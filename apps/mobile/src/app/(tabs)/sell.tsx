@@ -7,12 +7,14 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, type Tag } from '@/lib/listings';
 import { fetchDistricts } from '@/lib/orders';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText } from '@/lib/plans';
 import { becomeSeller, listingStatusLabel, MAX_VIDEO_BYTES, type MyListing, myListings, type MySeller, mySeller, submitListing } from '@/lib/selling';
+import { instagramHandle } from '@/lib/shop';
 import { colors, radius, space } from '@/theme/tokens';
 
 type District = { id: string; name: string };
@@ -81,7 +83,12 @@ export default function SellScreen() {
   return (
     <Screen scroll>
       <Text variant="title">Мои букеты</Text>
-      <Text tone="muted" style={styles.lead}>{seller.name}</Text>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
+        <Text tone="muted" numberOfLines={1} style={styles.sellerName}>{seller.name}</Text>
+        {seller.verified_at ? <VerifiedBadge size={16} /> : null}
+        <Text variant="caption" tone="accent">Профиль</Text>
+      </Pressable>
+      <ShopBanner seller={seller} />
       {plan ? <PlanBanner plan={plan} /> : null}
       <Button
         title="Добавить букет"
@@ -119,6 +126,20 @@ export default function SellScreen() {
   );
 }
 
+function ShopBanner({ seller }: { seller: MySeller }) {
+  if (seller.verified_at) return null;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/shop/verify')} style={styles.plan}>
+      <VerifiedBadge size={22} />
+      <View style={styles.planText}>
+        <Text variant="label">{seller.type === 'shop' ? 'Получите галочку проверенного магазина' : 'У вас магазин? Зарегистрируйте его'}</Text>
+        <Text variant="caption" tone="muted">Галочка видна на странице магазина и на всех ваших букетах</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
 function PlanBanner({ plan }: { plan: MyPlanStatus }) {
   const p = plan.plan;
   return (
@@ -146,15 +167,30 @@ function BecomeSeller({ districts, onDone }: { districts: District[]; onDone: (s
   const [type, setType] = useState<'private' | 'shop'>('private');
   const [district, setDistrict] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState('');
+  const [telegram, setTelegram] = useState('');
+  const [address, setAddress] = useState('');
+  const [instagram, setInstagram] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (name.trim().length < 2) return setError('Как вас показывать покупателям?');
+    if (name.trim().length < 2) return setError(type === 'shop' ? 'Укажите название магазина' : 'Как вас показывать покупателям?');
+    if (instagram.trim() && !instagramHandle(instagram)) return setError('Instagram: укажите ник, например @flowers.bishkek');
+    const tg = telegram.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
     setBusy(true);
     setError(null);
     try {
-      onDone(await becomeSeller({ name: name.trim(), type, districtId: district, whatsapp: whatsapp.trim() || null }));
+      onDone(
+        await becomeSeller({
+          name: name.trim(),
+          type,
+          districtId: district,
+          whatsapp: whatsapp.replace(/[^\d+]/g, '') || null,
+          telegram: tg || null,
+          address: type === 'shop' ? address.trim() || null : null,
+          instagram: type === 'shop' ? instagramHandle(instagram) : null,
+        }),
+      );
     } catch {
       setError('Не получилось сохранить. Попробуйте ещё раз.');
     } finally {
@@ -178,7 +214,17 @@ function BecomeSeller({ districts, onDone }: { districts: District[]; onDone: (s
             <Chip key={d.id} label={d.name} selected={district === d.id} onPress={() => setDistrict(d.id)} />
           ))}
         </View>
+        {type === 'shop' ? (
+          <>
+            <Input label="Адрес магазина" value={address} onChangeText={setAddress} maxLength={200} placeholder="ул. Киевская 95, ТЦ «Весна»" />
+            <Input label="Instagram (необязательно)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" placeholder="@flowers.bishkek" />
+          </>
+        ) : null}
         <Input label="WhatsApp для связи (необязательно)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" placeholder="+996 700 123 456" />
+        <Input label="Telegram для связи (необязательно)" value={telegram} onChangeText={setTelegram} autoCapitalize="none" placeholder="@username" />
+        {type === 'shop' ? (
+          <Text variant="caption" tone="faint">После регистрации можно подать заявку на галочку «Проверенный магазин».</Text>
+        ) : null}
         {error ? <Text tone="danger">{error}</Text> : null}
         <Button title="Продолжить" onPress={submit} loading={busy} />
       </View>
@@ -437,6 +483,8 @@ const styles = StyleSheet.create({
   knobOn: { alignSelf: 'flex-end', backgroundColor: colors.accentText },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   lead: { marginTop: space.xs, marginBottom: space.xl },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
+  sellerName: { flexShrink: 1 },
   list: { marginTop: space.xl, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   rowText: { flex: 1, gap: 2 },

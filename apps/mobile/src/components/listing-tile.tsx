@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { Text } from '@/components/ui';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
@@ -27,7 +28,10 @@ export function ListingTile({ card, source }: { card: ListingCard; source: strin
         ) : null}
       </View>
       <Text variant="label" style={styles.price}>{formatMoney(card.price_minor)}</Text>
-      <Text variant="caption" tone="muted" numberOfLines={1}>{card.title}</Text>
+      <View style={styles.titleRow}>
+        <Text variant="caption" tone="muted" numberOfLines={1} style={styles.title}>{card.title}</Text>
+        {card.seller_verified ? <VerifiedBadge size={13} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -36,5 +40,7 @@ const styles = StyleSheet.create({
   tile: { flex: 1, gap: 2 },
   photo: { aspectRatio: 0.8, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: space.xs },
   price: { fontSize: 16 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  title: { flexShrink: 1 },
   demo: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: colors.warning, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
 });
