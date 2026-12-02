@@ -8,7 +8,7 @@ import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
-import { addAddress, createOrder, fetchDistricts, myAddresses, orderErrorText } from '@/lib/orders';
+import { addAddress, createOrder, myAddresses, orderErrorText } from '@/lib/orders';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -24,8 +24,6 @@ export default function CheckoutScreen() {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressId, setAddressId] = useState<string | null>(null);
   const [newLine, setNewLine] = useState('');
-  const [districts, setDistricts] = useState<{ id: string; name: string }[]>([]);
-  const [district, setDistrict] = useState<string | null>(null);
   const [cardNote, setCardNote] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +43,6 @@ export default function CheckoutScreen() {
       setAddresses(a);
       if (a[0]) setAddressId(a[0].id);
     });
-    fetchDistricts().then(setDistricts);
   }, [id, session, authLoading]);
 
   if (!card) {
@@ -71,7 +68,7 @@ export default function CheckoutScreen() {
     setBusy(true);
     try {
       let address = mode === 'delivery_buyer' ? addressId : null;
-      if (mode === 'delivery_buyer' && !address) address = await addAddress(newLine.trim(), district, null);
+      if (mode === 'delivery_buyer' && !address) address = await addAddress(newLine.trim(), null, null);
       const order = await createOrder({ listing: card!.id, deliveryType: mode, address, cardNote, comment });
       track('order_created', { listing_id: card!.id, delivery: mode, total_minor: total });
       router.replace({ pathname: '/order/[id]', params: { id: order } });
@@ -108,7 +105,7 @@ export default function CheckoutScreen() {
       </View>
       {mode === 'pickup' ? (
         <Text tone="muted" style={styles.hint}>
-          Адрес самовывоза{card.district_name ? ` (${card.district_name})` : ''} пришлём после подтверждения оплаты.
+          Адрес самовывоза пришлём после подтверждения оплаты.
         </Text>
       ) : (
         <View style={styles.block}>
@@ -117,14 +114,7 @@ export default function CheckoutScreen() {
           ))}
           {addresses.length ? <Chip label="Новый адрес" selected={!addressId} onPress={() => setAddressId(null)} /> : null}
           {!addressId ? (
-            <>
-              <Input label="Адрес доставки" value={newLine} onChangeText={setNewLine} placeholder="ул. Киевская 95, кв. 12" />
-              <View style={styles.row}>
-                {districts.map((d) => (
-                  <Chip key={d.id} label={d.name} selected={district === d.id} onPress={() => setDistrict(d.id)} />
-                ))}
-              </View>
-            </>
+            <Input label="Адрес доставки" value={newLine} onChangeText={setNewLine} placeholder="ул. Киевская 95, кв. 12" />
           ) : null}
         </View>
       )}

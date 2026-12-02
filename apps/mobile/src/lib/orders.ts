@@ -86,11 +86,6 @@ export async function myAddresses() {
   return (data ?? []) as { id: string; label: string; address_line: string; district_id: string | null }[];
 }
 
-export async function fetchDistricts() {
-  const { data } = await supabase.from('districts').select('id, name:name_ru').eq('city_id', 'bishkek').order('sort');
-  return (data ?? []) as { id: string; name: string }[];
-}
-
 export async function fetchOrder(id: string): Promise<Order | null> {
   const { data } = await supabase.from('orders').select(orderSelect).eq('id', id).maybeSingle();
   return (data as unknown as Order) ?? null;

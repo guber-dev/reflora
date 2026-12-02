@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { welcomeSeen } from '@/lib/onboarding';
+import { SellerModeProvider } from '@/lib/seller-mode';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -77,6 +78,7 @@ function RootStack() {
       <Stack.Screen name="listing/[id]" />
       <Stack.Screen name="checkout/[id]" />
       <Stack.Screen name="order/[id]" />
+      <Stack.Screen name="become-seller" />
       <Stack.Screen name="plans/index" />
       <Stack.Screen name="plans/[id]" />
       <Stack.Screen name="seller/[id]" />
@@ -95,7 +97,9 @@ export default function RootLayout() {
       <AppThemeProvider>
         <NavigationTheme>
           <AuthProvider>
-            <RootStack />
+            <SellerModeProvider>
+              <RootStack />
+            </SellerModeProvider>
           </AuthProvider>
         </NavigationTheme>
       </AppThemeProvider>

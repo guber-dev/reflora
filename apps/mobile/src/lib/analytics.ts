@@ -29,7 +29,10 @@ export type EventName =
   | 'order_completed'
   | 'order_cancelled'
   | 'instagram_opened'
-  | 'seller_contact';
+  | 'seller_contact'
+  | 'map_opened'
+  | 'seller_mode_switched'
+  | 'become_seller_started';
 
 const ANON_KEY = 'reflora.anonId';
 let anonId: string | null = null;

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ListingGallery } from '@/components/listing-gallery';
 import { EmptyState } from '@/components/empty-state';
 import { PhotoViewer } from '@/components/photo-viewer';
+import { ShopLocation } from '@/components/shop-location';
 import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
@@ -15,6 +16,7 @@ import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard, photoUrl, toggleFavorite } from '@/lib/listings';
 import { reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
+import { supabase } from '@/lib/supabase';
 import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -33,6 +35,7 @@ export default function ListingScreen() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
+  const [shop, setShop] = useState<{ address: string | null; map_url: string | null } | null>(null);
   const photoW = Math.min(width, layout.maxContentWidth);
 
   useEffect(() => {
@@ -45,6 +48,19 @@ export default function ListingScreen() {
       })
       .catch(() => setState('missing'));
   }, [id, session?.user.id]);
+
+  // Shops show their exact address with a 2GIS link (never for anonymous listings).
+  const shopSellerId = card && card.seller_type === 'shop' && !card.is_anonymous ? card.seller_id : null;
+  useEffect(() => {
+    setShop(null);
+    if (!shopSellerId) return;
+    supabase
+      .from('sellers')
+      .select('address, map_url')
+      .eq('id', shopSellerId)
+      .maybeSingle()
+      .then(({ data }) => setShop((data as { address: string | null; map_url: string | null } | null) ?? null));
+  }, [shopSellerId]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -151,7 +167,9 @@ export default function ListingScreen() {
                   <Ionicons name="chevron-forward" size={16} color={colors.paperMuted} />
                 </Pressable>
               )}
-              {card.district_name ? <Fact icon="location-outline" text={card.district_name} /> : null}
+              {shop && (shop.address || shop.map_url) ? (
+                <ShopLocation address={shop.address} mapUrl={shop.map_url} source="listing" onPaper />
+              ) : null}
               {card.condition ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
               <Fact
                 icon="bicycle-outline"
