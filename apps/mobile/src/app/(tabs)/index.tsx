@@ -10,7 +10,7 @@ import { Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { fetchFeed, type ListingCard, recordSwipe } from '@/lib/listings';
+import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
 import { colors, space } from '@/theme/tokens';
 
@@ -23,23 +23,56 @@ export default function FeedScreen() {
   const [cityOpen, setCityOpen] = useState(false);
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
+  /** Last swipes of this session, newest last, so a mistaken swipe can be undone. */
+  const [history, setHistory] = useState<{ card: ListingCard; action: DeckAction }[]>([]);
+  /**
+   * Replay mode: after the personal feed runs out the user can watch all bouquets again.
+   * The feed hides bouquets swiped in the last days, so replay pages through the catalog instead.
+   */
+  const replay = useRef<{ offset: number; done: boolean } | null>(null);
+  const loadingMore = useRef(false);
 
   const load = useCallback(async (reset = false) => {
-    if (reset) seen.current = [];
+    if (reset) {
+      seen.current = [];
+      replay.current = null;
+    }
+    if (loadingMore.current && !reset) return;
+    loadingMore.current = true;
     setError(false);
     try {
-      const more = await fetchFeed(seen.current);
+      let more: ListingCard[];
+      if (replay.current) {
+        if (replay.current.done) return;
+        const page = await searchListings({ sort: 'new', offset: replay.current.offset });
+        replay.current.offset += page.length;
+        if (!page.length) replay.current.done = true;
+        more = shuffle(page.filter((c) => !seen.current.includes(c.id)));
+      } else {
+        more = await fetchFeed(seen.current);
+      }
       more.forEach((c) => seen.current.push(c.id));
-      setCards((prev) => (reset ? more : [...prev, ...more]));
+      setCards((prev) => (reset ? more : [...prev, ...more.filter((c) => !prev.some((p) => p.id === c.id))]));
     } catch {
       setError(true);
     } finally {
+      loadingMore.current = false;
       setLoading(false);
     }
   }, []);
 
+  const startReplay = useCallback(() => {
+    track('feed_replay', {});
+    seen.current = [];
+    replay.current = { offset: 0, done: false };
+    setHistory([]);
+    setLoading(true);
+    load();
+  }, [load]);
+
   useEffect(() => {
     setLoading(true);
+    setHistory([]);
     load(true);
     // reload after sign-in and after the questionnaire, which seeds the feed preferences
   }, [load, session?.user.id, profile?.onboarding_status]);
@@ -51,6 +84,7 @@ export default function FeedScreen() {
         if (rest.length < 4) load();
         return rest;
       });
+      setHistory((h) => [...h.slice(-19), { card, action }]);
       // In the database a like is stored as direction 'up' (it adds the bouquet to favorites), a dislike as 'left'.
       const direction = action === 'like' ? 'up' : 'left';
       track('swipe', { direction, listing_id: card.id });
@@ -64,6 +98,20 @@ export default function FeedScreen() {
   );
 
   const top = cards[0];
+  const last = history[history.length - 1];
+
+  const onUndo = useCallback(() => {
+    if (!last) return;
+    setHistory((h) => h.slice(0, -1));
+    setCards((prev) => [last.card, ...prev.filter((c) => c.id !== last.card.id)]);
+    track('swipe_undone', { listing_id: last.card.id, action: last.action });
+    // Undoing a like also takes the bouquet out of favorites.
+    if (last.action === 'like' && session) {
+      toggleFavorite(last.card.id)
+        .then((isFav) => (isFav ? toggleFavorite(last.card.id) : false))
+        .catch(() => undefined);
+    }
+  }, [last, session]);
 
   const onBuy = useCallback(() => {
     if (!top) return;
@@ -119,8 +167,9 @@ export default function FeedScreen() {
           <EmptyState
             icon="flower"
             title="Вы посмотрели все букеты"
-            text="Загляните позже или откройте каталог."
-            action={{ title: 'В каталог', href: '/catalog' }}
+            text={replay.current ? 'Это были все букеты. Загляните позже, появятся новые.' : 'Можно посмотреть все букеты заново.'}
+            action={{ title: 'Смотреть заново', onPress: startReplay }}
+            secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
           />
         ) : (
           <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} />
@@ -134,8 +183,12 @@ export default function FeedScreen() {
               {note}
             </Text>
           ) : null}
-          {/* Spacer mirrors the share button so «Купить» stays exactly in the middle. */}
-          <View style={styles.small} />
+          {/* «Вернуть» mirrors the share button so «Купить» stays exactly in the middle. */}
+          {last ? (
+            <RoundButton icon="arrow-undo" label="Вернуть предыдущий букет" small onPress={onUndo} />
+          ) : (
+            <View style={styles.small} />
+          )}
           <RoundButton icon="close" label="Не нравится" onPress={() => deck.current?.swipe('skip')} />
           <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
           <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
@@ -204,3 +257,12 @@ const styles = StyleSheet.create({
   roundPrimary: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, borderColor: colors.accent },
   small: { width: 48, height: 48, borderRadius: 24 },
 });
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

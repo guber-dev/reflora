@@ -14,6 +14,8 @@ export type EventName =
   | 'listing_impression'
   | 'listing_opened'
   | 'swipe'
+  | 'swipe_undone'
+  | 'feed_replay'
   | 'favorite_added'
   | 'share_created'
   | 'share_opened'
