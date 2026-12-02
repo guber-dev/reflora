@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Reflora",
+    "name": "Flava",
     "slug": "reflora",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,10 @@
       "bundleIdentifier": "me.reflora.app",
       "supportsTablet": false,
       "usesAppleSignIn": true,
-      "associatedDomains": ["applinks:reflora.me"],
+      "associatedDomains": [
+        "applinks:flava.world",
+        "applinks:reflora.me"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "Нужен доступ к фото, чтобы добавить снимки букета.",
@@ -33,8 +36,8 @@
     "web": {
       "output": "single",
       "bundler": "metro",
-      "name": "Reflora",
-      "shortName": "Reflora",
+      "name": "Flava",
+      "shortName": "Flava",
       "lang": "ru",
       "themeColor": "#0E0E0F",
       "backgroundColor": "#0E0E0F",
@@ -56,7 +59,9 @@
       "expo-web-browser",
       [
         "expo-image-picker",
-        { "photosPermission": "Нужен доступ к фото, чтобы добавить снимки букета." }
+        {
+          "photosPermission": "Нужен доступ к фото, чтобы добавить снимки букета."
+        }
       ],
       "expo-video"
     ],

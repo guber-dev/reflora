@@ -16,7 +16,7 @@ export async function shareLink(target: Target, id: string | null, text: string)
   if (Platform.OS === 'web') {
     const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: object) => Promise<void> }) : null;
     if (nav?.share) {
-      await nav.share({ title: 'Reflora', text, url }).catch(() => undefined);
+      await nav.share({ title: 'Flava', text, url }).catch(() => undefined);
       return 'shared';
     }
     await Clipboard.setStringAsync(url);
