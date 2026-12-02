@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
@@ -14,9 +14,12 @@ import { fetchTaxonomy, photoUrl, type Tag } from '@/lib/listings';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
 import { type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing } from '@/lib/selling';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function SellScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session } = useAuth();
   const { seller, refreshSeller } = useSellerTab();
   const params = useLocalSearchParams<{ new?: string }>();
@@ -153,6 +156,8 @@ export default function SellScreen() {
 }
 
 function ShopBanner({ seller }: { seller: MySeller }) {
+  const styles = useStyles();
+  const colors = useColors();
   if (seller.verified_at) return null;
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/shop/verify')} style={styles.plan}>
@@ -167,6 +172,7 @@ function ShopBanner({ seller }: { seller: MySeller }) {
 }
 
 function PlanBanner({ plan }: { plan: MyPlanStatus }) {
+  const styles = useStyles();
   const p = plan.plan;
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/plans')} style={styles.plan}>
@@ -189,6 +195,8 @@ function PlanBanner({ plan }: { plan: MyPlanStatus }) {
 }
 
 function Stat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.stat} accessibilityLabel={`${value} ${label}`}>
       <Ionicons name={icon} size={13} color={colors.textMuted} />
@@ -210,6 +218,8 @@ function ListingForm({
   onCancel: () => void;
   onDone: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const maxPhotos = plan?.plan.max_photos ?? 2;
   const videoAllowed = !!plan?.plan.video_allowed;
   const maxVideoSeconds = plan?.plan.max_video_seconds ?? 0;
@@ -428,7 +438,7 @@ function ListingForm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   anon: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
   anonText: { flex: 1, gap: 2 },
   toggle: { width: 46, height: 28, borderRadius: 14, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
@@ -464,4 +474,4 @@ const styles = StyleSheet.create({
   locked: { opacity: 0.6 },
   tileText: { textAlign: 'center', paddingHorizontal: 4 },
   photoHint: { marginTop: space.sm },
-});
+}));

@@ -1,10 +1,12 @@
-import { Pressable, type PressableProps, StyleSheet } from 'react-native';
+import { Pressable, type PressableProps } from 'react-native';
 
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 import { Text } from './text';
 
 export function Chip({ label, selected, style, ...props }: Omit<PressableProps, 'children'> & { label: string; selected?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,7 +20,7 @@ export function Chip({ label, selected, style, ...props }: Omit<PressableProps, 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     paddingHorizontal: space.lg,
     paddingVertical: space.sm + 2,
@@ -30,4 +32,4 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.accent, borderColor: colors.accent },
   text: { color: colors.text },
   selectedText: { color: colors.accentText },
-});
+}));

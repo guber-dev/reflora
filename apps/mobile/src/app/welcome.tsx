@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { markWelcomeSeen } from '@/lib/onboarding';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type Slide = { key: string; icon: IconName; kicker: string; title: string; text: string; points: { icon: IconName; text: string }[] };
@@ -71,6 +72,7 @@ const slides: Slide[] = [
 ];
 
 export default function WelcomeScreen() {
+  const styles = useStyles();
   const { session } = useAuth();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const width = size.width;
@@ -159,6 +161,8 @@ export default function WelcomeScreen() {
 }
 
 function Visual({ slide }: { slide: Slide }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.visual}>
       <View style={styles.badge}>
@@ -178,7 +182,7 @@ function Visual({ slide }: { slide: Slide }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.md },
   pager: { flex: 1 },
   slide: { paddingHorizontal: space.xl, justifyContent: 'center' },
@@ -216,4 +220,4 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, marginBottom: space.md },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   dotActive: { width: 24, backgroundColor: colors.accent },
-});
+}));

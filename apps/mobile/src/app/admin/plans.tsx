@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Chip, Input, Text } from '@/components/ui';
 import { formatMoney, toMinor } from '@/lib/format';
 import {
@@ -14,7 +14,8 @@ import {
   type SellerPlan,
   updatePlan,
 } from '@/lib/plans';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 const statusLabel: Record<AdminPlanPayment['status'], string> = {
   created: 'Ждёт оплаты',
@@ -45,6 +46,8 @@ const toDraft = (p: SellerPlan): Draft => ({
 });
 
 export default function AdminPlans() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
   const [filter, setFilter] = useState<'check' | 'active' | 'all'>('check');
   const [payments, setPayments] = useState<AdminPlanPayment[] | null>(null);
   const [plans, setPlans] = useState<SellerPlan[] | null>(null);

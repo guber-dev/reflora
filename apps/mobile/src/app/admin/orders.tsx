@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Chip, Input, Text } from '@/components/ui';
 import { type AdminOrder, adminOrders, advanceOrder, confirmPayment, rejectPayment } from '@/lib/admin';
 import { formatMoney } from '@/lib/format';
 import { statusLabel, type OrderStatus } from '@/lib/orders';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 type Filter = 'check' | 'active' | 'all';
 
@@ -25,6 +26,8 @@ function nextSteps(o: AdminOrder): { to: string; label: string }[] {
 }
 
 export default function AdminOrders() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
   const [filter, setFilter] = useState<Filter>('check');
   const [items, setItems] = useState<AdminOrder[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

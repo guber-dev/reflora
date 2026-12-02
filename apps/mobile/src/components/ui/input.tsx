@@ -1,10 +1,13 @@
-import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { TextInput, type TextInputProps, View } from 'react-native';
 
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 import { Text } from './text';
 
 export function Input({ label, hint, error, style, ...props }: TextInputProps & { label?: string; hint?: string; error?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.wrap}>
       {label ? (
@@ -30,7 +33,7 @@ export function Input({ label, hint, error, style, ...props }: TextInputProps & 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm },
   input: {
     minHeight: 52,
@@ -43,4 +46,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   inputError: { borderColor: colors.danger },
-});
+}));

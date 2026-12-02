@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
@@ -9,11 +9,14 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, createOrder, myAddresses, orderErrorText } from '@/lib/orders';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 type Address = { id: string; label: string; address_line: string };
 
 export default function CheckoutScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: authLoading } = useAuth();
   const [card, setCard] = useState<ListingCard | null>(null);
@@ -137,6 +140,7 @@ export default function CheckoutScreen() {
 }
 
 function Line({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Text tone={bold ? 'default' : 'muted'} variant={bold ? 'heading' : 'body'}>{label}</Text>
@@ -145,7 +149,7 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { alignItems: 'flex-start', marginBottom: space.md },
   item: { flexDirection: 'row', gap: space.md, marginTop: space.lg, alignItems: 'center' },
@@ -159,4 +163,4 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   cta: { marginTop: space.xl },
   legal: { marginTop: space.md, textAlign: 'center' },
-});
+}));

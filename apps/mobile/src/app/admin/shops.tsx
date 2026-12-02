@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Chip, Input, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { type AdminVerification, adminShopVerifications, approveShop, instagramUrl, rejectShop, revokeShop } from '@/lib/shop';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 type Filter = 'pending' | 'verified' | 'all';
 const filters: { key: Filter; label: string }[] = [
@@ -17,6 +18,8 @@ const filters: { key: Filter; label: string }[] = [
 const statusLabel: Record<string, string> = { pending: 'ждёт проверки', approved: 'одобрена', rejected: 'отклонена', cancelled: 'отменена' };
 
 export default function AdminShops() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
   const [filter, setFilter] = useState<Filter>('pending');
   const [items, setItems] = useState<AdminVerification[] | null>(null);
   const [reason, setReason] = useState<Record<string, string>>({});

@@ -1,25 +1,39 @@
 import '@/global.css';
 
-import { DarkTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
-import { colors } from '@/theme/tokens';
+import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.border },
-};
+// Navigation colours (screen backgrounds, headers) follow the chosen app theme.
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const { scheme, colors } = useTheme();
+  const value = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: { ...base.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.border },
+    };
+  }, [scheme, colors]);
+  return (
+    <ThemeProvider value={value}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </ThemeProvider>
+  );
+}
 
 function RootStack() {
+  const colors = useColors();
   const { loading, session, profile } = useAuth();
   const segments = useSegments();
   const [welcomeDone, setWelcomeDone] = useState<boolean | null>(null);
@@ -80,14 +94,15 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
-      <ThemeProvider value={theme}>
-        <AuthProvider>
-          <SellerModeProvider>
-            <StatusBar style="light" />
-            <RootStack />
-          </SellerModeProvider>
-        </AuthProvider>
-      </ThemeProvider>
+      <AppThemeProvider>
+        <NavigationTheme>
+          <AuthProvider>
+            <SellerModeProvider>
+              <RootStack />
+            </SellerModeProvider>
+          </AuthProvider>
+        </NavigationTheme>
+      </AppThemeProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );

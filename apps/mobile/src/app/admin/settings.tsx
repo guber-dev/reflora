@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Input, Text } from '@/components/ui';
 import { currentSettings, saveSetting, type Setting } from '@/lib/admin';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 const editable: Record<string, string> = {
   'commission.default': 'Комиссия по умолчанию, %',
@@ -27,6 +28,8 @@ function parse(raw: string): unknown {
 }
 
 export default function AdminSettings() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
   const [items, setItems] = useState<Setting[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<string | null>(null);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Chip, Screen, Text } from '@/components/ui';
@@ -11,12 +11,15 @@ import { formatMoney } from '@/lib/format';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
 import { mySellerStats, type SellerStats } from '@/lib/selling';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const PERIODS = [7, 30, 90] as const;
 
 /** Seller dashboard: plan, views, favorites, orders and the most viewed bouquets. */
 export default function StatsScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session } = useAuth();
   const { seller } = useSellerTab();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
@@ -147,6 +150,8 @@ export default function StatsScreen() {
 }
 
 function Metric({ label, value, hint }: { label: string; value: number; hint?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.metric}>
       <Text variant="title">{value.toLocaleString('ru-RU')}</Text>
@@ -156,7 +161,7 @@ function Metric({ label, value, hint }: { label: string; value: number; hint?: s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   flexShrink: { flexShrink: 1 },
@@ -173,4 +178,4 @@ const styles = StyleSheet.create({
   section: { marginTop: space.xl, marginBottom: space.sm },
   list: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
-});
+}));

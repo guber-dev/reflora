@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen, Text } from '@/components/ui';
@@ -8,13 +8,16 @@ import { formatMoney } from '@/lib/format';
 import { type OrderStatus, statusLabel } from '@/lib/orders';
 import { useSellerTab } from '@/lib/seller-mode';
 import { type Sale, mySales } from '@/lib/selling';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const active = ['paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
 const deliveryLabel: Record<string, string> = { pickup: 'Самовывоз', delivery_recipient: 'Доставка', delivery_buyer: 'Доставка' };
 
 /** Seller's orders: what was bought, when and in which state. */
 export default function SalesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { seller } = useSellerTab();
   const [sales, setSales] = useState<Sale[] | null>(null);
 
@@ -72,7 +75,7 @@ export default function SalesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   title: { marginBottom: space.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: space.sm, paddingBottom: space.xxl },
@@ -81,4 +84,4 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end', gap: 4 },
   badge: { borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   badgeActive: { backgroundColor: colors.accent },
-});
+}));

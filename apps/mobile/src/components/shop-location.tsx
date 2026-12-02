@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { track } from '@/lib/analytics';
 import { open2gis, twoGisLink } from '@/lib/maps';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 import { Text } from './ui';
 
@@ -19,6 +20,8 @@ export function ShopLocation({
   source: string;
   onPaper?: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const link = twoGisLink(address, mapUrl);
   if (!address?.trim() && !link) return null;
   return (
@@ -44,7 +47,7 @@ export function ShopLocation({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   boxPaper: {},
   text: { flex: 1, gap: space.sm },
@@ -59,4 +62,4 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   buttonText: { color: colors.accentText },
-});
+}));

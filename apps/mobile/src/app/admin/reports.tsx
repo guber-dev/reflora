@@ -1,15 +1,19 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Text } from '@/components/ui';
 import { type ListingReport, openListingReports, resolveListingReport } from '@/lib/admin';
 import { photoUrl } from '@/lib/listings';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function AdminReports() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<ListingReport[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -67,7 +71,7 @@ export default function AdminReports() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: space.md },
   photo: { width: 96, height: 120, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
-});
+}));

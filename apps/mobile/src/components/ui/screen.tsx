@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout, space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 /**
  * Full-height dark screen. The content column is always exactly the screen width
@@ -22,6 +23,7 @@ export function Screen({
   padded?: boolean;
   contentStyle?: ViewStyle;
 }) {
+  const styles = useStyles();
   const inner = [styles.column, padded && styles.padded, contentStyle];
   return (
     <SafeAreaView edges={edges} style={styles.root}>
@@ -42,7 +44,7 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   // No alignItems: 'center' here: it would size the ScrollView by its widest line
   // (an e-mail, an address chip) instead of by the screen, which is what let pages
   // scroll sideways. The column centres itself with alignSelf instead.
@@ -52,4 +54,4 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', minWidth: 0 },
   fill: { flex: 1 },
   padded: { paddingHorizontal: space.xl, paddingVertical: space.lg },
-});
+}));

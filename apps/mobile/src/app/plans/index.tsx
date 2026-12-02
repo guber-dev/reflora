@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
@@ -9,9 +9,12 @@ import { useAuth } from '@/lib/auth';
 import { useSellerMode } from '@/lib/seller-mode';
 import { formatMoney } from '@/lib/format';
 import { fetchPlans, formatDay, myPlanStatus, type MyPlanStatus, planFeatures, requestPlan, type SellerPlan } from '@/lib/plans';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function PlansScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session } = useAuth();
   const { setMode } = useSellerMode();
   const { start } = useLocalSearchParams<{ start?: string }>();
@@ -148,7 +151,7 @@ export default function PlansScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', marginBottom: space.sm, marginLeft: -space.md },
   lead: { marginTop: space.xs, marginBottom: space.lg },
@@ -161,4 +164,4 @@ const styles = StyleSheet.create({
   features: { gap: 6, marginVertical: space.xs },
   feature: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   note: { marginTop: space.lg },
-});
+}));

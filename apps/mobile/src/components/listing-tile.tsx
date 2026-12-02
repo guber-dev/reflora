@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { Text } from '@/components/ui';
@@ -7,9 +7,12 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export function ListingTile({ card, source }: { card: ListingCard; source: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,11 +39,11 @@ export function ListingTile({ card, source }: { card: ListingCard; source: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   tile: { flex: 1, gap: 2 },
   photo: { aspectRatio: 0.8, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: space.xs },
   price: { fontSize: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { flexShrink: 1 },
   demo: { position: 'absolute', top: space.sm, left: space.sm, backgroundColor: colors.warning, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
-});
+}));

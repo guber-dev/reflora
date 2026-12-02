@@ -1,15 +1,19 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Input, Text } from '@/components/ui';
 import { moderate, type PendingListing, pendingListings } from '@/lib/admin';
 import { formatMoney } from '@/lib/format';
 import { photoUrl, videoUrl } from '@/lib/listings';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function AdminListings() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<PendingListing[] | null>(null);
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,7 +74,7 @@ export default function AdminListings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   photo: { width: 140, height: 175, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
   video: { alignItems: 'center', justifyContent: 'center' },
-});
+}));

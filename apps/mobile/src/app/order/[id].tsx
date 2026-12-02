@@ -2,14 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { SellerContact } from '@/components/seller-contact';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { cancelOrder, claimPayment, fetchOrder, getPayment, type Order, type Payment, qrUrl, statusLabel } from '@/lib/orders';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 function useCountdown(until: string | null) {
   const [now, setNow] = useState(Date.now());
@@ -26,6 +27,8 @@ function useCountdown(until: string | null) {
 }
 
 export default function OrderScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -154,6 +157,7 @@ export default function OrderScreen() {
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Text tone="muted">{label}</Text>
@@ -162,7 +166,7 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   top: { alignItems: 'flex-start', marginBottom: space.md },
@@ -176,4 +180,4 @@ const styles = StyleSheet.create({
   summary: { marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: space.sm },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
   lineValue: { flexShrink: 1, textAlign: 'right' },
-});
+}));

@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
+import { ThemePicker } from '@/components/theme-picker';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { deleteMyAccount } from '@/lib/account';
@@ -17,9 +18,12 @@ import { track } from '@/lib/analytics';
 import { useSellerMode } from '@/lib/seller-mode';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function ProfileScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session, profile, signOut } = useAuth();
   const { mode, setMode, seller } = useSellerMode();
   const [copied, setCopied] = useState(false);
@@ -69,6 +73,7 @@ export default function ProfileScreen() {
           text="Сохраняйте избранное, делитесь букетами и получайте баллы за приглашения."
           action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
         />
+        <ThemePicker />
       </Screen>
     );
   }
@@ -161,6 +166,8 @@ export default function ProfileScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
 
+      <ThemePicker />
+
       {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
 
@@ -185,6 +192,8 @@ export default function ProfileScreen() {
 }
 
 function NavRow({ icon, title, text, onPress, accent }: { icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; onPress: () => void; accent?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.navRow, accent && styles.navRowAccent]}>
       <Ionicons name={icon} size={20} color={accent ? colors.accentText : colors.accent} />
@@ -209,6 +218,7 @@ function SellerSection({
   verified: boolean;
   onSwitch: (m: 'buyer' | 'seller') => void;
 }) {
+  const styles = useStyles();
   if (!isSeller) {
     return (
       <View style={styles.sellerBox}>
@@ -240,7 +250,7 @@ function SellerSection({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sellerBox: { gap: space.sm, marginBottom: space.md },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
   navRowAccent: { backgroundColor: colors.accent },
@@ -268,4 +278,4 @@ const styles = StyleSheet.create({
   favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cell: { width: '47%' },
-});
+}));
