@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export type MySeller = { id: string; name: string; type: 'shop' | 'private'; district_id: string | null; verified_at: string | null };
+export type MySeller = { id: string; name: string; type: 'shop' | 'private'; verified_at: string | null };
 export type MyListing = { id: string; title: string; price_minor: number; status: string; rejection_reason: string | null; created_at: string };
 
 export const listingStatusLabel: Record<string, string> = {
@@ -15,20 +15,20 @@ export const listingStatusLabel: Record<string, string> = {
 export async function mySeller(): Promise<MySeller | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
-  const { data, error } = await supabase.from('sellers').select('id, name, type, district_id, verified_at').eq('user_id', u.user.id).maybeSingle();
+  const { data, error } = await supabase.from('sellers').select('id, name, type, verified_at').eq('user_id', u.user.id).maybeSingle();
   if (!error) return (data as MySeller) ?? null;
   // Database without the shop-verification migration yet: no verified_at column.
-  const { data: old } = await supabase.from('sellers').select('id, name, type, district_id').eq('user_id', u.user.id).maybeSingle();
+  const { data: old } = await supabase.from('sellers').select('id, name, type').eq('user_id', u.user.id).maybeSingle();
   return old ? ({ ...(old as Omit<MySeller, 'verified_at'>), verified_at: null }) : null;
 }
 
 export async function becomeSeller(input: {
   name: string;
   type: 'shop' | 'private';
-  districtId: string | null;
   whatsapp: string | null;
   telegram?: string | null;
   address?: string | null;
+  mapUrl?: string | null;
   instagram?: string | null;
 }) {
   const { data: u } = await supabase.auth.getUser();
@@ -38,13 +38,13 @@ export async function becomeSeller(input: {
       user_id: u.user!.id,
       name: input.name,
       type: input.type,
-      district_id: input.districtId,
       contact_whatsapp: input.whatsapp,
       contact_telegram: input.telegram ?? null,
       ...(input.address ? { address: input.address } : null),
+      ...(input.mapUrl ? { map_url: input.mapUrl } : null),
       ...(input.instagram ? { instagram: input.instagram } : null),
     })
-    .select('id, name, type, district_id')
+    .select('id, name, type')
     .single();
   if (error) throw error;
   return { ...(data as Omit<MySeller, 'verified_at'>), verified_at: null };
@@ -88,7 +88,6 @@ export type NewListing = {
   oldPriceMinor: number | null;
   quantity: number;
   condition: 'new' | 'excellent' | 'good';
-  districtId: string | null;
   pickup: boolean;
   delivery: boolean;
   deliveryPriceMinor: number;
@@ -118,7 +117,6 @@ export async function submitListing(l: NewListing): Promise<string> {
       quantity: l.quantity,
       condition: l.condition,
       received_at: new Date().toISOString().slice(0, 10),
-      district_id: l.districtId,
       pickup_available: l.pickup,
       delivery_available: l.delivery,
       delivery_price_minor: l.delivery ? l.deliveryPriceMinor : 0,
@@ -148,4 +146,64 @@ export async function submitListing(l: NewListing): Promise<string> {
     if (e2) throw e2;
   }
   return id;
+}
+
+// ---------------------------------------------------------------------------
+// Seller statistics and sales
+// ---------------------------------------------------------------------------
+export type ListingStats = {
+  id: string;
+  title: string;
+  status: string;
+  rejection_reason: string | null;
+  price_minor: number;
+  created_at: string;
+  photo: string | null;
+  /** Shown in the swipe feed. */
+  impressions: number;
+  /** Bouquet page opened. */
+  views: number;
+  viewers: number;
+  favorites: number;
+  orders: number;
+  revenue_minor: number;
+};
+
+export type SellerStats = {
+  period_days: number;
+  totals: {
+    impressions: number;
+    views: number;
+    viewers: number;
+    favorites: number;
+    orders: number;
+    revenue_minor: number;
+    active_listings: number;
+  };
+  daily: { day: string; views: number; impressions: number }[];
+  listings: ListingStats[];
+};
+
+export async function mySellerStats(days = 30): Promise<SellerStats | null> {
+  const { data, error } = await supabase.rpc('my_seller_stats', { p_days: days });
+  if (error) throw error;
+  return (data as SellerStats | null) ?? null;
+}
+
+export type Sale = {
+  id: string;
+  number: number;
+  status: string;
+  delivery_type: string;
+  total_minor: number;
+  currency: string;
+  created_at: string;
+  listing_id: string;
+  listing_title: string;
+};
+
+export async function mySales(): Promise<Sale[]> {
+  const { data, error } = await supabase.rpc('my_sales', { p_limit: 100 });
+  if (error) throw error;
+  return (data ?? []) as Sale[];
 }

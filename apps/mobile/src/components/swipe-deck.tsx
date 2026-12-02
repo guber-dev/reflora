@@ -209,9 +209,9 @@ function CardFace({ card }: { card: ListingCard }) {
         </View>
         <Text variant="heading" numberOfLines={1}>{card.title}</Text>
         <View style={styles.meta}>
-          <Ionicons name="location-outline" size={13} color={colors.textMuted} />
+          <Ionicons name="storefront-outline" size={13} color={colors.textMuted} />
           <Text variant="caption" tone="muted" numberOfLines={1} style={styles.metaText}>
-            {[card.district_name, card.seller_name].filter(Boolean).join(' · ')}
+            {card.seller_name}
           </Text>
           {card.seller_verified ? <VerifiedBadge size={14} /> : null}
         </View>

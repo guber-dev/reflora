@@ -1,17 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useSellerMode } from '@/lib/seller-mode';
 import { formatMoney } from '@/lib/format';
 import { fetchPlans, formatDay, myPlanStatus, type MyPlanStatus, planFeatures, requestPlan, type SellerPlan } from '@/lib/plans';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function PlansScreen() {
   const { session } = useAuth();
+  const { setMode } = useSellerMode();
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  const onboarding = start === '1';
   const [plans, setPlans] = useState<SellerPlan[] | null>(null);
   const [status, setStatus] = useState<MyPlanStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,7 +30,13 @@ export default function PlansScreen() {
     load();
   }, [load]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/sell'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+
+  /** Free plan: straight into the seller interface, with the new-bouquet form open. */
+  function startFree() {
+    setMode('seller');
+    router.replace({ pathname: '/sell', params: { new: '1' } });
+  }
 
   async function choose(plan: SellerPlan) {
     if (!session) return router.push('/auth');
@@ -39,7 +49,7 @@ export default function PlansScreen() {
       const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
       setError(
         msg.includes('seller required')
-          ? 'Сначала станьте продавцом на вкладке «Продать».'
+          ? 'Сначала станьте продавцом: Профиль → «Стать продавцом».'
           : msg.includes('awaiting confirmation')
             ? 'Мы ещё проверяем вашу прошлую оплату тарифа. Обычно это до 30 минут.'
             : 'Не получилось оформить тариф. Попробуйте ещё раз.',
@@ -66,7 +76,8 @@ export default function PlansScreen() {
       <View style={styles.top}>
         <Button title="Назад" variant="ghost" onPress={back} />
       </View>
-      <Text variant="title">Тарифы для продавцов</Text>
+      {onboarding ? <Text variant="caption" tone="muted">Шаг 2 из 2</Text> : null}
+      <Text variant="title">{onboarding ? 'Выберите тариф' : 'Тарифы для продавцов'}</Text>
       <Text tone="muted" style={styles.lead}>
         Начать можно бесплатно. Платный тариф действует 30 дней, оплата переводом по QR.
       </Text>
@@ -121,6 +132,8 @@ export default function PlansScreen() {
                     disabled={!!busy || status?.pending?.status === 'awaiting_confirmation'}
                     onPress={() => choose(p)}
                   />
+                ) : onboarding ? (
+                  <Button title="Начать бесплатно" variant={current ? 'primary' : 'secondary'} onPress={startFree} />
                 ) : null}
               </View>
             );

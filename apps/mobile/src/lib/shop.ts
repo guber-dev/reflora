@@ -6,16 +6,17 @@ export type SellerProfile = {
   id: string;
   name: string;
   type: 'shop' | 'private';
-  district_id: string | null;
   description: string | null;
   address: string | null;
+  /** Link to the shop in 2GIS. */
+  map_url: string | null;
   instagram: string | null;
   contact_whatsapp: string | null;
   contact_telegram: string | null;
   verified_at: string | null;
 };
 
-const profileCols = 'id, name, type, district_id, description, address, instagram, contact_whatsapp, contact_telegram, verified_at';
+const profileCols = 'id, name, type, description, address, map_url, instagram, contact_whatsapp, contact_telegram, verified_at';
 
 export async function mySellerProfile(): Promise<SellerProfile | null> {
   const { data: u } = await supabase.auth.getUser();
@@ -86,8 +87,8 @@ export type SellerPage = {
   verified_at: string | null;
   description: string | null;
   address: string | null;
+  map_url?: string | null;
   instagram: string | null;
-  district_name: string | null;
   created_at: string;
   is_mine: boolean;
   listings: ListingCard[];

@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-n
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
+import { ShopLocation } from '@/components/shop-location';
 import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge, verifiedColor } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
@@ -75,10 +76,13 @@ export default function SellerScreen() {
 
       {page.description ? <Text style={styles.desc}>{page.description}</Text> : null}
 
+      {page.type === 'shop' && (page.address || page.map_url) ? (
+        <View style={styles.location}>
+          <ShopLocation address={page.address} mapUrl={page.map_url} source="seller_page" />
+        </View>
+      ) : null}
+
       <View style={styles.facts}>
-        {page.address || page.district_name ? (
-          <Fact icon="location-outline" text={[page.district_name, page.address].filter(Boolean).join(', ')} />
-        ) : null}
         {ig ? (
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(ig)}>
             <Fact icon="logo-instagram" text={`@${instagramHandle(page.instagram)}`} accent />
@@ -119,6 +123,7 @@ function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; te
 }
 
 const styles = StyleSheet.create({
+  location: { marginBottom: space.md },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', marginBottom: space.md, marginLeft: -space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg },

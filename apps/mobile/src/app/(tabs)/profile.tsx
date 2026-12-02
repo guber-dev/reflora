@@ -13,12 +13,15 @@ import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
 import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
+import { track } from '@/lib/analytics';
+import { useSellerMode } from '@/lib/seller-mode';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function ProfileScreen() {
   const { session, profile, signOut } = useAuth();
+  const { mode, setMode, seller } = useSellerMode();
   const [copied, setCopied] = useState(false);
   const [favorites, setFavorites] = useState<ListingCard[]>([]);
   const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
@@ -78,6 +81,17 @@ export default function ProfileScreen() {
       <Text tone="muted" style={styles.sub}>
         {session.user.phone ? `+${session.user.phone}` : session.user.email}
       </Text>
+
+      <SellerSection
+        isSeller={!!seller}
+        sellerMode={mode === 'seller'}
+        verified={!!seller?.verified_at}
+        onSwitch={(m) => {
+          setMode(m);
+          track('seller_mode_switched', { to: m });
+          router.replace(m === 'seller' ? '/stats' : '/');
+        }}
+      />
 
       <View style={styles.points}>
         <View style={styles.pointsCol}>
@@ -170,7 +184,66 @@ export default function ProfileScreen() {
   );
 }
 
+function NavRow({ icon, title, text, onPress, accent }: { icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; onPress: () => void; accent?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.navRow, accent && styles.navRowAccent]}>
+      <Ionicons name={icon} size={20} color={accent ? colors.accentText : colors.accent} />
+      <View style={styles.rowText}>
+        <Text variant="heading" style={accent ? styles.dark : undefined}>{title}</Text>
+        {text ? <Text variant="caption" style={accent ? styles.dark : undefined} tone={accent ? undefined : 'muted'}>{text}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={accent ? colors.accentText : colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/** Become a seller, or switch between the buyer and seller interfaces. */
+function SellerSection({
+  isSeller,
+  sellerMode,
+  verified,
+  onSwitch,
+}: {
+  isSeller: boolean;
+  sellerMode: boolean;
+  verified: boolean;
+  onSwitch: (m: 'buyer' | 'seller') => void;
+}) {
+  if (!isSeller) {
+    return (
+      <View style={styles.sellerBox}>
+        <NavRow
+          icon="storefront"
+          title="Стать продавцом"
+          text="Выберите тариф и загрузите первый букет. Комиссия 0%."
+          onPress={() => router.push('/become-seller')}
+        />
+      </View>
+    );
+  }
+  if (!sellerMode) {
+    return (
+      <View style={styles.sellerBox}>
+        <NavRow accent icon="swap-horizontal" title="Режим продавца" text="Ваши букеты, просмотры и продажи" onPress={() => onSwitch('seller')} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.sellerBox}>
+      <NavRow icon="storefront-outline" title="Профиль продавца и адрес" text="Название, адрес, 2ГИС, контакты" onPress={() => router.push('/shop/edit')} />
+      <NavRow icon="pricetags-outline" title="Тарифы" text="Лимиты, фото и видео" onPress={() => router.push('/plans')} />
+      {!verified ? (
+        <NavRow icon="shield-checkmark-outline" title="Галочка «Проверенный магазин»" onPress={() => router.push('/shop/verify')} />
+      ) : null}
+      <NavRow icon="swap-horizontal" title="Режим покупателя" text="Лента, каталог и ваши покупки" onPress={() => onSwitch('buyer')} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  sellerBox: { gap: space.sm, marginBottom: space.md },
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
+  navRowAccent: { backgroundColor: colors.accent },
   sub: { marginTop: space.xs, marginBottom: space.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   copy: {

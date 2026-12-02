@@ -28,7 +28,7 @@ export default function VerifyShop() {
     load();
   }, [load]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/sell'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
   if (seller === undefined) {
     return (
@@ -42,7 +42,7 @@ export default function VerifyShop() {
   if (!seller) {
     return (
       <Screen>
-        <EmptyState icon="storefront" title="Сначала станьте продавцом" text="Это займёт минуту на вкладке «Продать»." action={{ title: 'Продать букет', href: '/sell' }} />
+        <EmptyState icon="storefront" title="Сначала станьте продавцом" text="Это займёт минуту: Профиль → «Стать продавцом»." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
       </Screen>
     );
   }

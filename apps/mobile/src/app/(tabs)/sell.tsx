@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,47 +10,50 @@ import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
-import { fetchTaxonomy, type Tag } from '@/lib/listings';
-import { fetchDistricts } from '@/lib/orders';
+import { fetchTaxonomy, photoUrl, type Tag } from '@/lib/listings';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText } from '@/lib/plans';
-import { becomeSeller, listingStatusLabel, MAX_VIDEO_BYTES, type MyListing, myListings, type MySeller, mySeller, submitListing } from '@/lib/selling';
-import { instagramHandle } from '@/lib/shop';
+import { useSellerTab } from '@/lib/seller-mode';
+import { type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing } from '@/lib/selling';
 import { colors, radius, space } from '@/theme/tokens';
-
-type District = { id: string; name: string };
 
 export default function SellScreen() {
   const { session } = useAuth();
-  const [seller, setSeller] = useState<MySeller | null | undefined>(undefined);
-  const [listings, setListings] = useState<MyListing[]>([]);
-  const [districts, setDistricts] = useState<District[]>([]);
-  const [mode, setMode] = useState<'list' | 'form'>('list');
+  const { seller, refreshSeller } = useSellerTab();
+  const params = useLocalSearchParams<{ new?: string }>();
+  const [listings, setListings] = useState<ListingStats[]>([]);
+  const [mode, setMode] = useState<'list' | 'form'>(params.new === '1' ? 'form' : 'list');
   const [plan, setPlan] = useState<MyPlanStatus | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!session) return;
-    const s = await mySeller();
-    setSeller(s);
-    if (s) {
-      const [ls, pl] = await Promise.all([myListings(s.id), myPlanStatus().catch(() => null)]);
-      setListings(ls);
-      setPlan(pl);
+  useEffect(() => {
+    if (params.new === '1') {
+      setMode('form');
+      router.setParams({ new: undefined });
     }
-  }, [session]);
+  }, [params.new]);
+
+  const refresh = useCallback(async () => {
+    if (!seller) return;
+    const [ls, pl] = await Promise.all([
+      mySellerStats(30)
+        .then((st) => st?.listings ?? [])
+        // Before the stats migration: plain list without numbers.
+        .catch(() => myListings(seller.id).then((rows) => rows.map((l) => ({ ...l, photo: null, impressions: 0, views: 0, viewers: 0, favorites: 0, orders: 0, revenue_minor: 0 })))),
+      myPlanStatus().catch(() => null),
+    ]);
+    setListings(ls);
+    setPlan(pl);
+  }, [seller]);
 
   useFocusEffect(
     useCallback(() => {
       refresh();
     }, [refresh]),
   );
-  useEffect(() => {
-    fetchDistricts().then(setDistricts);
-  }, []);
 
   if (!session) {
     return (
       <Screen>
-        <Text variant="title">Продать букет</Text>
+        <Text variant="title">Мои букеты</Text>
         <EmptyState icon="camera" title="Продавайте букеты бесплатно" text="Войдите, чтобы опубликовать объявление." action={{ title: 'Войти', href: '/auth' }} />
       </Screen>
     );
@@ -64,16 +67,28 @@ export default function SellScreen() {
       </Screen>
     );
   }
-  if (seller === null) return <BecomeSeller districts={districts} onDone={setSeller} />;
+  if (seller === null) {
+    return (
+      <Screen>
+        <Text variant="title">Мои букеты</Text>
+        <EmptyState
+          icon="storefront"
+          title="Станьте продавцом"
+          text="Комиссия 0%. Зарегистрируйтесь, выберите тариф и добавьте первый букет."
+          action={{ title: 'Стать продавцом', href: '/become-seller' }}
+        />
+      </Screen>
+    );
+  }
   if (mode === 'form') {
     return (
       <ListingForm
         seller={seller}
         plan={plan}
-        districts={districts}
         onCancel={() => setMode('list')}
         onDone={async () => {
           setMode('list');
+          await refreshSeller();
           await refresh();
         }}
       />
@@ -104,13 +119,24 @@ export default function SellScreen() {
       ) : null}
       <View style={styles.list}>
         {listings.length === 0 ? (
-          <Text tone="muted">Пока нет объявлений. После проверки модератором букет появится в ленте.</Text>
+          <Text tone="muted">Пока нет букетов. После проверки модератором букет появится в ленте.</Text>
         ) : (
           listings.map((l) => (
-            <View key={l.id} style={styles.row}>
+            <Pressable
+              key={l.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/listing/[id]', params: { id: l.id } })}
+              style={styles.row}>
+              {l.photo ? <Image source={{ uri: photoUrl(l.photo) }} style={styles.thumb} contentFit="cover" /> : <View style={styles.thumb} />}
               <View style={styles.rowText}>
                 <Text variant="heading" numberOfLines={1}>{l.title}</Text>
                 <Text variant="caption" tone="muted">{formatMoney(l.price_minor)}</Text>
+                <View style={styles.stats}>
+                  <Stat icon="eye-outline" value={l.views} label="просмотры" />
+                  <Stat icon="layers-outline" value={l.impressions} label="показы в ленте" />
+                  <Stat icon="heart-outline" value={l.favorites} label="в избранном" />
+                  {l.orders ? <Stat icon="bag-handle-outline" value={l.orders} label="заказы" /> : null}
+                </View>
                 {l.status === 'rejected' && l.rejection_reason ? <Text variant="caption" tone="danger">{l.rejection_reason}</Text> : null}
               </View>
               <View style={[styles.badge, l.status === 'active' && styles.badgeActive]}>
@@ -118,7 +144,7 @@ export default function SellScreen() {
                   {listingStatusLabel[l.status] ?? l.status}
                 </Text>
               </View>
-            </View>
+            </Pressable>
           ))
         )}
       </View>
@@ -162,73 +188,12 @@ function PlanBanner({ plan }: { plan: MyPlanStatus }) {
   );
 }
 
-function BecomeSeller({ districts, onDone }: { districts: District[]; onDone: (s: MySeller) => void }) {
-  const [name, setName] = useState('');
-  const [type, setType] = useState<'private' | 'shop'>('private');
-  const [district, setDistrict] = useState<string | null>(null);
-  const [whatsapp, setWhatsapp] = useState('');
-  const [telegram, setTelegram] = useState('');
-  const [address, setAddress] = useState('');
-  const [instagram, setInstagram] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit() {
-    if (name.trim().length < 2) return setError(type === 'shop' ? 'Укажите название магазина' : 'Как вас показывать покупателям?');
-    if (instagram.trim() && !instagramHandle(instagram)) return setError('Instagram: укажите ник, например @flowers.bishkek');
-    const tg = telegram.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
-    setBusy(true);
-    setError(null);
-    try {
-      onDone(
-        await becomeSeller({
-          name: name.trim(),
-          type,
-          districtId: district,
-          whatsapp: whatsapp.replace(/[^\d+]/g, '') || null,
-          telegram: tg || null,
-          address: type === 'shop' ? address.trim() || null : null,
-          instagram: type === 'shop' ? instagramHandle(instagram) : null,
-        }),
-      );
-    } catch {
-      setError('Не получилось сохранить. Попробуйте ещё раз.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function Stat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string }) {
   return (
-    <Screen scroll>
-      <Text variant="title">Станьте продавцом</Text>
-      <Text tone="muted" style={styles.lead}>Комиссия 0%. Подаренный букет или целый магазин — подходит всё.</Text>
-      <View style={styles.form}>
-        <View style={styles.chips}>
-          <Chip label="Частное лицо" selected={type === 'private'} onPress={() => setType('private')} />
-          <Chip label="Магазин" selected={type === 'shop'} onPress={() => setType('shop')} />
-        </View>
-        <Input label={type === 'shop' ? 'Название магазина' : 'Имя для покупателей'} value={name} onChangeText={setName} maxLength={60} />
-        <Text variant="label" tone="muted">Район</Text>
-        <View style={styles.chips}>
-          {districts.map((d) => (
-            <Chip key={d.id} label={d.name} selected={district === d.id} onPress={() => setDistrict(d.id)} />
-          ))}
-        </View>
-        {type === 'shop' ? (
-          <>
-            <Input label="Адрес магазина" value={address} onChangeText={setAddress} maxLength={200} placeholder="ул. Киевская 95, ТЦ «Весна»" />
-            <Input label="Instagram (необязательно)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" placeholder="@flowers.bishkek" />
-          </>
-        ) : null}
-        <Input label="WhatsApp для связи (необязательно)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" placeholder="+996 700 123 456" />
-        <Input label="Telegram для связи (необязательно)" value={telegram} onChangeText={setTelegram} autoCapitalize="none" placeholder="@username" />
-        {type === 'shop' ? (
-          <Text variant="caption" tone="faint">После регистрации можно подать заявку на галочку «Проверенный магазин».</Text>
-        ) : null}
-        {error ? <Text tone="danger">{error}</Text> : null}
-        <Button title="Продолжить" onPress={submit} loading={busy} />
-      </View>
-    </Screen>
+    <View style={styles.stat} accessibilityLabel={`${value} ${label}`}>
+      <Ionicons name={icon} size={13} color={colors.textMuted} />
+      <Text variant="caption" tone="muted">{value}</Text>
+    </View>
   );
 }
 
@@ -237,13 +202,11 @@ type Video = { uri: string; mime?: string; durationSeconds: number | null };
 function ListingForm({
   seller,
   plan,
-  districts,
   onCancel,
   onDone,
 }: {
   seller: MySeller;
   plan: MyPlanStatus | null;
-  districts: District[];
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -260,7 +223,6 @@ function ListingForm({
   const [oldPrice, setOldPrice] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [condition, setCondition] = useState<'new' | 'excellent' | 'good'>('new');
-  const [district, setDistrict] = useState<string | null>(seller.district_id);
   const [pickup, setPickup] = useState(true);
   const [delivery, setDelivery] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
@@ -330,7 +292,6 @@ function ListingForm({
         oldPriceMinor: op ? toMinor(op) : null,
         quantity: Math.max(1, Number(quantity) || 1),
         condition,
-        districtId: district,
         pickup,
         delivery,
         deliveryPriceMinor: toMinor(Number(deliveryPrice) || 0),
@@ -423,13 +384,6 @@ function ListingForm({
           <Chip label="Хорошее" selected={condition === 'good'} onPress={() => setCondition('good')} />
         </View>
 
-        <Text variant="label" tone="muted">Район</Text>
-        <View style={styles.chips}>
-          {districts.map((d) => (
-            <Chip key={d.id} label={d.name} selected={district === d.id} onPress={() => setDistrict(d.id)} />
-          ))}
-        </View>
-
         <Text variant="label" tone="muted">Получение</Text>
         <View style={styles.chips}>
           <Chip label="Самовывоз" selected={pickup} onPress={() => setPickup(!pickup)} />
@@ -482,12 +436,14 @@ const styles = StyleSheet.create({
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.text },
   knobOn: { alignSelf: 'flex-end', backgroundColor: colors.accentText },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  lead: { marginTop: space.xs, marginBottom: space.xl },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   sellerName: { flexShrink: 1 },
   list: { marginTop: space.xl, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   rowText: { flex: 1, gap: 2 },
+  thumb: { width: 56, height: 70, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: 4 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   badge: { borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.surfaceRaised },
   badgeActive: { backgroundColor: colors.accent },
   form: { gap: space.md, marginTop: space.lg },
