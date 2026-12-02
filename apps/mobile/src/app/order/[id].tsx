@@ -113,7 +113,7 @@ export default function OrderScreen() {
             <Text tone="dark" style={styles.centerText}>{[payment.bank, payment.holder_name].filter(Boolean).join(' · ')}</Text>
           ) : null}
           <Text variant="caption" tone="darkMuted" style={styles.centerText}>
-            В комментарии к переводу укажите: {payment?.reference ?? `Reflora ${order.number}`}
+            В комментарии к переводу укажите: {payment?.reference ?? `Flava ${order.number}`}
           </Text>
           {timer ? <Text variant="label" tone="dark" style={styles.centerText}>Бронь действует ещё {timer.text}</Text> : null}
         </View>

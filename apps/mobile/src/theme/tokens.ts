@@ -1,4 +1,4 @@
-// Reflora design tokens. Dark base with a lime accent, following the Bloom mockups.
+// Flava design tokens. Dark base with a lime accent, following the Bloom mockups.
 import { Platform } from 'react-native';
 
 export const colors = {

@@ -21,14 +21,14 @@ on conflict (user_id) do update set role = excluded.role;
 Админка → «QR-реквизиты» → загрузите картинки QR каждой карты. Пока нет ни одного QR,
 покупатель видит «реквизиты ещё не добавлены».
 
-## 4. Сайт reflora.me (Vercel, бесплатно)
+## 4. Сайт flava.world (Vercel, бесплатно)
 1. vercel.com → войти через GitHub → Add New Project → репозиторий `guber-dev/reflora`.
 2. Root Directory оставьте `./` — настройки сборки лежат в `vercel.json` в корне репозитория. Framework Preset: Other. Deploy.
    Код должен быть в ветке `main` (PR #1 смёржен), иначе Vercel соберёт пустой репозиторий.
-3. Project → Settings → Domains → добавить `reflora.me` и `www.reflora.me`.
+3. Project → Settings → Domains → добавить `flava.world` и `www.flava.world` (старые `reflora.me` можно оставить как редирект).
    Vercel покажет DNS-записи (A `76.76.21.21` и CNAME для www) — добавьте их у регистратора домена.
-4. Supabase → Authentication → URL Configuration: Site URL `https://reflora.me`,
-   Redirect URLs `https://reflora.me/**`, `reflora://auth/callback`.
+4. Supabase → Authentication → URL Configuration: Site URL `https://flava.world`,
+   Redirect URLs `https://flava.world/**`, `https://www.flava.world/**`, `https://reflora.me/**`, `reflora://auth/callback`.
 
 ## 5. iOS (TestFlight)
 Готово 1 декабря 2026: приложение Reflora создано в App Store Connect (ID 6841113547), сборка 1.0.0 (5)
@@ -37,7 +37,7 @@ on conflict (user_id) do update set role = excluded.role;
 App Store Connect API «Reflora EAS» (файл в `~/.appstoreconnect/private_keys`). Бесплатные облачные сборки
 Expo ограничены числом в месяц, поэтому локальная сборка — основной путь.
 Осталось: в App Store Connect заполнить карточку для публикации (описание, скриншоты, политика
-`https://reflora.me/legal/privacy`, категория «Покупки»).
+`https://flava.world/legal/privacy`, категория «Покупки»).
 
 ## 6. Перед открытием для всех
 - Юрист проверяет политику конфиденциальности (`apps/mobile/src/app/legal/privacy.tsx`).
