@@ -9,7 +9,6 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0B0B0D",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "me.reflora.app",
       "supportsTablet": false,
       "usesAppleSignIn": true,
