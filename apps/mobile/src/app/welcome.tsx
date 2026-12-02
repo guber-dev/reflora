@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
@@ -105,7 +106,7 @@ export default function WelcomeScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Text variant="heading" tone="accent">flava</Text>
+        <BrandLogo height={26} />
         {!last ? (
           <Pressable accessibilityRole="button" onPress={() => finish(false)} hitSlop={12}>
             <Text variant="label" tone="muted">Пропустить</Text>

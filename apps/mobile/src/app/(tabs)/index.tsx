@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
 import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
@@ -147,7 +148,7 @@ export default function FeedScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Text variant="title">Flava</Text>
+        <BrandLogo />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Город: Бишкек"
