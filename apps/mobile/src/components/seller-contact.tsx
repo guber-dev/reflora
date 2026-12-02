@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
 import { openContact, telegramUrl, whatsappUrl } from '@/lib/contact';
 import { track } from '@/lib/analytics';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 /** "Write to the seller" block: WhatsApp and/or Telegram, whichever the seller has set. */
 export function SellerContact({
@@ -18,6 +19,7 @@ export function SellerContact({
   message: string;
   orderNumber?: number;
 }) {
+  const styles = useStyles();
   const wa = whatsappUrl(whatsapp, message);
   const tg = telegramUrl(telegram);
   if (!wa && !tg) return null;
@@ -56,8 +58,8 @@ export function SellerContact({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: { marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: space.sm },
   row: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
   btn: { flex: 1, paddingHorizontal: space.md },
-});
+}));

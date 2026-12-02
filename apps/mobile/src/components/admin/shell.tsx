@@ -1,13 +1,14 @@
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
 import { Text } from '@/components/ui';
 import { type AdminRole, myAdminRole } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const nav = [
   { href: '/admin', label: 'Сводка' },
@@ -22,6 +23,8 @@ const nav = [
 
 /** Wide layout for the admin section; only admins get past the gate. */
 export function AdminShell({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { session, loading } = useAuth();
   const [role, setRole] = useState<AdminRole | null | undefined>(undefined);
   const path = usePathname();
@@ -83,6 +86,8 @@ export function AdminShell({ title, children, actions }: { title: string; childr
 }
 
 export function Stat({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.stat, accent && styles.statAccent]}>
       <Text variant="caption" style={accent ? { color: colors.accentText } : { color: colors.textMuted }}>{label}</Text>
@@ -92,14 +97,14 @@ export function Stat({ label, value, hint, accent }: { label: string; value: str
   );
 }
 
-export const adminStyles = StyleSheet.create({
+export const useAdminStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   section: { marginTop: space.xl, marginBottom: space.md },
-});
+}));
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
   scroll: { alignItems: 'center', paddingBottom: space.xxxl },
@@ -111,4 +116,4 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: space.lg, gap: space.md, flexWrap: 'wrap' },
   stat: { flexGrow: 1, flexBasis: 200, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: 2 },
   statAccent: { backgroundColor: colors.accent },
-});
+}));

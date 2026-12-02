@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
@@ -9,10 +9,13 @@ import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge, verifiedColor } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { fetchSellerPage, instagramHandle, instagramUrl, type SellerPage } from '@/lib/shop';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 /** Public page of a seller: shop profile, verified badge and its bouquets. */
 export default function SellerScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const [page, setPage] = useState<SellerPage | null | undefined>(undefined);
@@ -110,6 +113,8 @@ export default function SellerScreen() {
 }
 
 function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; text: string; accent?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.fact}>
       <Ionicons name={icon} size={16} color={accent ? colors.accent : colors.textMuted} />
@@ -118,7 +123,7 @@ function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; te
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', marginBottom: space.md, marginLeft: -space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
@@ -136,4 +141,4 @@ const styles = StyleSheet.create({
   grid: { marginTop: space.xl, gap: space.lg },
   row: { flexDirection: 'row', gap: space.md },
   spacer: { flex: 1 },
-});
+}));

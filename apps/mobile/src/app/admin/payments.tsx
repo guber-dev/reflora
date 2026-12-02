@@ -1,15 +1,19 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { AdminShell, adminStyles } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Input, Text } from '@/components/ui';
 import { addPaymentAccount, type PaymentAccount, paymentAccounts, setAccountActive } from '@/lib/admin';
 import { qrUrl } from '@/lib/orders';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function AdminPayments() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<PaymentAccount[] | null>(null);
   const [label, setLabel] = useState('');
   const [bank, setBank] = useState('');
@@ -88,8 +92,8 @@ export default function AdminPayments() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   acc: { width: 220 },
   qr: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: '#fff' },
   pick: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: radius.md, padding: space.lg, alignItems: 'center' },
-});
+}));

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
@@ -17,7 +17,8 @@ import {
   type SavedAddress,
   syncAddresses,
 } from '@/lib/onboarding';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const STEPS = ['gender', 'flowers', 'birthday', 'addresses'] as const;
 const PRESET_LABELS = ['Дом', 'Работа'];
@@ -26,6 +27,8 @@ let draftSeq = 0;
 const newDraft = (label: string): DraftAddress => ({ key: `new-${++draftSeq}`, label, address_line: '', comment: '' });
 
 export default function OnboardingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const editing = edit === '1';
   const { session, profile, refreshProfile } = useAuth();
@@ -302,6 +305,8 @@ export default function OnboardingScreen() {
 }
 
 function Option({ icon, label, selected, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; selected: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -316,7 +321,7 @@ function Option({ icon, label, selected, onPress }: { icon: keyof typeof Ionicon
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   back: { width: 28 },
@@ -346,4 +351,4 @@ const styles = StyleSheet.create({
   addressHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
   actions: { marginTop: space.xxl, gap: space.sm },
   mt: { marginTop: space.lg },
-});
+}));

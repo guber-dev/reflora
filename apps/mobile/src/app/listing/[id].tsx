@@ -15,11 +15,14 @@ import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard, photoUrl, toggleFavorite } from '@/lib/listings';
 import { reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
-import { colors, layout, radius, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const conditionLabel = { new: 'Свежий', excellent: 'Отличное', good: 'Хорошее' } as const;
 
 export default function ListingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const { width } = useWindowDimensions();
@@ -224,6 +227,8 @@ export default function ListingScreen() {
 }
 
 function Fact({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!text) return null;
   return (
     <View style={styles.fact}>
@@ -234,6 +239,8 @@ function Fact({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
 }
 
 function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; active?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.iconBtn}>
       <Ionicons name={icon} size={22} color={active ? colors.accent : colors.text} />
@@ -241,7 +248,7 @@ function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionic
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   report: { marginTop: space.lg, gap: space.sm },
   reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.paperMuted },
@@ -262,7 +269,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   old: { textDecorationLine: 'line-through' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
-  tag: { backgroundColor: '#EAE3DC', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
+  tag: { backgroundColor: '#E6E6EB', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
   facts: { gap: space.sm, marginTop: space.md },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   factText: { flex: 1 },
@@ -276,4 +283,4 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border },
   bottomRow: { padding: space.lg, maxWidth: layout.maxContentWidth, alignItems: 'stretch' },
   buy: { alignSelf: 'stretch' },
-});
+}));

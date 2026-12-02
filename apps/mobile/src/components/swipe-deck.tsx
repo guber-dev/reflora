@@ -17,7 +17,8 @@ import { Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 /** What a swipe means: right = like (goes to favorites), left = dislike (skip). */
 export type DeckAction = 'like' | 'skip';
@@ -39,6 +40,7 @@ type DeckProps = {
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
 export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen }, ref) {
+  const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
   const topRef = useRef<CardHandle>(null);
@@ -82,6 +84,7 @@ const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number> } & Omit<DeckProps, 'cards'>
 >(function DeckCard({ card, depth, drag, onSwiped, onOpen }, ref) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -189,6 +192,8 @@ const DeckCard = forwardRef<
 });
 
 function CardFace({ card }: { card: ListingCard }) {
+  const styles = useStyles();
+  const colors = useColors();
   const discount = card.old_price_minor ? Math.round((1 - card.price_minor / card.old_price_minor) * 100) : 0;
   return (
     <View style={styles.face}>
@@ -220,7 +225,7 @@ function CardFace({ card }: { card: ListingCard }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   deck: { flex: 1 },
   card: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface },
   face: { flex: 1 },
@@ -251,4 +256,4 @@ const styles = StyleSheet.create({
   stampLike: { left: space.xl, backgroundColor: colors.accent, transform: [{ rotate: '-12deg' }] },
   stampSkip: { right: space.xl, backgroundColor: colors.surfaceRaised, transform: [{ rotate: '12deg' }] },
   stampTextDark: { color: colors.accentText },
-});
+}));

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
@@ -12,9 +12,12 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function FeedScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { session, profile } = useAuth();
   const [cards, setCards] = useState<ListingCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -213,6 +216,8 @@ function RoundButton({
   small?: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -229,7 +234,7 @@ function RoundButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },
   city: {
     flexDirection: 'row',
@@ -256,7 +261,7 @@ const styles = StyleSheet.create({
   },
   roundPrimary: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, borderColor: colors.accent },
   small: { width: 48, height: 48, borderRadius: 24 },
-});
+}));
 
 function shuffle<T>(items: T[]): T[] {
   const a = [...items];

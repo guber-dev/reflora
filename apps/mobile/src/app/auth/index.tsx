@@ -6,9 +6,11 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { colors, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export default function SignInScreen() {
+  const colors = useColors();
   const { signInWithGoogle, signInWithApple } = useAuth();
   const [busy, setBusy] = useState<null | 'google' | 'apple'>(null);
   const [error, setError] = useState<string | null>(null);

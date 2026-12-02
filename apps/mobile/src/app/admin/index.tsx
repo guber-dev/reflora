@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { AdminShell, adminStyles, Stat } from '@/components/admin/shell';
+import { AdminShell, useAdminStyles, Stat } from '@/components/admin/shell';
 import { Chip, Text } from '@/components/ui';
 import { type Dashboard, fetchDashboard } from '@/lib/admin';
 import { formatMoney, formatPoints } from '@/lib/format';
-import { colors, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const funnelSteps: { key: string; label: string }[] = [
   { key: 'swipe', label: 'Смотрели ленту' },
@@ -17,6 +18,9 @@ const funnelSteps: { key: string; label: string }[] = [
 ];
 
 export default function AdminHome() {
+  const adminStyles = useAdminStyles();
+  const colors = useColors();
+  const styles = useStyles();
   const [days, setDays] = useState(7);
   const [d, setD] = useState<Dashboard | null>(null);
   const [error, setError] = useState(false);
@@ -94,7 +98,7 @@ export default function AdminHome() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   funnelRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   funnelLabel: { width: 180 },
   funnelValue: { width: 48, textAlign: 'right' },
@@ -103,4 +107,4 @@ const styles = StyleSheet.create({
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, flexWrap: 'nowrap', overflow: 'hidden' },
   col: { flex: 1, alignItems: 'center', gap: 4, minWidth: 18 },
   colBar: { width: '70%', backgroundColor: colors.info, borderRadius: 4 },
-});
+}));
