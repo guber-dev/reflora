@@ -6,16 +6,25 @@ import { colors, space } from '@/theme/tokens';
 
 import { Button, Text } from './ui';
 
+type Action = { title: string } & ({ href: Parameters<typeof router.push>[0] } | { onPress: () => void });
+
+function run(a: Action) {
+  if ('onPress' in a) a.onPress();
+  else router.push(a.href);
+}
+
 export function EmptyState({
   icon,
   title,
   text,
   action,
+  secondary,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   text: string;
-  action?: { title: string; href: Parameters<typeof router.push>[0] };
+  action?: Action;
+  secondary?: Action;
 }) {
   return (
     <View style={styles.wrap}>
@@ -28,7 +37,8 @@ export function EmptyState({
       <Text tone="muted" style={styles.center}>
         {text}
       </Text>
-      {action ? <Button title={action.title} onPress={() => router.push(action.href)} style={styles.button} /> : null}
+      {action ? <Button title={action.title} onPress={() => run(action)} style={styles.button} /> : null}
+      {secondary ? <Button title={secondary.title} variant="ghost" onPress={() => run(secondary)} /> : null}
     </View>
   );
 }

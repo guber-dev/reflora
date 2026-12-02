@@ -85,6 +85,9 @@ const DeckCard = forwardRef<
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  // Set while the finger drags the card, so the release of a swipe is not taken as a tap
+  // (on the web the Pressable underneath otherwise opens the bouquet).
+  const dragged = useSharedValue(false);
   const isTop = depth === 0;
   const gone = useRef(false);
 
@@ -108,11 +111,13 @@ const DeckCard = forwardRef<
 
   const pan = usePanGesture({
     enabled: isTop,
-    // Only horizontal drags move the card; vertical ones are left to the page.
-    activeOffsetX: [-12, 12],
-    failOffsetY: [-24, 24],
+    onBegin: () => {
+      'worklet';
+      dragged.value = false;
+    },
     onUpdate: (e) => {
       'worklet';
+      if (Math.abs(e.translationX) > 8 || Math.abs(e.translationY) > 8) dragged.value = true;
       x.value = e.translationX;
       y.value = e.translationY * 0.25;
       drag.value = Math.min(1, Math.abs(e.translationX) / THRESHOLD_X);
@@ -158,7 +163,10 @@ const DeckCard = forwardRef<
       <Animated.View style={[styles.card, cardStyle]} pointerEvents={isTop ? 'auto' : 'none'}>
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={() => onOpen(card)}
+          onPress={() => {
+            if (dragged.value || Math.abs(x.value) > 8) return;
+            onOpen(card);
+          }}
           disabled={!isTop}
           accessibilityElementsHidden={!isTop}
           importantForAccessibility={isTop ? 'auto' : 'no-hide-descendants'}
