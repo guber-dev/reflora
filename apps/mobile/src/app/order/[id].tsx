@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { SellerContact } from '@/components/seller-contact';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
@@ -131,6 +132,15 @@ export default function OrderScreen() {
           <Button title="Я оплатил" onPress={() => run('claim')} loading={busy === 'claim'} />
           <Button title="Отменить заказ" variant="ghost" onPress={() => run('cancel')} loading={busy === 'cancel'} />
         </View>
+      ) : null}
+
+      {order.status !== 'cancelled' && order.status !== 'refunded' ? (
+        <SellerContact
+          whatsapp={order.seller?.contact_whatsapp}
+          telegram={order.seller?.contact_telegram}
+          orderNumber={order.number}
+          message={`Здравствуйте! Пишу по заказу №${order.number}${order.listing?.title ? ` «${order.listing.title}»` : ''}.`}
+        />
       ) : null}
 
       <View style={styles.summary}>

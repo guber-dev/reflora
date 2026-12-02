@@ -26,7 +26,8 @@ export type EventName =
   | 'payment_confirmed'
   | 'order_completed'
   | 'order_cancelled'
-  | 'instagram_opened';
+  | 'instagram_opened'
+  | 'seller_contact';
 
 const ANON_KEY = 'reflora.anonId';
 let anonId: string | null = null;
