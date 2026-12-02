@@ -56,7 +56,7 @@ export function AdminShell({ title, children, actions }: { title: string; childr
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
           <View style={styles.brand}>
-            <Text variant="heading">Reflora · админка</Text>
+            <Text variant="heading">Flava · админка</Text>
             <Pressable onPress={() => router.replace('/')}>
               <Text variant="label" tone="muted">В приложение →</Text>
             </Pressable>

@@ -35,7 +35,7 @@ export default function SignInScreen() {
       <View style={styles.close}>
         <Button title="Закрыть" variant="ghost" onPress={done} />
       </View>
-      <Text variant="display">Войдите{'\n'}в Reflora</Text>
+      <Text variant="display">Войдите{'\n'}в Flava</Text>
       <Text tone="muted" style={styles.lead}>
         Сохраняйте избранное, совершайте покупки и продавайте букеты.
       </Text>

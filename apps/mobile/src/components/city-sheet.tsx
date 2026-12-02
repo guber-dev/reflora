@@ -21,7 +21,7 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
           </View>
           <Text variant="title">Пока только Бишкек</Text>
           <Text tone="muted">
-            Сейчас Reflora работает только в Бишкеке, но скоро мы откроемся и в других городах.
+            Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.
           </Text>
           <Text tone="muted">
             Чтобы не пропустить новости проекта, подпишитесь на наш Instagram{' '}

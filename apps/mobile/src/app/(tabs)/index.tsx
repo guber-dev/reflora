@@ -96,7 +96,7 @@ export default function FeedScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Text variant="title">Reflora</Text>
+        <Text variant="title">Flava</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Город: Бишкек"
