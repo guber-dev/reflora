@@ -103,7 +103,7 @@ export default function WelcomeScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Text variant="heading" tone="accent">reflora</Text>
+        <Text variant="heading" tone="accent">flava</Text>
         {!last ? (
           <Pressable accessibilityRole="button" onPress={() => finish(false)} hitSlop={12}>
             <Text variant="label" tone="muted">Пропустить</Text>

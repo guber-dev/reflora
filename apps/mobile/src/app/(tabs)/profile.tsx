@@ -62,7 +62,7 @@ export default function ProfileScreen() {
         <Text variant="title">Профиль</Text>
         <EmptyState
           icon="person"
-          title="Войдите в Reflora"
+          title="Войдите в Flava"
           text="Сохраняйте избранное, делитесь букетами и получайте баллы за приглашения."
           action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
         />
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
         {favorites.length ? (
           <Pressable
             onPress={async () => {
-              const r = await shareLink('favorites', null, 'Мои любимые букеты в Reflora').catch(() => null);
+              const r = await shareLink('favorites', null, 'Мои любимые букеты в Flava').catch(() => null);
               setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
             }}>
             <Text variant="label" tone="accent">Поделиться</Text>
