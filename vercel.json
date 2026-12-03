@@ -1,10 +1,42 @@
 {
   "installCommand": "cd apps/mobile && npm install",
-  "buildCommand": "cd apps/mobile && npx expo export -p web",
+  "buildCommand": "cd apps/mobile && npm run build:web",
   "outputDirectory": "apps/mobile/dist",
   "rewrites": [
     {
-      "source": "/((?!_expo|assets|\\.well-known|favicon).*)",
+      "source": "/admin",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/legal/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/s/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/listing/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/seller/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/((?!_expo|assets|l/|\\.well-known|favicon).*)",
       "destination": "/index.html"
     }
   ],
