@@ -3,10 +3,10 @@
 Маркетплейс цветов с социальными связями, персональными рекомендациями и реферальной системой. Первый рынок — Бишкек.
 
 - `apps/mobile` — приложение Expo: сайт flava.world, iOS и Android из одного кода
-- `apps/admin` — админка (Next.js), появится на этапе админки
+- админка — внутри приложения, раздел `/admin` (`apps/mobile/src/app/admin`)
 - `supabase/migrations` — схема базы, права доступа (RLS) и серверные функции
 
-Документ с объёмом MVP и архитектурой: https://claude.ai/artifact/WSij56bM38nP2a46qqGS1X
+Документация: `CLAUDE.md` (правила работы) и `docs/README.md` (карта). Документ с объёмом MVP и архитектурой: https://claude.ai/artifact/WSij56bM38nP2a46qqGS1X
 
 ## Название
 Публичное имя — **Flava**, домен flava.world (с 2026-12-02; раньше Reflora, reflora.me).

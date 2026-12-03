@@ -31,7 +31,7 @@ on conflict (user_id) do update set role = excluded.role;
    Redirect URLs `https://flava.world/**`, `https://www.flava.world/**`, `https://reflora.me/**`, `reflora://auth/callback`.
 
 ## 5. iOS (TestFlight)
-Готово 1 декабря 2026: приложение Reflora создано в App Store Connect (ID 6841113547), сборка 1.0.0 (5)
+Приложение создано в App Store Connect (ID 6841113547); на 2026-12-03 в TestFlight сборка 1.0.0 (9), актуальный статус в `status.md`. Исторически: 1 декабря, сборка 1.0.0 (5)
 в TestFlight, группа «Team (Expo)», вы добавлены тестировщиком.
 Новые сборки Claude делает на вашем Mac (папка `~/reflora`): `eas build --local`, загрузка ключом
 App Store Connect API «Reflora EAS» (файл в `~/.appstoreconnect/private_keys`). Бесплатные облачные сборки
