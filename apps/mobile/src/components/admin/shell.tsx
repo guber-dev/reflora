@@ -48,7 +48,7 @@ export function AdminShell({ title, children, actions }: { title: string; childr
           icon="lock-closed"
           title="Только для администраторов"
           text={session ? 'У этого аккаунта нет доступа к админке.' : 'Войдите аккаунтом администратора.'}
-          action={session ? { title: 'На главную', href: '/' } : { title: 'Войти', href: '/auth' }}
+          action={session ? { title: 'На главную', href: '/' } : { title: 'Войти', href: '/auth?next=/admin' }}
         />
       </SafeAreaView>
     );

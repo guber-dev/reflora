@@ -42,6 +42,17 @@ const AuthContext = createContext<AuthState | null>(null);
 
 const redirectTo = makeRedirectUri({ scheme: 'reflora', path: 'auth/callback' });
 
+/**
+ * Where web sign-in returns. The site root is now a static landing page (not the app),
+ * so we come back to the page that asked for sign-in: `/auth?next=/admin` returns to /admin.
+ */
+function webRedirectTo() {
+  const url = new URL(window.location.href);
+  const next = url.searchParams.get('next');
+  const path = next && next.startsWith('/') && !next.startsWith('//') ? next : url.pathname.startsWith('/auth') ? '/admin' : url.pathname;
+  return window.location.origin + path;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -80,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (Platform.OS === 'web') {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: { redirectTo: webRedirectTo() },
       });
       if (error) throw error;
       return;
@@ -104,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (Platform.OS !== 'ios') {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
-        options: { redirectTo: Platform.OS === 'web' ? window.location.origin : redirectTo },
+        options: { redirectTo: Platform.OS === 'web' ? webRedirectTo() : redirectTo },
       });
       if (error) throw error;
       return;
