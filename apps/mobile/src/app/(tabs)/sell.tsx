@@ -11,7 +11,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, photoUrl, type Tag } from '@/lib/listings';
-import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText } from '@/lib/plans';
+import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansPurchasable } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
 import { type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
@@ -175,7 +175,7 @@ function PlanBanner({ plan }: { plan: MyPlanStatus }) {
   const styles = useStyles();
   const p = plan.plan;
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push('/plans')} style={styles.plan}>
+    <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.plan}>
       <View style={styles.planText}>
         <Text variant="label">
           Тариф «{p.name}»{plan.active_until ? ` до ${formatDay(plan.active_until)}` : ''}
@@ -183,13 +183,13 @@ function PlanBanner({ plan }: { plan: MyPlanStatus }) {
         <Text variant="caption" tone="muted">
           Лимит: {listingsQuotaText(p)}, осталось {plan.remaining} · до {p.max_photos} фото{p.video_allowed ? ' · видео' : ''}
         </Text>
-        {plan.pending ? (
+        {plan.pending && plansPurchasable ? (
           <Text variant="caption" tone="accent">
             {plan.pending.status === 'awaiting_confirmation' ? 'Проверяем оплату тарифа' : 'Тариф ждёт оплаты'}
           </Text>
         ) : null}
       </View>
-      <Text variant="label" tone="accent">Тарифы</Text>
+      {plansPurchasable ? <Text variant="label" tone="accent">Тарифы</Text> : null}
     </Pressable>
   );
 }
@@ -267,7 +267,7 @@ function ListingForm({
   }
 
   async function pickVideo() {
-    if (!videoAllowed) return router.push('/plans');
+    if (!videoAllowed) return plansPurchasable ? router.push('/plans') : setError('Видео недоступно на вашем тарифе.');
     setError(null);
     const r = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],

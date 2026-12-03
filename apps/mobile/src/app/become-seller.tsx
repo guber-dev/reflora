@@ -8,6 +8,7 @@ import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { normalize2gisUrl } from '@/lib/maps';
+import { plansPurchasable } from '@/lib/plans';
 import { useSellerMode } from '@/lib/seller-mode';
 import { becomeSeller } from '@/lib/selling';
 import { instagramHandle } from '@/lib/shop';
@@ -42,9 +43,9 @@ export default function BecomeSellerScreen() {
         <EmptyState
           icon="storefront"
           title="Вы уже продавец"
-          text="Выберите тариф или перейдите к своим букетам."
-          action={{ title: 'Выбрать тариф', href: '/plans' }}
-          secondary={{ title: 'Мои букеты', href: '/sell' }}
+          text={plansPurchasable ? 'Выберите тариф или перейдите к своим букетам.' : 'Перейдите к своим букетам.'}
+          action={plansPurchasable ? { title: 'Выбрать тариф', href: '/plans' } : { title: 'Мои букеты', href: '/sell' }}
+          secondary={plansPurchasable ? { title: 'Мои букеты', href: '/sell' } : undefined}
         />
       </Screen>
     );
@@ -70,7 +71,8 @@ export default function BecomeSellerScreen() {
       });
       track('become_seller_started', { type });
       await refreshSeller();
-      router.replace({ pathname: '/plans', params: { start: '1' } });
+      if (plansPurchasable) router.replace({ pathname: '/plans', params: { start: '1' } });
+      else router.replace('/stats');
     } catch {
       setError('Не получилось сохранить. Попробуйте ещё раз.');
     } finally {

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -8,11 +8,11 @@ import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { qrUrl } from '@/lib/orders';
-import { cancelPlanRequest, claimPlanPayment, formatDay, getPlanPayment, type PlanPayment } from '@/lib/plans';
+import { cancelPlanRequest, claimPlanPayment, formatDay, getPlanPayment, type PlanPayment as PlanPaymentRow, plansPurchasable } from '@/lib/plans';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-const statusTitle: Record<PlanPayment['status'], string> = {
+const statusTitle: Record<PlanPaymentRow['status'], string> = {
   created: 'Оплата тарифа',
   awaiting_confirmation: 'Проверяем оплату',
   active: 'Тариф подключён',
@@ -21,10 +21,15 @@ const statusTitle: Record<PlanPayment['status'], string> = {
 };
 
 export default function PlanPaymentScreen() {
+  if (!plansPurchasable) return <Redirect href="/sell" />;
+  return <PlanPayment />;
+}
+
+function PlanPayment() {
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [p, setP] = useState<PlanPayment | null | undefined>(undefined);
+  const [p, setP] = useState<PlanPaymentRow | null | undefined>(undefined);
   const [busy, setBusy] = useState<null | 'claim' | 'cancel'>(null);
   const [error, setError] = useState<string | null>(null);
 
