@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -8,11 +8,16 @@ import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useSellerMode } from '@/lib/seller-mode';
 import { formatMoney } from '@/lib/format';
-import { fetchPlans, formatDay, myPlanStatus, type MyPlanStatus, planFeatures, requestPlan, type SellerPlan } from '@/lib/plans';
+import { fetchPlans, formatDay, myPlanStatus, type MyPlanStatus, planFeatures, plansPurchasable, requestPlan, type SellerPlan } from '@/lib/plans';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 export default function PlansScreen() {
+  if (!plansPurchasable) return <Redirect href="/sell" />;
+  return <Plans />;
+}
+
+function Plans() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();

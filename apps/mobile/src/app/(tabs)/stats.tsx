@@ -8,7 +8,7 @@ import { Button, Chip, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus } from '@/lib/plans';
+import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansPurchasable } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
 import { mySellerStats, type SellerStats } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
@@ -80,7 +80,7 @@ export default function StatsScreen() {
       />
 
       {plan ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/plans')} style={styles.card}>
+        <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.card}>
           <View style={styles.flex}>
             <Text variant="label">
               Тариф «{plan.plan.name}»{plan.active_until ? ` до ${formatDay(plan.active_until)}` : ''}
@@ -89,7 +89,7 @@ export default function StatsScreen() {
               {listingsQuotaText(plan.plan)}, осталось {plan.remaining}
             </Text>
           </View>
-          <Text variant="label" tone="accent">Тарифы</Text>
+          {plansPurchasable ? <Text variant="label" tone="accent">Тарифы</Text> : null}
         </Pressable>
       ) : null}
 

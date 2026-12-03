@@ -49,6 +49,15 @@
           "value": "application/json"
         }
       ]
+    },
+    {
+      "source": "/appstore/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
     }
   ]
 }

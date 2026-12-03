@@ -1,4 +1,10 @@
+import { Platform } from 'react-native';
+
 import { supabase } from './supabase';
+
+// App Store rules: paid seller plans are not sold inside the iOS app (no in-app purchase).
+// On iOS sellers see their current plan but no plan purchase screens or calls to action.
+export const plansPurchasable = Platform.OS !== 'ios';
 
 export type SellerPlan = {
   id: string;
@@ -109,9 +115,9 @@ export function formatDay(iso: string) {
 /** Human text for limit errors raised by the database triggers. */
 export function planErrorText(e: unknown): string | null {
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
-  if (msg.includes('plan_limit_listings')) return 'Лимит букетов на вашем тарифе исчерпан. Подключите тариф побольше или дождитесь нового периода.';
+  if (msg.includes('plan_limit_listings')) return plansPurchasable ? 'Лимит букетов на вашем тарифе исчерпан. Подключите тариф побольше или дождитесь нового периода.' : 'Лимит букетов на вашем тарифе исчерпан. Новые места появятся в следующем периоде.';
   if (msg.includes('plan_limit_photos')) return 'На вашем тарифе нельзя добавить столько фото.';
-  if (msg.includes('plan_no_video')) return 'Видео доступно только на тарифе Про.';
+  if (msg.includes('plan_no_video')) return plansPurchasable ? 'Видео доступно только на тарифе Про.' : 'Видео недоступно на вашем тарифе.';
   if (msg.includes('plan_video_too_long')) return 'Видео слишком длинное для вашего тарифа.';
   return null;
 }
