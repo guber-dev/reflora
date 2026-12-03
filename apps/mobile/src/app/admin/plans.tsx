@@ -6,10 +6,13 @@ import { Button, Chip, Input, Text } from '@/components/ui';
 import { formatMoney, toMinor } from '@/lib/format';
 import {
   type AdminPlanPayment,
+  type AdminSeller,
   adminPlanPayments,
+  adminSellers,
   confirmPlanPayment,
   fetchPlans,
   formatDay,
+  grantPlan,
   rejectPlanPayment,
   type SellerPlan,
   updatePlan,
@@ -55,6 +58,10 @@ export default function AdminPlans() {
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sellers, setSellers] = useState<AdminSeller[] | null>(null);
+  const [grantPlanId, setGrantPlanId] = useState('pro');
+  const [grantDays, setGrantDays] = useState('30');
 
   const loadPayments = useCallback(() => {
     adminPlanPayments(filter).then(setPayments).catch(() => setPayments([]));
@@ -69,6 +76,34 @@ export default function AdminPlans() {
   }, []);
   useEffect(loadPayments, [loadPayments]);
   useEffect(loadPlans, [loadPlans]);
+  const loadSellers = useCallback(() => {
+    adminSellers(query).then(setSellers).catch(() => setSellers([]));
+  }, [query]);
+  useEffect(() => {
+    const t = setTimeout(loadSellers, 300);
+    return () => clearTimeout(t);
+  }, [loadSellers]);
+
+  async function grant(s: AdminSeller) {
+    const days = Math.round(Number(grantDays) || 0);
+    if (days < 1 || days > 366) {
+      setMessage('Укажите срок от 1 до 366 дней.');
+      return;
+    }
+    const plan = plans?.find((p) => p.id === grantPlanId);
+    setBusy(`grant-${s.id}`);
+    setMessage(null);
+    try {
+      const end = await grantPlan(s.id, grantPlanId, days);
+      setMessage(`«${s.name}»: тариф «${plan?.name ?? grantPlanId}» бесплатно до ${formatDay(end)}`);
+      loadSellers();
+      loadPayments();
+    } catch {
+      setMessage('Не получилось выдать тариф: проверьте права (владелец, финансист или оператор).');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function decide(id: string, approve: boolean) {
     setBusy(id);
@@ -149,6 +184,51 @@ export default function AdminPlans() {
                   <Button title="Не нашли" variant="secondary" onPress={() => decide(s.id, false)} />
                 </View>
               ) : null}
+            </View>
+          ))}
+        </View>
+      )}
+
+      <Text variant="heading" style={adminStyles.section}>Выдать тариф бесплатно</Text>
+      <Text tone="muted" style={{ marginBottom: space.md }}>
+        Для акций и магазинов-партнёров. Тариф начинает действовать сразу; если такой тариф уже активен, срок продлевается.
+      </Text>
+      <View style={[adminStyles.row, { marginBottom: space.md }]}>
+        {(plans ?? []).filter((p) => p.id !== 'free').map((p) => (
+          <Chip key={p.id} label={p.name} selected={grantPlanId === p.id} onPress={() => setGrantPlanId(p.id)} />
+        ))}
+        <View style={{ width: 120 }}>
+          <Input value={grantDays} onChangeText={setGrantDays} keyboardType="number-pad" placeholder="Дней" />
+        </View>
+        <Text tone="muted">дней</Text>
+        <View style={{ flex: 1, minWidth: 220 }}>
+          <Input value={query} onChangeText={setQuery} placeholder="Поиск продавца по названию" />
+        </View>
+      </View>
+      {sellers === null ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : sellers.length === 0 ? (
+        <Text tone="muted">Продавцов не найдено.</Text>
+      ) : (
+        <View style={{ gap: space.sm }}>
+          {sellers.map((s) => (
+            <View key={s.id} style={[adminStyles.card, adminStyles.row, { justifyContent: 'space-between' }]}>
+              <View style={{ flex: 1, minWidth: 220 }}>
+                <Text variant="heading">
+                  {s.name}
+                  {s.verified_at ? ' ✓' : ''}
+                </Text>
+                <Text variant="caption" tone="faint">
+                  {s.type === 'shop' ? 'Магазин' : 'Частное лицо'} · букетов в ленте: {s.listings_active} ·{' '}
+                  {s.plan_name && s.plan_ends_at ? `${s.plan_name} до ${formatDay(s.plan_ends_at)}` : 'бесплатный тариф'}
+                </Text>
+              </View>
+              <Button
+                title={`Выдать на ${grantDays || '?'} дн.`}
+                variant="secondary"
+                loading={busy === `grant-${s.id}`}
+                onPress={() => grant(s)}
+              />
             </View>
           ))}
         </View>

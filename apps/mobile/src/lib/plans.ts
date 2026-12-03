@@ -154,3 +154,33 @@ export async function updatePlan(id: string, patch: Partial<Omit<SellerPlan, 'id
   const { error } = await supabase.from('seller_plans').update(patch).eq('id', id);
   if (error) throw error;
 }
+
+export type AdminSeller = {
+  id: string;
+  name: string;
+  type: 'shop' | 'private';
+  verified_at: string | null;
+  created_at: string;
+  listings_active: number;
+  plan_id: string | null;
+  plan_name: string | null;
+  plan_ends_at: string | null;
+};
+
+export async function adminSellers(query: string): Promise<AdminSeller[]> {
+  const { data, error } = await supabase.rpc('admin_sellers', { p_query: query.trim() || null });
+  if (error) throw error;
+  return (data ?? []) as AdminSeller[];
+}
+
+/** Gives a seller a plan for free for `days` days; returns the new end date. */
+export async function grantPlan(sellerId: string, planId: string, days: number, note?: string): Promise<string> {
+  const { data, error } = await supabase.rpc('admin_grant_plan', {
+    p_seller: sellerId,
+    p_plan: planId,
+    p_days: days,
+    p_note: note ?? null,
+  });
+  if (error) throw error;
+  return data as string;
+}
