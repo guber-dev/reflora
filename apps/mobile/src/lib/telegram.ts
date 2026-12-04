@@ -20,6 +20,7 @@ export type TelegramWebApp = {
   setBackgroundColor: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
   openTelegramLink: (url: string) => void;
+  openLink: (url: string) => void;
   onEvent: (event: string, cb: Listener) => void;
   offEvent: (event: string, cb: Listener) => void;
   BackButton: { show: () => void; hide: () => void; onClick: (cb: Listener) => void; offClick: (cb: Listener) => void };
@@ -145,5 +146,13 @@ export async function shareInTelegram(url: string, text: string): Promise<boolea
   const app = await telegramWebApp();
   if (!app) return false;
   app.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+  return true;
+}
+
+/** Opens a page in the phone's normal browser (Google and Apple sign-in work there, not inside Telegram). */
+export async function openInBrowser(url: string): Promise<boolean> {
+  const app = await telegramWebApp();
+  if (!app) return false;
+  app.openLink(url);
   return true;
 }
