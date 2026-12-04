@@ -2,6 +2,19 @@
   "installCommand": "cd apps/mobile && npm install",
   "buildCommand": "cd apps/mobile && npm run build:web",
   "outputDirectory": "apps/mobile/dist",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "partner.flava.world"
+        }
+      ],
+      "destination": "/partner",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!_expo|assets|\\.well-known|favicon).*)",
@@ -11,6 +24,36 @@
           "value": "app.flava.world"
         }
       ],
+      "destination": "/app.html"
+    },
+    {
+      "source": "/((?!_expo|assets|\\.well-known|favicon).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "partner.flava.world"
+        }
+      ],
+      "destination": "/app.html"
+    },
+    {
+      "source": "/partner",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/partner/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/plans",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/plans/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/seller-help",
       "destination": "/app.html"
     },
     {

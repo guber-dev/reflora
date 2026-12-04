@@ -31,7 +31,7 @@ export default function VerifyShop() {
     load();
   }, [load]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/shop'));
 
   if (seller === undefined) {
     return (
@@ -45,7 +45,7 @@ export default function VerifyShop() {
   if (!seller) {
     return (
       <Screen>
-        <EmptyState icon="storefront" title="Сначала станьте продавцом" text="Это займёт минуту: Профиль → «Стать продавцом»." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <EmptyState icon="storefront" title="Сначала станьте продавцом" text="Это займёт минуту в кабинете Flava для магазинов." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }

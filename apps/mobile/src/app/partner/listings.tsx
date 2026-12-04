@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, photoUrl, type Tag, videoUrl } from '@/lib/listings';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansPurchasable } from '@/lib/plans';
-import { useSellerTab } from '@/lib/seller-mode';
+import { useSellerMode } from '@/lib/seller-mode';
 import { deleteListing, editableStatuses, fetchEditableListing, type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing, updateListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -21,7 +21,7 @@ export default function SellScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
-  const { seller, refreshSeller } = useSellerTab();
+  const { seller, refreshSeller } = useSellerMode();
   const params = useLocalSearchParams<{ new?: string }>();
   const [listings, setListings] = useState<ListingStats[]>([]);
   const [mode, setMode] = useState<'list' | 'form'>(params.new === '1' ? 'form' : 'list');
@@ -91,9 +91,9 @@ export default function SellScreen() {
         <Text variant="title">Мои букеты</Text>
         <EmptyState
           icon="storefront"
-          title="Станьте продавцом"
+          title="Зарегистрируйте магазин"
           text="Комиссия 0%. Зарегистрируйтесь, выберите тариф и добавьте первый букет."
-          action={{ title: 'Стать продавцом', href: '/become-seller' }}
+          action={{ title: 'Зарегистрировать магазин', href: '/partner' }}
         />
       </Screen>
     );
@@ -487,35 +487,12 @@ function ListingForm({
           </View>
         </View>
 
-        <Text variant="label" tone="muted">Состояние</Text>
-        <View style={styles.chips}>
-          <Chip label="Свежий" selected={condition === 'new'} onPress={() => setCondition('new')} />
-          <Chip label="Отличное" selected={condition === 'excellent'} onPress={() => setCondition('excellent')} />
-          <Chip label="Хорошее" selected={condition === 'good'} onPress={() => setCondition('good')} />
-        </View>
-
         <Text variant="label" tone="muted">Получение</Text>
         <View style={styles.chips}>
           <Chip label="Самовывоз" selected={pickup} onPress={() => setPickup(!pickup)} />
           <Chip label="Доставка" selected={delivery} onPress={() => setDelivery(!delivery)} />
         </View>
         {delivery ? <Input label="Стоимость доставки, сом" value={deliveryPrice} onChangeText={setDeliveryPrice} keyboardType="number-pad" /> : null}
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: anonymous }}
-          onPress={() => setAnonymous(!anonymous)}
-          style={styles.anon}>
-          <Ionicons name={anonymous ? 'eye-off' : 'eye'} size={22} color={anonymous ? colors.accent : colors.textMuted} />
-          <View style={styles.anonText}>
-            <Text variant="heading">Продать анонимно</Text>
-            <Text variant="caption" tone="muted">
-              {anonymous ? 'Покупатель увидит «Анонимный продавец» вместо вашего имени' : `В объявлении будет видно имя «${seller.name}»`}
-            </Text>
-          </View>
-          <View style={[styles.toggle, anonymous && styles.toggleOn]}>
-            <View style={[styles.knob, anonymous && styles.knobOn]} />
-          </View>
-        </Pressable>
 
         {groups.map((g) =>
           g.items.length ? (
@@ -539,12 +516,6 @@ function ListingForm({
 }
 
 const useStyles = makeStyles((colors) => ({
-  anon: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
-  anonText: { flex: 1, gap: 2 },
-  toggle: { width: 46, height: 28, borderRadius: 14, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
-  toggleOn: { backgroundColor: colors.accent },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.text },
-  knobOn: { alignSelf: 'flex-end', backgroundColor: colors.accentText },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   sellerName: { flexShrink: 1 },

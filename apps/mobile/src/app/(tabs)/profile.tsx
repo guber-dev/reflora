@@ -2,39 +2,26 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { ThemePicker } from '@/components/theme-picker';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { deleteMyAccount } from '@/lib/account';
+import { accountLabel, deleteMyAccount } from '@/lib/account';
 import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
 import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
-import { track } from '@/lib/analytics';
-import { useSellerMode } from '@/lib/seller-mode';
 import { mySavedAddresses } from '@/lib/onboarding';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
 import { isTelegram, miniAppLink } from '@/lib/telegram';
-import type { User } from '@supabase/supabase-js';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
-
-/** What to show under the name: Telegram accounts have a technical address, not a real one. */
-function accountLabel(user: User) {
-  if (user.phone) return `+${user.phone}`;
-  if (user.email?.endsWith('@telegram.flava.world')) {
-    const handle = user.user_metadata?.telegram_username;
-    return handle ? `Telegram @${handle}` : 'Вход через Telegram';
-  }
-  return user.email;
-}
 
 const FAV_PREVIEW = 4;
 
@@ -42,7 +29,6 @@ export default function ProfileScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile, signOut } = useAuth();
-  const { mode, setMode, seller } = useSellerMode();
   const [copied, setCopied] = useState(false);
   const [showAllFav, setShowAllFav] = useState(false);
   const [prefAddresses, setPrefAddresses] = useState(0);
@@ -119,16 +105,6 @@ export default function ProfileScreen() {
         {accountLabel(session.user)}
       </Text>
 
-      <SellerSection
-        isSeller={!!seller}
-        sellerMode={mode === 'seller'}
-        verified={!!seller?.verified_at}
-        onSwitch={(m) => {
-          setMode(m);
-          track('seller_mode_switched', { to: m });
-          router.replace(m === 'seller' ? '/stats' : '/');
-        }}
-      />
 
       <View style={styles.card}>
         <View style={styles.pointsRow}>
@@ -214,6 +190,7 @@ export default function ProfileScreen() {
 
       {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
       <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
+      <ShopsNote />
 
       {confirmDelete ? (
         <View style={styles.deleteBox}>
@@ -235,70 +212,25 @@ export default function ProfileScreen() {
   );
 }
 
-function NavRow({ icon, title, text, onPress, accent }: { icon: keyof typeof Ionicons.glyphMap; title: string; text?: string; onPress: () => void; accent?: boolean }) {
+/** Shops work in a separate cabinet. On iOS this is plain text: the app sells nothing to shops. */
+function ShopsNote() {
   const styles = useStyles();
-  const colors = useColors();
+  if (Platform.OS === 'ios') {
+    return (
+      <Text variant="caption" tone="faint" style={styles.shopsNote}>
+        У вас цветочный магазин? Кабинет для магазинов: {config.partnerUrl.replace(/^https?:\/\//, '')}
+      </Text>
+    );
+  }
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.navRow, accent && styles.navRowAccent]}>
-      <Ionicons name={icon} size={20} color={accent ? colors.accentText : colors.accent} />
-      <View style={styles.rowText}>
-        <Text variant="heading" style={accent ? styles.dark : undefined}>{title}</Text>
-        {text ? <Text variant="caption" style={accent ? styles.dark : undefined} tone={accent ? undefined : 'muted'}>{text}</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={accent ? colors.accentText : colors.textMuted} />
+    <Pressable accessibilityRole="link" onPress={() => router.push('/partner')} style={styles.shopsNote}>
+      <Text variant="caption" tone="muted">У вас цветочный магазин? <Text variant="caption" tone="accent">Flava для магазинов</Text></Text>
     </Pressable>
   );
 }
 
-/** Become a seller, or switch between the buyer and seller interfaces. */
-function SellerSection({
-  isSeller,
-  sellerMode,
-  verified,
-  onSwitch,
-}: {
-  isSeller: boolean;
-  sellerMode: boolean;
-  verified: boolean;
-  onSwitch: (m: 'buyer' | 'seller') => void;
-}) {
-  const styles = useStyles();
-  if (!isSeller) {
-    return (
-      <View style={styles.sellerBox}>
-        <NavRow
-          icon="storefront"
-          title="Стать продавцом"
-          text="Выберите тариф и загрузите первый букет. Комиссия 0%."
-          onPress={() => router.push('/become-seller')}
-        />
-      </View>
-    );
-  }
-  if (!sellerMode) {
-    return (
-      <View style={styles.sellerBox}>
-        <NavRow accent icon="swap-horizontal" title="Режим продавца" text="Ваши букеты, просмотры и продажи" onPress={() => onSwitch('seller')} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.sellerBox}>
-      <NavRow icon="storefront-outline" title="Профиль продавца и адрес" text="Название, адрес, 2ГИС, контакты" onPress={() => router.push('/shop/edit')} />
-      <NavRow icon="qr-code-outline" title="Оплата от покупателей" text="Ваш QR и реквизиты, деньги сразу вам" onPress={() => router.push('/shop/payment')} />
-      <NavRow icon="pricetags-outline" title="Тарифы" text="Лимиты, фото и видео" onPress={() => router.push('/plans')} />
-      {!verified ? (
-        <NavRow icon="shield-checkmark-outline" title="Галочка «Проверенный магазин»" onPress={() => router.push('/shop/verify')} />
-      ) : null}
-      <NavRow icon="swap-horizontal" title="Режим покупателя" text="Лента, каталог и ваши покупки" onPress={() => onSwitch('buyer')} />
-    </View>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
-  sellerBox: { gap: space.sm, marginBottom: space.md },
-  navRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
-  navRowAccent: { backgroundColor: colors.accent },
+  shopsNote: { alignSelf: 'center', paddingVertical: space.md, marginTop: space.lg },
   sub: { marginTop: space.xs, marginBottom: space.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   copy: {

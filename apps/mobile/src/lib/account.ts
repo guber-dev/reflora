@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
 /** Deletes the signed-in account (personal data and sign-in), keeping only anonymised order records. */
@@ -22,4 +23,14 @@ export async function hasReportedListing(listingId: string): Promise<boolean> {
 export async function reportListing(listingId: string, reason: string) {
   const { error } = await supabase.rpc('report_listing', { p_listing: listingId, p_reason: reason });
   if (error) throw error;
+}
+
+/** What to show under the name: Telegram accounts have a technical address, not a real one. */
+export function accountLabel(user: User) {
+  if (user.phone) return `+${user.phone}`;
+  if (user.email?.endsWith('@telegram.flava.world')) {
+    const handle = user.user_metadata?.telegram_username;
+    return handle ? `Telegram @${handle}` : 'Вход через Telegram';
+  }
+  return user.email;
 }

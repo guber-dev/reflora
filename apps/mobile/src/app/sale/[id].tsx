@@ -49,7 +49,7 @@ export default function SaleScreen() {
     load();
   }, [load]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/sales'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/orders'));
 
   if (sale === undefined) {
     return (

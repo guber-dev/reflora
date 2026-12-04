@@ -7,7 +7,7 @@ import { Chip, Screen, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { myPaymentDetails } from '@/lib/payments';
 import { type OrderStatus, statusLabel } from '@/lib/orders';
-import { useSellerTab } from '@/lib/seller-mode';
+import { useSellerMode } from '@/lib/seller-mode';
 import { type Sale, type SellerStats, mySales, mySellerStats } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -20,7 +20,7 @@ const deliveryLabel: Record<string, string> = { pickup: 'Самовывоз', de
 export default function SalesScreen() {
   const styles = useStyles();
   const colors = useColors();
-  const { seller } = useSellerTab();
+  const { seller } = useSellerMode();
   const [sales, setSales] = useState<Sale[] | null>(null);
   const [hasPayment, setHasPayment] = useState(true);
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
@@ -45,7 +45,7 @@ export default function SalesScreen() {
     return (
       <Screen>
         <Text variant="title">Продажи и аналитика</Text>
-        <EmptyState icon="storefront" title="Станьте продавцом" text="Здесь будут заказы на ваши букеты." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <EmptyState icon="storefront" title="Зарегистрируйте магазин" text="Здесь будут заказы на ваши букеты." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }
