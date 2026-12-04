@@ -18,9 +18,22 @@ import { track } from '@/lib/analytics';
 import { useSellerMode } from '@/lib/seller-mode';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
+import { startAccountLink } from '@/lib/account-link';
 import { isTelegram, miniAppLink } from '@/lib/telegram';
+import type { User } from '@supabase/supabase-js';
+
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+
+/** What to show under the name: Telegram accounts have a technical address, not a real one. */
+function accountLabel(user: User) {
+  if (user.phone) return `+${user.phone}`;
+  if (user.email?.endsWith('@telegram.flava.world')) {
+    const handle = user.user_metadata?.telegram_username;
+    return handle ? `Telegram @${handle}` : 'Вход через Telegram';
+  }
+  return user.email;
+}
 
 export default function ProfileScreen() {
   const styles = useStyles();
@@ -87,7 +100,7 @@ export default function ProfileScreen() {
     <Screen scroll>
       <Text variant="title">{profile?.display_name || 'Профиль'}</Text>
       <Text tone="muted" style={styles.sub}>
-        {session.user.phone ? `+${session.user.phone}` : session.user.email}
+        {accountLabel(session.user)}
       </Text>
 
       <SellerSection
@@ -168,6 +181,17 @@ export default function ProfileScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
+
+      {isTelegram() ? (
+        <Pressable accessibilityRole="button" onPress={() => startAccountLink().catch(() => undefined)} style={styles.row}>
+          <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
+          <View style={styles.rowText}>
+            <Text variant="heading">Привязать Google или Apple</Text>
+            <Text variant="caption" tone="muted">Чтобы войти с iPhone или с сайта и увидеть свой магазин и товары</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       <ThemePicker />
 

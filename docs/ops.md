@@ -29,7 +29,7 @@ flava.world (основной), www → apex; reflora.me и www.reflora.me → 3
 3. Функция `telegram-auth` выложена из репо с **Verify JWT выключенным**.
 4. Supabase → Auth → Providers: Email включён (сессия выдаётся через одноразовую magic-link без письма). Auth → Rate limits: «token verifications» поднять (все входы идут с IP функции).
 5. Vercel → Domains: `app.flava.world`.
-Ссылки в мини-апп: `t.me/app_flava_bot?startapp=s_<код>` (шаринг), `i_<код>` (инвайт), `l_<uuid>` (букет). Аккаунт Telegram отдельный от Google/Apple (связывания нет).
+Ссылки в мини-апп: `t.me/app_flava_bot?startapp=s_<код>` (шаринг), `i_<код>` (инвайт), `l_<uuid>` (букет). Привязка Google/Apple: функция `telegram-link` (Verify JWT выключен, тот же секрет), Supabase → Auth → Sign In / Providers → «Allow manual linking» включить, Auth → URL Configuration → Redirect URLs добавить `https://app.flava.world/**`. Профиль в мини-аппе → «Привязать Google или Apple».
 
 ## Проверки кода
 `cd apps/mobile && npx tsc --noEmit && npx expo lint`. Веб с замоканной сетью проверять через Playwright (облако не достаёт до supabase.co).
