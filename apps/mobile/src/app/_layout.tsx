@@ -63,7 +63,7 @@ function RootStack() {
       }
       return; // the questionnaire waits until the slides are done
     }
-    const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i', 'link'];
+    const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i', 'link', 'partner', 'shop', 'plans', 'sale', 'seller-help'];
     if (session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? '')) {
       router.push('/onboarding');
     }
@@ -81,7 +81,7 @@ function RootStack() {
       <Stack.Screen name="listing/[id]" />
       <Stack.Screen name="checkout/[id]" />
       <Stack.Screen name="order/[id]" />
-      <Stack.Screen name="become-seller" />
+      <Stack.Screen name="partner" />
       <Stack.Screen name="plans/index" />
       <Stack.Screen name="plans/[id]" />
       <Stack.Screen name="seller/[id]" />

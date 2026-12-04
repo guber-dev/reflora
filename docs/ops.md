@@ -21,6 +21,12 @@
 ## Домены и вход
 flava.world (основной), www → apex; reflora.me и www.reflora.me → 308 на flava.world. Supabase Site URL и Redirect URLs, Google OAuth origins и Apple Services ID настроены (детали `supabase-setup.md`). Старые TestFlight-сборки с applinks:reflora.me теряют universal links, новая сборка исправляет.
 
+## Кабинет магазина partner.flava.world (2026-12-04)
+Код: маршруты `/partner` (Главная, Заказы, Букеты, Магазин), вход и регистрация магазина внутри. Уже работает по адресам flava.world/partner и app.flava.world/partner. Чтобы открыть на своём домене:
+1. Vercel → проект → Settings → Domains → добавить `partner.flava.world` (DNS: CNAME на Vercel, как app.flava.world). Корень `/` редиректится на `/partner` (vercel.json).
+2. Supabase → Authentication → URL Configuration → Redirect URLs: добавить `https://partner.flava.world/**` (иначе Google/Apple вернут на flava.world).
+3. Позже: отдельный бот для магазинов с мини-аппом на partner.flava.world (функции `telegram-auth` нужен его токен).
+
 ## Telegram Mini App
 Код: `apps/mobile/src/lib/telegram.ts`, `src/components/telegram-bridge.tsx`, вход `supabase/functions/telegram-auth` (проверка подписи initData токеном бота, пользователь `tg<id>.<метка из токена>@telegram.flava.world`; для поддомена telegram.flava.world почту (MX) не настраивать никогда; смена токена бота меняет адреса, то есть создаст новые аккаунты, Telegram id в `app_metadata.telegram_id`). Адрес мини-аппа `https://app.flava.world` (на этом хосте все пути отдают `app.html`, правило в обоих vercel.json). Запуск:
 Бот `@app_flava_bot`. Запуск:

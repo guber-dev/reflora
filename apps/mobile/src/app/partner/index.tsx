@@ -8,7 +8,7 @@ import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansPurchasable } from '@/lib/plans';
-import { useSellerTab } from '@/lib/seller-mode';
+import { useSellerMode } from '@/lib/seller-mode';
 import { myListings, type MyListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -18,7 +18,7 @@ export default function SellerHomeScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
-  const { seller } = useSellerTab();
+  const { seller } = useSellerMode();
   const [plan, setPlan] = useState<MyPlanStatus | null>(null);
   const [listings, setListings] = useState<MyListing[] | null>(null);
 
@@ -34,7 +34,7 @@ export default function SellerHomeScreen() {
     return (
       <Screen>
         <Text variant="title">Главная</Text>
-        <EmptyState icon="storefront" title="Станьте продавцом" text="Загружайте букеты и получайте заказы после регистрации продавца." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <EmptyState icon="storefront" title="Зарегистрируйте магазин" text="Загружайте букеты и получайте заказы после регистрации продавца." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }
@@ -79,7 +79,7 @@ export default function SellerHomeScreen() {
         <Button
           title="Добавить букет"
           icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-          onPress={() => router.push({ pathname: '/sell', params: { new: '1' } })}
+          onPress={() => router.push({ pathname: '/partner/listings', params: { new: '1' } })}
           disabled={limitReached}
           style={styles.fullWidth}
         />
@@ -103,13 +103,13 @@ export default function SellerHomeScreen() {
       ) : null}
 
       {rejected.length ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/sell')} style={styles.alert}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/partner/listings')} style={styles.alert}>
           <Text variant="label" tone="danger">Отклонено: {rejected.length}</Text>
           <Text variant="caption" tone="muted">Исправьте и отправьте на проверку снова в разделе «Товары»</Text>
         </Pressable>
       ) : null}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/sell')} style={styles.card}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/partner/listings')} style={styles.card}>
         <View style={styles.flex}>
           <Text variant="label">Мои букеты</Text>
           <Text variant="caption" tone="muted">
@@ -118,7 +118,7 @@ export default function SellerHomeScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/sales')} style={styles.card}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/partner/orders')} style={styles.card}>
         <View style={styles.flex}>
           <Text variant="label">Продажи и аналитика</Text>
           <Text variant="caption" tone="muted">Заказы, просмотры, избранное</Text>

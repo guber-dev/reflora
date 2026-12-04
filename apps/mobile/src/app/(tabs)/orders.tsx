@@ -32,7 +32,7 @@ export default function OrdersScreen() {
     return (
       <Screen>
         <Text variant="title">Заказы</Text>
-        <EmptyState icon="receipt" title="Войдите, чтобы видеть заказы" text="Покупки и продажи в одном месте." action={{ title: 'Войти', href: '/auth' }} />
+        <EmptyState icon="receipt" title="Войдите, чтобы видеть заказы" text="Здесь будут ваши покупки и их статусы." action={{ title: 'Войти', href: '/auth' }} />
       </Screen>
     );
   }

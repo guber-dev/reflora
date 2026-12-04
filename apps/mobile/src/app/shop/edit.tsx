@@ -46,7 +46,7 @@ export default function EditSellerProfile() {
       .catch(() => setSeller(null));
   }, [session]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/shop'));
 
   if (seller === undefined) {
     return (
@@ -60,7 +60,7 @@ export default function EditSellerProfile() {
   if (!seller) {
     return (
       <Screen>
-        <EmptyState icon="storefront" title="Вы ещё не продавец" text="Станьте продавцом в профиле." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <EmptyState icon="storefront" title="Вы ещё не продавец" text="Зарегистрируйте магазин в кабинете Flava для магазинов." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }

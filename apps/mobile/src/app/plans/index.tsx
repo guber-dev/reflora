@@ -6,14 +6,13 @@ import { ActivityIndicator, View } from 'react-native';
 import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { useSellerMode } from '@/lib/seller-mode';
 import { formatMoney } from '@/lib/format';
 import { fetchPlans, formatDay, myPlanStatus, type MyPlanStatus, planFeatures, plansPurchasable, requestPlan, type SellerPlan } from '@/lib/plans';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 export default function PlansScreen() {
-  if (!plansPurchasable) return <Redirect href="/sell" />;
+  if (!plansPurchasable) return <Redirect href="/partner/listings" />;
   return <Plans />;
 }
 
@@ -21,7 +20,6 @@ function Plans() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
-  const { setMode } = useSellerMode();
   const { start } = useLocalSearchParams<{ start?: string }>();
   const onboarding = start === '1';
   const [plans, setPlans] = useState<SellerPlan[] | null>(null);
@@ -38,12 +36,11 @@ function Plans() {
     load();
   }, [load]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/shop'));
 
   /** Free plan: straight into the seller interface, with the new-bouquet form open. */
   function startFree() {
-    setMode('seller');
-    router.replace({ pathname: '/sell', params: { new: '1' } });
+    router.replace({ pathname: '/partner/listings', params: { new: '1' } });
   }
 
   async function choose(plan: SellerPlan) {
@@ -57,7 +54,7 @@ function Plans() {
       const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
       setError(
         msg.includes('seller required')
-          ? 'Сначала станьте продавцом: Профиль → «Стать продавцом».'
+          ? 'Сначала зарегистрируйте магазин в кабинете.'
           : msg.includes('awaiting confirmation')
             ? 'Мы ещё проверяем вашу прошлую оплату тарифа. Обычно это до 30 минут.'
             : 'Не получилось оформить тариф. Попробуйте ещё раз.',

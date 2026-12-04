@@ -24,7 +24,7 @@ export default function SellerHelpScreen() {
   useEffect(() => {
     fetchPlans().then((p) => setPlans(p.filter((x) => x.is_active))).catch(() => undefined);
   }, []);
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner'));
 
   return (
     <Screen scroll>

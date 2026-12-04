@@ -21,7 +21,7 @@ const statusTitle: Record<PlanPaymentRow['status'], string> = {
 };
 
 export default function PlanPaymentScreen() {
-  if (!plansPurchasable) return <Redirect href="/sell" />;
+  if (!plansPurchasable) return <Redirect href="/partner/listings" />;
   return <PlanPayment />;
 }
 
@@ -43,7 +43,7 @@ function PlanPayment() {
     return () => clearInterval(t);
   }, [load]);
 
-  const toSell = () => router.replace('/sell');
+  const toSell = () => router.replace('/partner/listings');
 
   if (p === undefined) {
     return (

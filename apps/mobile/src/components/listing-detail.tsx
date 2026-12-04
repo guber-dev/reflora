@@ -215,7 +215,7 @@ export function ListingDetail({
               {shop && (shop.address || shop.map_url) ? (
                 <ShopLocation address={shop.address} mapUrl={shop.map_url} source="listing" onPaper />
               ) : null}
-              {card.condition ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
+              {card.condition && card.seller_type !== 'shop' && card.condition !== 'new' ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
               <Fact
                 icon="bicycle-outline"
                 text={[

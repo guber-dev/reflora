@@ -42,7 +42,7 @@ export default function SignInScreen() {
       </View>
       <Text variant="display">Войдите{'\n'}в Flava</Text>
       <Text tone="muted" style={styles.lead}>
-        Сохраняйте избранное, совершайте покупки и продавайте букеты.
+        Сохраняйте избранное, покупайте букеты и получайте баллы.
       </Text>
 
       <View style={styles.block}>

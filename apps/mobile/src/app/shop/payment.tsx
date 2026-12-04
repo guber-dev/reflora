@@ -48,7 +48,7 @@ export default function ShopPaymentScreen() {
       .finally(() => setLoaded(true));
   }, [seller]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/shop'));
 
   if (!authLoading && !session) {
     return (
@@ -69,7 +69,7 @@ export default function ShopPaymentScreen() {
   if (!seller) {
     return (
       <Screen>
-        <EmptyState icon="storefront" title="Вы ещё не продавец" text="Станьте продавцом в профиле." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <EmptyState icon="storefront" title="Вы ещё не продавец" text="Зарегистрируйте магазин в кабинете Flava для магазинов." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }
