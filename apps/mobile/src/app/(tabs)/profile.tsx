@@ -241,6 +241,7 @@ function SellerSection({
   return (
     <View style={styles.sellerBox}>
       <NavRow icon="storefront-outline" title="Профиль продавца и адрес" text="Название, адрес, 2ГИС, контакты" onPress={() => router.push('/shop/edit')} />
+      <NavRow icon="qr-code-outline" title="Оплата от покупателей" text="Ваш QR и реквизиты, деньги сразу вам" onPress={() => router.push('/shop/payment')} />
       <NavRow icon="pricetags-outline" title="Тарифы" text="Лимиты, фото и видео" onPress={() => router.push('/plans')} />
       {!verified ? (
         <NavRow icon="shield-checkmark-outline" title="Галочка «Проверенный магазин»" onPress={() => router.push('/shop/verify')} />

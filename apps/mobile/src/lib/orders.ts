@@ -6,7 +6,7 @@ export type OrderStatus =
 
 export const statusLabel: Record<OrderStatus, string> = {
   created: 'Ждёт оплаты',
-  awaiting_confirmation: 'Проверяем оплату',
+  awaiting_confirmation: 'Проверка оплаты',
   paid: 'Оплачен',
   accepted: 'Продавец собирает',
   in_delivery: 'В пути',
@@ -41,6 +41,11 @@ export type Payment = {
   payment_status: string;
   reference: string;
   payment_mode: 'platform' | 'direct';
+  /** Direct mode: card or phone number for a transfer. */
+  account: string | null;
+  note: string | null;
+  seller_name: string | null;
+  receipt_path: string | null;
 };
 
 const orderSelect =
@@ -108,8 +113,8 @@ export function qrUrl(path: string) {
   return /^https?:\/\//.test(path) ? path : publicUrl('payment-qr', path);
 }
 
-export async function claimPayment(order: string) {
-  const { error } = await supabase.rpc('claim_payment', { p_order: order });
+export async function claimPayment(order: string, receiptPath: string | null = null) {
+  const { error } = await supabase.rpc('claim_payment', { p_order: order, p_receipt_path: receiptPath });
   if (error) throw error;
 }
 
@@ -126,6 +131,7 @@ export function orderErrorText(e: unknown) {
   if (m.includes('address')) return 'Укажите адрес доставки.';
   if (m.includes('pickup not')) return 'Самовывоз недоступен для этого букета.';
   if (m.includes('delivery not')) return 'Доставка недоступна для этого букета.';
+  if (m.includes('seller payment details')) return 'Магазин ещё не добавил QR для оплаты. Напишите продавцу или выберите другой букет.';
   if (m.includes('payment account') || m.includes('no active')) return 'Сейчас нет доступных реквизитов для оплаты. Попробуйте позже.';
   return 'Не получилось оформить заказ. Попробуйте ещё раз.';
 }

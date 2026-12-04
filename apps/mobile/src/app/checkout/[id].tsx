@@ -133,7 +133,7 @@ export default function CheckoutScreen() {
       {error ? <Text tone="danger" style={styles.hint}>{error}</Text> : null}
       <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
       <Text variant="caption" tone="faint" style={styles.legal}>
-        Букет бронируется за вами на 30 минут. Оплата — переводом по QR-коду, после проверки мы подтвердим заказ.
+        Букет бронируется за вами на 30 минут. Оплата — переводом магазину по его QR-коду. После перевода прикрепите чек, магазин подтвердит заказ.
       </Text>
     </Screen>
   );
