@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 
 import { track } from './analytics';
 import { attributePendingCode, rememberCode } from './pending-code';
-import { supabase } from './supabase';
+import { rememberSession, supabase } from './supabase';
 import { isTelegram, telegramInitData, telegramStartParam } from './telegram';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -80,8 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { initData },
     });
     if (error || !data?.access_token) throw error ?? new Error('Telegram sign-in failed');
-    const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+    const { data: set, error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
     if (sessionError) throw sessionError;
+    rememberSession(set.session);
   }, []);
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      rememberSession(next);
       setSession(next);
       // defer DB calls out of the auth callback
       setTimeout(async () => {
@@ -168,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    rememberSession(null);
     await supabase.auth.signOut();
   }, []);
 
