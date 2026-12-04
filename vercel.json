@@ -4,6 +4,16 @@
   "outputDirectory": "apps/mobile/dist",
   "rewrites": [
     {
+      "source": "/((?!_expo|assets|\\.well-known|favicon).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.flava.world"
+        }
+      ],
+      "destination": "/app.html"
+    },
+    {
       "source": "/admin",
       "destination": "/app.html"
     },

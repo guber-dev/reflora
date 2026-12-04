@@ -4,6 +4,7 @@ import { Platform, Share } from 'react-native';
 import { track } from './analytics';
 import { config } from './config';
 import { supabase } from './supabase';
+import { isTelegram, miniAppLink, shareInTelegram } from './telegram';
 
 type Target = 'listing' | 'favorites' | 'profile';
 
@@ -13,6 +14,8 @@ export async function shareLink(target: Target, id: string | null, text: string)
   if (error) throw error;
   const url = `${config.siteUrl}/s/${data as string}`;
   track('share_created', { target });
+  // Inside Telegram: pick a chat; the link opens the mini app right at what was shared.
+  if (isTelegram() && (await shareInTelegram(miniAppLink(`s_${data as string}`) ?? url, text))) return 'shared';
   if (Platform.OS === 'web') {
     const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: object) => Promise<void> }) : null;
     if (nav?.share) {
