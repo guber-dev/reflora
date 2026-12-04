@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Text } from '@/components/ui';
+import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
 import { space } from '@/theme/tokens';
 
 // DRAFT for review by the owner's lawyer before launch.
@@ -20,7 +20,7 @@ export default function PrivacyScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Button title="Назад" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={backButtonStyle} />
       </View>
       <Text variant="title">Политика конфиденциальности</Text>
       <Text variant="caption" tone="faint" style={styles.date}>Редакция от 3 декабря 2026 г.</Text>

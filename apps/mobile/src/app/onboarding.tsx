@@ -34,6 +34,8 @@ export default function OnboardingScreen() {
   const { session, profile, refreshProfile } = useAuth();
 
   const [step, setStep] = useState(0);
+  // Editing from the profile starts on a summary of what is saved; each row opens just that question.
+  const [summary, setSummary] = useState(editing);
   const [ready, setReady] = useState(!editing);
   const [tags, setTags] = useState<Tag[]>([]);
   const [gender, setGender] = useState<Gender | null>(null);
@@ -129,6 +131,15 @@ export default function OnboardingScreen() {
   }
 
   function next() {
+    if (editing && current === 'birthday' && dateTyped && !birthDate) {
+      setError('Проверьте дату: например, 14.02.1998');
+      return;
+    }
+    if (editing) {
+      setError(null);
+      setSummary(true);
+      return;
+    }
     if (current === 'birthday' && dateTyped && !birthDate) {
       setError('Проверьте дату: например, 14.02.1998');
       return;
@@ -159,33 +170,102 @@ export default function OnboardingScreen() {
     );
   }
 
+  if (editing && summary) {
+    const addr = drafts.filter((d) => d.address_line.trim());
+    const flowerNames = tags.filter((t) => selected.includes(t.id)).map((t) => t.name);
+    const rows: { step: number; icon: keyof typeof Ionicons.glyphMap; title: string; value: string }[] = [
+      { step: 0, icon: 'person-outline', title: 'Пол', value: gender === 'female' ? 'Женский' : gender === 'male' ? 'Мужской' : 'Не указан' },
+      {
+        step: 1,
+        icon: 'flower-outline',
+        title: 'Любимые цветы и оттенки',
+        value: flowerNames.length ? flowerNames.slice(0, 4).join(', ') + (flowerNames.length > 4 ? ` и ещё ${flowerNames.length - 4}` : '') : 'Не выбраны',
+      },
+      { step: 2, icon: 'gift-outline', title: 'День рождения', value: birthDate ? `${day}.${month}.${year}` : 'Не указан' },
+      {
+        step: 3,
+        icon: 'location-outline',
+        title: 'Адреса',
+        value: addr.length ? addr.map((a) => a.label || a.address_line).join(', ') : 'Не добавлены',
+      },
+    ];
+    return (
+      <Screen scroll edges={['top', 'bottom']}>
+        <View style={styles.top}>
+          <Pressable accessibilityRole="button" onPress={leave} hitSlop={12} style={styles.back}>
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
+          </Pressable>
+        </View>
+        <View style={[styles.block, styles.summaryHead]}>
+          <Text variant="title">Мои предпочтения</Text>
+          <Text tone="muted">Выберите, что изменить. Остальное останется как есть.</Text>
+        </View>
+        <View style={styles.block}>
+          {rows.map((r) => (
+            <Pressable
+              key={r.step}
+              accessibilityRole="button"
+              onPress={() => {
+                setError(null);
+                setStep(r.step);
+                setSummary(false);
+              }}
+              style={styles.sumRow}>
+              <Ionicons name={r.icon} size={20} color={colors.accent} />
+              <View style={styles.sumText}>
+                <Text variant="label" tone="muted">{r.title}</Text>
+                <Text numberOfLines={2}>{r.value}</Text>
+              </View>
+              <Ionicons name="create-outline" size={18} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+        {error ? <Text tone="danger" style={styles.mt}>{error}</Text> : null}
+        <View style={styles.actions}>
+          <Button title="Сохранить" onPress={() => finish('completed')} loading={busy} />
+          <Button title="Отмена" variant="ghost" onPress={leave} disabled={busy} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        {step > 0 ? (
+        {editing ? (
+          <Pressable accessibilityRole="button" onPress={() => setSummary(true)} hitSlop={12} style={styles.back}>
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
+          </Pressable>
+        ) : step > 0 ? (
           <Pressable accessibilityRole="button" onPress={() => setStep(step - 1)} hitSlop={12} style={styles.back}>
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
         ) : (
           <View style={styles.back} />
         )}
-        <View style={styles.progress}>
-          {STEPS.map((s, i) => (
-            <View key={s} style={[styles.bar, i <= step && styles.barOn]} />
-          ))}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={12}
-          disabled={busy}
-          onPress={() => (editing ? leave() : finish('skipped'))}>
-          <Text variant="label" tone="muted">{editing ? 'Отмена' : 'Позже'}</Text>
-        </Pressable>
+        {editing ? (
+          <View style={styles.progress} />
+        ) : (
+          <View style={styles.progress}>
+            {STEPS.map((s, i) => (
+              <View key={s} style={[styles.bar, i <= step && styles.barOn]} />
+            ))}
+          </View>
+        )}
+        {editing ? null : (
+          <Pressable accessibilityRole="button" hitSlop={12} disabled={busy} onPress={() => finish('skipped')}>
+            <Text variant="label" tone="muted">Позже</Text>
+          </Pressable>
+        )}
       </View>
 
-      <Text variant="caption" tone="faint" style={styles.counter}>
-        Шаг {step + 1} из {STEPS.length}
-      </Text>
+      {editing ? (
+        <View style={styles.counter} />
+      ) : (
+        <Text variant="caption" tone="faint" style={styles.counter}>
+          Шаг {step + 1} из {STEPS.length}
+        </Text>
+      )}
 
       {current === 'gender' ? (
         <View style={styles.block}>
@@ -297,8 +377,8 @@ export default function OnboardingScreen() {
       {error ? <Text tone="danger" style={styles.mt}>{error}</Text> : null}
 
       <View style={styles.actions}>
-        <Button title={last ? 'Готово' : 'Далее'} onPress={next} loading={busy} />
-        {!last || !editing ? <Button title="Пропустить шаг" variant="ghost" onPress={skipStep} disabled={busy} /> : null}
+        <Button title={editing ? 'Готово' : last ? 'Готово' : 'Далее'} onPress={next} loading={busy} />
+        {!editing ? <Button title="Пропустить шаг" variant="ghost" onPress={skipStep} disabled={busy} /> : null}
       </View>
     </Screen>
   );
@@ -351,4 +431,7 @@ const useStyles = makeStyles((colors) => ({
   addressHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
   actions: { marginTop: space.xxl, gap: space.sm },
   mt: { marginTop: space.lg },
+  summaryHead: { marginTop: space.lg, marginBottom: space.lg },
+  sumRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg },
+  sumText: { flex: 1, gap: 2 },
 }));

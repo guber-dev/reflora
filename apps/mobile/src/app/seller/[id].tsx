@@ -6,7 +6,7 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { ShopLocation } from '@/components/shop-location';
-import { Button, Screen, Text } from '@/components/ui';
+import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
 import { VerifiedBadge, verifiedColor } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { fetchSellerPage, instagramHandle, instagramUrl, type SellerPage } from '@/lib/shop';
@@ -52,7 +52,7 @@ export default function SellerScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={back} />
+        <Button title="Назад" variant="ghost" onPress={back} style={backButtonStyle} />
       </View>
 
       <View style={styles.head}>

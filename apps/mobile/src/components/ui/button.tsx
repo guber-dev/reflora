@@ -6,6 +6,9 @@ import { makeStyles } from '@/theme/theme';
 
 import { Text } from './text';
 
+/** For text-only back links at the top of a screen: aligns the text with the title below. */
+export const backButtonStyle = { paddingHorizontal: 0, minHeight: 40 } as const;
+
 type Variant = 'primary' | 'secondary' | 'ghost' | 'light' | 'dark';
 
 export function Button({

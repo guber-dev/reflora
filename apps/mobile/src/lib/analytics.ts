@@ -29,6 +29,7 @@ export type EventName =
   | 'order_completed'
   | 'order_cancelled'
   | 'instagram_opened'
+  | 'site_opened'
   | 'seller_contact'
   | 'map_opened'
   | 'seller_mode_switched'
