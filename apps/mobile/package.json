@@ -48,7 +48,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "build:web": "expo export -p web && mv dist/index.html dist/app.html && cp -R landing/. dist/"
+    "build:web": "expo export -p web && mv dist/index.html dist/app.html && cp -R landing/. dist/ && mv dist/index.html dist/landing.html"
   },
   "private": true
 }

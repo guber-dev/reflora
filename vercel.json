@@ -63,7 +63,7 @@
     },
     {
       "source": "/((?!_expo|assets|l/|\\.well-known|favicon).*)",
-      "destination": "/index.html"
+      "destination": "/landing.html"
     }
   ],
   "headers": [

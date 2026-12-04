@@ -4,7 +4,7 @@
 Expo SDK 58 + React Native 0.88 + Expo Router (`apps/mobile`), web/iOS/Android из одного кода. Backend: Supabase (Postgres, Auth, Storage, RLS), проект `reflora` (txaksafqoozvdpjngjit, eu-central-1). Хостинг web: Vercel (деплой из main, два `vercel.json`). Админка внутри приложения (`src/app/admin`), не отдельный сайт.
 
 ## Web
-`npm run build:web`: Expo-экспорт, `index.html` → `app.html`, плюс статический лендинг для магазинов (`apps/mobile/landing`). На flava.world корень = лендинг; приложением остаются `/admin`, `/auth`, `/legal`, `/s`, `/listing`, `/seller`. Вернуть веб-приложение покупателям: откатить rewrites в обоих vercel.json. Хост `app.flava.world` (Telegram Mini App) отдаёт приложение на всех путях.
+`npm run build:web`: Expo-экспорт, `index.html` → `app.html`, плюс статический лендинг для магазинов (`apps/mobile/landing`, кладётся как `landing.html`: файл `index.html` Vercel отдал бы на `/` раньше любых rewrites, в том числе на app.flava.world). На flava.world корень = лендинг; приложением остаются `/admin`, `/auth`, `/legal`, `/s`, `/listing`, `/seller`. Вернуть веб-приложение покупателям: откатить rewrites в обоих vercel.json. Хост `app.flava.world` (Telegram Mini App) отдаёт приложение на всех путях.
 
 ## БД (`supabase/migrations`, 35 таблиц, ~83 функции)
 - Профили и доступ: profiles, admin_users, user_preferences, consents, user_blocks, addresses, private_contacts, cities, districts (в UI не используются), taxonomy, settings.
