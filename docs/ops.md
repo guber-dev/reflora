@@ -17,13 +17,13 @@ flava.world (основной), www → apex; reflora.me и www.reflora.me → 3
 
 ## Telegram Mini App
 Код: `apps/mobile/src/lib/telegram.ts`, `src/components/telegram-bridge.tsx`, вход `supabase/functions/telegram-auth` (проверка подписи initData токеном бота, пользователь `tg<id>.<метка из токена>@telegram.flava.world`; для поддомена telegram.flava.world почту (MX) не настраивать никогда; смена токена бота меняет адреса, то есть создаст новые аккаунты, Telegram id в `app_metadata.telegram_id`). Адрес мини-аппа `https://app.flava.world` (на этом хосте все пути отдают `app.html`, правило в обоих vercel.json). Запуск:
-1. BotFather: `/newbot` → токен; `/newapp` → URL `https://app.flava.world`, короткое имя (ссылка `t.me/<бот>/<имя>`); `/setmenubutton` → тот же URL.
-2. Supabase → Edge Functions → Secrets: `TELEGRAM_BOT_TOKEN` (токен только туда, не в репо и чат).
-3. Supabase → Edge Functions → Deploy new function `telegram-auth`, код из репо, **Verify JWT выключить**.
+Бот `@app_flava_bot`. Запуск:
+1. BotFather → Bot Settings → Configure Mini App (главный мини-апп) → URL `https://app.flava.world`; Menu Button → тот же URL.
+2. Supabase → Edge Functions → Secrets: `TELEGRAM_BOT_TOKEN` (токен только туда, не в репо, доки и чат).
+3. Функция `telegram-auth` выложена из репо с **Verify JWT выключенным**.
 4. Supabase → Auth → Providers: Email включён (сессия выдаётся через одноразовую magic-link без письма). Auth → Rate limits: «token verifications» поднять (все входы идут с IP функции).
-5. Vercel → проект → Domains: добавить `app.flava.world`.
-6. Vercel → Environment Variables: `EXPO_PUBLIC_TELEGRAM_APP_URL=https://t.me/<бот>/<имя>`, редеплой (до этого шаринг из Telegram ведёт на flava.world/s/…).
-Ссылки в мини-апп: `?startapp=s_<код>` (шаринг), `i_<код>` (инвайт), `l_<uuid>` (букет). Аккаунт Telegram отдельный от Google/Apple (связывания нет).
+5. Vercel → Domains: `app.flava.world`.
+Ссылки в мини-апп: `t.me/app_flava_bot?startapp=s_<код>` (шаринг), `i_<код>` (инвайт), `l_<uuid>` (букет). Аккаунт Telegram отдельный от Google/Apple (связывания нет).
 
 ## Проверки кода
 `cd apps/mobile && npx tsc --noEmit && npx expo lint`. Веб с замоканной сетью проверять через Playwright (облако не достаёт до supabase.co).
