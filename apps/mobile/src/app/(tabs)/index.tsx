@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 
 import { BrandLogo } from '@/components/brand-logo';
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
+import { ListingDetail } from '@/components/listing-detail';
 import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
 import { Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
@@ -25,6 +26,8 @@ export default function FeedScreen() {
   const [error, setError] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
+  /** Bouquet opened in place over the feed (no page change). */
+  const [opened, setOpened] = useState<ListingCard | null>(null);
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
   /** Last swipes of this session, newest last, so a mistaken swipe can be undone. */
@@ -120,7 +123,7 @@ export default function FeedScreen() {
   const onBuy = useCallback(() => {
     if (!top) return;
     track('listing_opened', { listing_id: top.id, source: 'feed_buy' });
-    router.push({ pathname: '/listing/[id]', params: { id: top.id, buy: '1' } });
+    setOpened(top);
   }, [top]);
 
   const onShare = useCallback(async () => {
@@ -142,7 +145,7 @@ export default function FeedScreen() {
 
   const onOpen = useCallback((card: ListingCard) => {
     track('listing_opened', { listing_id: card.id, source: 'feed' });
-    router.push({ pathname: '/listing/[id]', params: { id: card.id } });
+    setOpened(card);
   }, []);
 
   return (
@@ -199,6 +202,9 @@ export default function FeedScreen() {
           <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
         </View>
       ) : null}
+      <Modal visible={!!opened} animationType="slide" onRequestClose={() => setOpened(null)}>
+        {opened ? <ListingDetail id={opened.id} initial={opened} onClose={() => setOpened(null)} /> : null}
+      </Modal>
       <CitySheet visible={cityOpen} onClose={() => setCityOpen(false)} />
     </Screen>
   );
