@@ -1,17 +1,18 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
+import { myPaymentDetails } from '@/lib/payments';
 import { type OrderStatus, statusLabel } from '@/lib/orders';
 import { useSellerTab } from '@/lib/seller-mode';
 import { type Sale, mySales } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-const active = ['paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
+const active = ['awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
 const deliveryLabel: Record<string, string> = { pickup: 'Самовывоз', delivery_recipient: 'Доставка', delivery_buyer: 'Доставка' };
 
 /** Seller's orders: what was bought, when and in which state. */
@@ -20,11 +21,13 @@ export default function SalesScreen() {
   const colors = useColors();
   const { seller } = useSellerTab();
   const [sales, setSales] = useState<Sale[] | null>(null);
+  const [hasPayment, setHasPayment] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       if (!seller) return;
       mySales().then(setSales).catch(() => setSales([]));
+      myPaymentDetails(seller.id).then((d) => setHasPayment(!!d)).catch(() => {});
     }, [seller]),
   );
 
@@ -40,6 +43,12 @@ export default function SalesScreen() {
   return (
     <Screen>
       <Text variant="title" style={styles.title}>Продажи</Text>
+      {!hasPayment ? (
+        <Pressable onPress={() => router.push('/shop/payment')} style={styles.warn}>
+          <Text variant="heading" style={{ color: colors.accentText }}>Добавьте QR для оплаты</Text>
+          <Text variant="caption" style={{ color: colors.accentText }}>Без него покупатели не смогут оформить заказ. Деньги приходят сразу вам.</Text>
+        </Pressable>
+      ) : null}
       {sales === null ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
@@ -52,7 +61,7 @@ export default function SalesScreen() {
           keyExtractor={(o) => o.id}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
-            <View style={styles.row}>
+            <Pressable style={styles.row} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: item.id } })}>
               <View style={styles.rowText}>
                 <Text variant="heading" numberOfLines={1}>{item.listing_title}</Text>
                 <Text variant="caption" tone="muted">
@@ -67,7 +76,7 @@ export default function SalesScreen() {
                   </Text>
                 </View>
               </View>
-            </View>
+            </Pressable>
           )}
         />
       )}
@@ -77,6 +86,7 @@ export default function SalesScreen() {
 
 const useStyles = makeStyles((colors) => ({
   title: { marginBottom: space.lg },
+  warn: { backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, gap: 2, marginBottom: space.md },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: space.sm, paddingBottom: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },

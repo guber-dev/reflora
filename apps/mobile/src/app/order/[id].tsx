@@ -1,14 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { SellerContact } from '@/components/seller-contact';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { cancelOrder, claimPayment, fetchOrder, getPayment, type Order, type Payment, qrUrl, statusLabel } from '@/lib/orders';
+import { type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -35,12 +37,18 @@ export default function OrderScreen() {
   const [busy, setBusy] = useState<null | 'claim' | 'cancel'>(null);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<PickedImage | null>(null);
 
   const load = useCallback(async () => {
     const o = await fetchOrder(id!);
     if (!o) return setMissing(true);
     setOrder(o);
-    setPayment(await getPayment(id!).catch(() => null));
+    const p = await getPayment(id!).catch(() => null);
+    setPayment(p);
+    if (!p?.qr_image_path) setQr(null);
+    else if (p.payment_mode === 'direct') setQr(await privateImageUrl('seller-qr', p.qr_image_path));
+    else setQr(qrUrl(p.qr_image_path));
   }, [id]);
 
   useEffect(() => {
@@ -70,13 +78,24 @@ export default function OrderScreen() {
   }
 
   const expired = order.status === 'created' && timer?.left === 0;
+  const direct = payment?.payment_mode === 'direct';
+
+  async function pickReceipt() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!r.canceled) setReceipt({ uri: r.assets[0].uri, mime: r.assets[0].mimeType });
+  }
 
   async function run(kind: 'claim' | 'cancel') {
     setError(null);
     setBusy(kind);
     try {
       if (kind === 'claim') {
-        await claimPayment(order!.id);
+        if (direct && !receipt) {
+          setError('Прикрепите скриншот или фото чека, чтобы магазин быстрее нашёл перевод.');
+          return;
+        }
+        const path = receipt ? await uploadReceipt(receipt) : null;
+        await claimPayment(order!.id, path);
         track('payment_claimed', { order_number: order!.number });
       } else {
         await cancelOrder(order!.id, 'buyer_cancelled');
@@ -105,17 +124,26 @@ export default function OrderScreen() {
             <Text variant="heading" tone="dark">К оплате</Text>
             <Text variant="title" tone="dark">{formatMoney(order.total_minor)}</Text>
           </View>
-          {payment?.qr_image_path ? (
-            <Image source={{ uri: qrUrl(payment.qr_image_path) }} style={styles.qr} contentFit="contain" />
+          {direct && payment?.seller_name ? (
+            <Text tone="darkMuted" style={styles.centerText}>Перевод напрямую магазину «{payment.seller_name}»</Text>
+          ) : null}
+          {qr ? (
+            <Image source={{ uri: qr }} style={styles.qr} contentFit="contain" />
           ) : (
             <View style={[styles.qr, styles.qrEmpty]}>
               <Ionicons name="qr-code-outline" size={64} color={colors.paperMuted} />
-              <Text tone="darkMuted" style={styles.centerText}>Реквизиты ещё не добавлены. Мы свяжемся с вами.</Text>
+              <Text tone="darkMuted" style={styles.centerText}>
+                {direct && payment?.account ? 'Переведите по реквизитам ниже.' : 'QR-код не загружен. Напишите продавцу.'}
+              </Text>
             </View>
           )}
           {payment?.bank || payment?.holder_name ? (
             <Text tone="dark" style={styles.centerText}>{[payment.bank, payment.holder_name].filter(Boolean).join(' · ')}</Text>
           ) : null}
+          {payment?.account ? (
+            <Text variant="heading" tone="dark" selectable style={styles.centerText}>{payment.account}</Text>
+          ) : null}
+          {payment?.note ? <Text variant="caption" tone="darkMuted" style={styles.centerText}>{payment.note}</Text> : null}
           <Text variant="caption" tone="darkMuted" style={styles.centerText}>
             В комментарии к переводу укажите: {payment?.reference ?? `Flava ${order.number}`}
           </Text>
@@ -123,16 +151,37 @@ export default function OrderScreen() {
         </View>
       ) : null}
 
-      {expired ? <Text tone="danger" style={styles.sub}>Время брони истекло. Если вы уже перевели деньги, напишите в поддержку.</Text> : null}
+      {expired ? (
+        <Text tone="danger" style={styles.sub}>
+          Время брони истекло. Если вы уже перевели деньги, напишите {direct ? 'магазину' : 'в поддержку'}.
+        </Text>
+      ) : null}
       {order.status === 'awaiting_confirmation' ? (
-        <Text tone="muted" style={styles.sub}>Мы проверяем перевод. Обычно это занимает до 30 минут.</Text>
+        <Text tone="muted" style={styles.sub}>
+          {direct
+            ? 'Магазин проверяет перевод и подтвердит заказ. Если ответа долго нет, напишите магазину.'
+            : 'Мы проверяем перевод. Обычно это занимает до 30 минут.'}
+        </Text>
       ) : null}
 
       {error ? <Text tone="danger" style={styles.sub}>{error}</Text> : null}
 
       {order.status === 'created' && !expired ? (
         <View style={styles.actions}>
-          <Button title="Я оплатил" onPress={() => run('claim')} loading={busy === 'claim'} />
+          {direct ? (
+            <Pressable onPress={pickReceipt} style={styles.receipt}>
+              {receipt ? (
+                <Image source={{ uri: receipt.uri }} style={styles.receiptThumb} contentFit="cover" />
+              ) : (
+                <Ionicons name="receipt-outline" size={28} color={colors.textMuted} />
+              )}
+              <View style={styles.receiptText}>
+                <Text variant="label">{receipt ? 'Чек прикреплён' : 'Прикрепить чек'}</Text>
+                <Text variant="caption" tone="muted">{receipt ? 'Нажмите, чтобы заменить' : 'Скриншот перевода из банка'}</Text>
+              </View>
+            </Pressable>
+          ) : null}
+          <Button title={direct ? 'Я оплатил, отправить чек' : 'Я оплатил'} onPress={() => run('claim')} loading={busy === 'claim'} />
           <Button title="Отменить заказ" variant="ghost" onPress={() => run('cancel')} loading={busy === 'cancel'} />
         </View>
       ) : null}
@@ -176,6 +225,9 @@ const useStyles = makeStyles((colors) => ({
   qr: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: '#fff' },
   qrEmpty: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
   actions: { marginTop: space.xl, gap: space.sm },
+  receipt: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  receiptThumb: { width: 48, height: 48, borderRadius: radius.md },
+  receiptText: { flex: 1, gap: 2 },
   cta: { marginTop: space.xl },
   summary: { marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: space.sm },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },

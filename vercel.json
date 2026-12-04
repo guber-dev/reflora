@@ -46,6 +46,22 @@
       "destination": "/app.html"
     },
     {
+      "source": "/shop/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/sale/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/order/:path*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/checkout/:path*",
+      "destination": "/app.html"
+    },
+    {
       "source": "/((?!_expo|assets|l/|\\.well-known|favicon).*)",
       "destination": "/index.html"
     }
