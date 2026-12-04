@@ -7,8 +7,9 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { Platform } from 'react-native';
 
 import { track } from './analytics';
-import { attributePendingCode } from './pending-code';
+import { attributePendingCode, rememberCode } from './pending-code';
 import { supabase } from './supabase';
+import { isTelegram, telegramInitData, telegramStartParam } from './telegram';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -35,6 +36,8 @@ type AuthState = {
   refreshProfile: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
+  /** Inside the Telegram Mini App: signs in with the Telegram account (verified on the server). */
+  signInWithTelegram: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -67,10 +70,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((data as Profile | null) ?? null);
   }, []);
 
+  const signInWithTelegram = useCallback(async () => {
+    const initData = telegramInitData();
+    if (!initData) throw new Error('Not in Telegram');
+    // Opened from a friend's link: keep the code so the referral is attributed on this first sign-in.
+    const code = telegramStartParam()?.match(/^[si]_([A-Za-z0-9-]+)$/)?.[1];
+    if (code) await rememberCode(code);
+    const { data, error } = await supabase.functions.invoke<{ access_token: string; refresh_token: string }>('telegram-auth', {
+      body: { initData },
+    });
+    if (error || !data?.access_token) throw error ?? new Error('Telegram sign-in failed');
+    const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+    if (sessionError) throw sessionError;
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session?.user.id);
+      let current = data.session;
+      // In Telegram the user is already known: sign in silently instead of showing a sign-in screen.
+      if (!current && isTelegram()) {
+        await signInWithTelegram().catch(() => undefined);
+        current = (await supabase.auth.getSession()).data.session;
+      }
+      setSession(current);
+      await loadProfile(current?.user.id);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
@@ -85,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }, 0);
     });
     return () => sub.subscription.unsubscribe();
-  }, [loadProfile]);
+  }, [loadProfile, signInWithTelegram]);
 
   const signInWithGoogle = useCallback(async () => {
     if (Platform.OS === 'web') {
@@ -156,9 +179,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile: () => loadProfile(session?.user.id),
       signInWithGoogle,
       signInWithApple,
+      signInWithTelegram,
       signOut,
     }),
-    [session, profile, loading, loadProfile, signInWithGoogle, signInWithApple, signOut],
+    [session, profile, loading, loadProfile, signInWithGoogle, signInWithApple, signInWithTelegram, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

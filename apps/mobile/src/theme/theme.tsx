@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, useColorScheme } from 'react-native';
 
+import { useTelegramColorScheme } from '@/lib/telegram';
+
 import { type ColorScheme, type Palette, palettes } from './tokens';
 
 export type ThemePreference = 'system' | ColorScheme;
@@ -39,7 +41,10 @@ function readWebPreference(): ThemePreference | null {
 }
 
 export function AppThemeProvider({ children }: { children: ReactNode }) {
-  const system = useColorScheme();
+  // In the Telegram Mini App "as on the device" means as in Telegram.
+  const telegram = useTelegramColorScheme();
+  const device = useColorScheme();
+  const system = telegram ?? device;
   const [preference, setPref] = useState<ThemePreference | null>(readWebPreference);
 
   useEffect(() => {

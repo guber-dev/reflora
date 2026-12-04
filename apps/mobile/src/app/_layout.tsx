@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { TelegramBridge } from '@/components/telegram-bridge';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
@@ -69,6 +70,8 @@ function RootStack() {
   }, [loading, welcomeDone, session, profile?.onboarding_status, top]);
 
   return (
+    <>
+    <TelegramBridge />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
@@ -87,6 +90,7 @@ function RootStack() {
       <Stack.Screen name="admin" />
       <Stack.Screen name="legal/privacy" />
     </Stack>
+    </>
   );
 }
 

@@ -18,6 +18,7 @@ import { track } from '@/lib/analytics';
 import { useSellerMode } from '@/lib/seller-mode';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
+import { isTelegram, miniAppLink } from '@/lib/telegram';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -78,7 +79,9 @@ export default function ProfileScreen() {
     );
   }
 
-  const inviteLink = profile ? `${config.siteUrl}/i/${profile.referral_code}` : '';
+  const inviteLink = profile
+    ? (isTelegram() && miniAppLink(`i_${profile.referral_code}`)) || `${config.siteUrl}/i/${profile.referral_code}`
+    : '';
 
   return (
     <Screen scroll>

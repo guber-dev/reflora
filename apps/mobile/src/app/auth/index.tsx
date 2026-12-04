@@ -6,24 +6,27 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { isTelegram } from '@/lib/telegram';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
 
 export default function SignInScreen() {
   const colors = useColors();
-  const { signInWithGoogle, signInWithApple } = useAuth();
-  const [busy, setBusy] = useState<null | 'google' | 'apple'>(null);
+  const { signInWithGoogle, signInWithApple, signInWithTelegram } = useAuth();
+  const [busy, setBusy] = useState<null | 'google' | 'apple' | 'telegram'>(null);
+  // Google and Apple refuse to sign in inside Telegram's built-in browser, so there only Telegram is offered.
+  const inTelegram = isTelegram();
   const [error, setError] = useState<string | null>(null);
 
   const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  async function run(kind: 'google' | 'apple', fn: () => Promise<void>) {
+  async function run(kind: 'google' | 'apple' | 'telegram', fn: () => Promise<void>) {
     setError(null);
     setBusy(kind);
     try {
       await fn();
-      // On web OAuth redirects away; the session is picked up on return.
-      if (Platform.OS !== 'web') done();
+      // On web OAuth redirects away; the session is picked up on return. Telegram sign-in stays on the page.
+      if (Platform.OS !== 'web' || kind === 'telegram') done();
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
       if (!/cancel/i.test(msg)) setError('Не получилось войти, попробуйте ещё раз');
@@ -43,7 +46,14 @@ export default function SignInScreen() {
       </Text>
 
       <View style={styles.block}>
-        {Platform.OS === 'ios' ? (
+        {inTelegram ? (
+          <Button
+            title="Войти через Telegram"
+            icon={<Ionicons name="paper-plane" size={18} color={colors.accentText} />}
+            loading={busy === 'telegram'}
+            onPress={() => run('telegram', signInWithTelegram)}
+          />
+        ) : Platform.OS === 'ios' ? (
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
@@ -60,13 +70,15 @@ export default function SignInScreen() {
             onPress={() => run('apple', signInWithApple)}
           />
         )}
-        <Button
-          title="Войти с Google"
-          variant="secondary"
-          icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
-          loading={busy === 'google'}
-          onPress={() => run('google', signInWithGoogle)}
-        />
+        {inTelegram ? null : (
+          <Button
+            title="Войти с Google"
+            variant="secondary"
+            icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
+            loading={busy === 'google'}
+            onPress={() => run('google', signInWithGoogle)}
+          />
+        )}
       </View>
 
       {error ? (
