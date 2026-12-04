@@ -10,7 +10,7 @@ import type { ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-export function ListingTile({ card, source }: { card: ListingCard; source: string }) {
+export function ListingTile({ card, source, onOpen }: { card: ListingCard; source: string; onOpen?: (card: ListingCard) => void }) {
   const styles = useStyles();
   const colors = useColors();
   return (
@@ -20,6 +20,7 @@ export function ListingTile({ card, source }: { card: ListingCard; source: strin
       style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}
       onPress={() => {
         track('listing_opened', { listing_id: card.id, source });
+        if (onOpen) return onOpen(card);
         router.push({ pathname: '/listing/[id]', params: { id: card.id } });
       }}>
       <View style={styles.photo}>
