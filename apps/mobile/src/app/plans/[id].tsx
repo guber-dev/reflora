@@ -4,7 +4,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { Button, Screen, Text } from '@/components/ui';
+import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { qrUrl } from '@/lib/orders';
@@ -85,7 +85,7 @@ function PlanPayment() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Тарифы" variant="ghost" onPress={() => router.replace('/plans')} />
+        <Button title="Тарифы" variant="ghost" onPress={() => router.replace('/plans')} style={backButtonStyle} />
       </View>
       <Text variant="caption" tone="muted">Заявка №{pay.number}</Text>
       <Text variant="title">{statusTitle[pay.status]}</Text>

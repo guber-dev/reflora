@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
-import { Button, Chip, Input, Screen, Text } from '@/components/ui';
+import { Button, backButtonStyle, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
@@ -82,7 +82,7 @@ export default function CheckoutScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={() => router.back()} />
+        <Button title="Назад" variant="ghost" onPress={() => router.back()} style={backButtonStyle} />
       </View>
       <Text variant="title">Оформление</Text>
 
@@ -133,7 +133,7 @@ export default function CheckoutScreen() {
       {error ? <Text tone="danger" style={styles.hint}>{error}</Text> : null}
       <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
       <Text variant="caption" tone="faint" style={styles.legal}>
-        Букет бронируется за вами на 30 минут. Оплата — переводом магазину по его QR-коду. После перевода прикрепите чек, магазин подтвердит заказ.
+        Букет бронируется за вами на время оплаты, таймер покажем на следующем шаге. Оплата — переводом магазину по его QR-коду. После перевода прикрепите чек, магазин подтвердит заказ.
       </Text>
     </Screen>
   );

@@ -206,6 +206,9 @@ function CardFace({ card }: { card: ListingCard }) {
       <View style={styles.info}>
         <View style={styles.priceRow}>
           <Text variant="title">{formatMoney(card.price_minor)}</Text>
+          {discount > 0 && card.old_price_minor ? (
+            <Text variant="body" tone="muted" style={styles.oldPrice}>{formatMoney(card.old_price_minor)}</Text>
+          ) : null}
           {discount > 0 ? (
             <View style={styles.discount}>
               <Text variant="caption" style={styles.stampTextDark}>−{discount}%</Text>
@@ -240,6 +243,7 @@ const useStyles = makeStyles((colors) => ({
     ...gradient('linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.85))', 'transparent'),
   },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  oldPrice: { textDecorationLine: 'line-through' },
   discount: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { flexShrink: 1 },

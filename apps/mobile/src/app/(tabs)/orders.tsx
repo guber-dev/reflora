@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
@@ -6,7 +8,8 @@ import { EmptyState } from '@/components/empty-state';
 import { Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { myOrders, type Order, statusLabel } from '@/lib/orders';
+import { photoUrl } from '@/lib/listings';
+import { myOrders, type Order, orderPhoto, statusLabel } from '@/lib/orders';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -52,8 +55,16 @@ export default function OrdersScreen() {
             <Pressable
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
               onPress={() => router.push({ pathname: '/order/[id]', params: { id: item.id } })}>
+              {orderPhoto(item) ? (
+                <Image source={{ uri: photoUrl(orderPhoto(item)!) }} style={styles.thumb} contentFit="cover" />
+              ) : (
+                <View style={[styles.thumb, styles.thumbEmpty]}>
+                  <Ionicons name="flower" size={22} color={colors.textMuted} />
+                </View>
+              )}
               <View style={styles.rowText}>
                 <Text variant="heading" numberOfLines={1}>{item.listing?.title ?? `Заказ №${item.number}`}</Text>
+                {item.seller?.name ? <Text variant="caption" tone="muted" numberOfLines={1}>{item.seller.name}</Text> : null}
                 <Text variant="caption" tone="muted">
                   №{item.number} · {new Date(item.created_at).toLocaleDateString('ru-RU')}
                 </Text>
@@ -79,6 +90,8 @@ const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: space.sm, paddingBottom: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  thumb: { width: 56, height: 56, borderRadius: radius.md, overflow: 'hidden' },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceRaised },
   rowText: { flex: 1, gap: 2 },
   right: { alignItems: 'flex-end', gap: space.xs },
   badge: { borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.surfaceRaised },

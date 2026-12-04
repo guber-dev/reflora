@@ -28,8 +28,14 @@ export type Order = {
   reserved_until: string | null;
   created_at: string;
   card_note: string | null;
-  listing: { id: string; title: string } | null;
-  seller: { contact_whatsapp: string | null; contact_telegram: string | null } | null;
+  listing: { id: string; title: string; listing_photos?: { storage_path: string; position: number }[] } | null;
+  seller: {
+    name: string | null;
+    address: string | null;
+    map_url: string | null;
+    contact_whatsapp: string | null;
+    contact_telegram: string | null;
+  } | null;
 };
 
 export type Payment = {
@@ -49,7 +55,7 @@ export type Payment = {
 };
 
 const orderSelect =
-  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, listing:listings(id, title), seller:sellers(contact_whatsapp, contact_telegram)';
+  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, listing:listings(id, title, listing_photos(storage_path, position)), seller:sellers(name, address, map_url, contact_whatsapp, contact_telegram)';
 
 export async function createOrder(input: {
   listing: string;
@@ -107,6 +113,12 @@ export async function getPayment(order: string): Promise<Payment | null> {
   const { data, error } = await supabase.rpc('get_order_payment', { p_order: order });
   if (error) throw error;
   return ((data as Payment[]) ?? [])[0] ?? null;
+}
+
+/** First photo path of the ordered bouquet, if it has one. */
+export function orderPhoto(o: Order): string | null {
+  const photos = [...(o.listing?.listing_photos ?? [])].sort((a, b) => a.position - b.position);
+  return photos[0]?.storage_path ?? null;
 }
 
 export function qrUrl(path: string) {

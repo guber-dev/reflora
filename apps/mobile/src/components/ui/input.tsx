@@ -18,7 +18,7 @@ export function Input({ label, hint, error, style, ...props }: TextInputProps & 
       <TextInput
         placeholderTextColor={colors.textFaint}
         {...props}
-        style={[styles.input, error ? styles.inputError : null, style]}
+        style={[styles.input, props.multiline ? styles.multiline : styles.single, error ? styles.inputError : null, style]}
       />
       {error ? (
         <Text variant="caption" tone="danger">
@@ -45,5 +45,8 @@ const useStyles = makeStyles((colors) => ({
     color: colors.text,
     fontSize: 16,
   },
+  // Single line: centred in the box. Multiline: text starts at the top, with the same padding as the box edge.
+  single: { paddingVertical: 0, textAlignVertical: 'center' },
+  multiline: { minHeight: 96, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
   inputError: { borderColor: colors.danger },
 }));

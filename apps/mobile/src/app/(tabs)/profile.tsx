@@ -16,6 +16,7 @@ import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
 import { track } from '@/lib/analytics';
 import { useSellerMode } from '@/lib/seller-mode';
+import { mySavedAddresses } from '@/lib/onboarding';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
@@ -35,12 +36,16 @@ function accountLabel(user: User) {
   return user.email;
 }
 
+const FAV_PREVIEW = 4;
+
 export default function ProfileScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile, signOut } = useAuth();
   const { mode, setMode, seller } = useSellerMode();
   const [copied, setCopied] = useState(false);
+  const [showAllFav, setShowAllFav] = useState(false);
+  const [prefAddresses, setPrefAddresses] = useState(0);
   const [favorites, setFavorites] = useState<ListingCard[]>([]);
   const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -67,6 +72,7 @@ export default function ProfileScreen() {
     useCallback(() => {
       if (!session) return;
       fetchFavorites().then(setFavorites).catch(() => undefined);
+      mySavedAddresses().then((a) => setPrefAddresses(a.length)).catch(() => undefined);
       myAdminRole().then((r) => setIsAdmin(!!r)).catch(() => undefined);
       supabase
         .from('points_balances')
@@ -92,6 +98,16 @@ export default function ProfileScreen() {
     );
   }
 
+  const prefParts = [
+    profile?.gender === 'female' ? 'женский' : profile?.gender === 'male' ? 'мужской' : null,
+    profile?.birth_date ? 'день рождения указан' : null,
+    prefAddresses ? `адресов: ${prefAddresses}` : null,
+  ].filter(Boolean);
+  const prefSummary =
+    profile?.onboarding_status === 'completed' || prefParts.length
+      ? `Сохранено: ${prefParts.length ? prefParts.join(', ') : 'предпочтения по цветам'}. Нажмите, чтобы изменить`
+      : 'Ещё не заполнено: цветы, день рождения, адреса';
+
   const inviteLink = profile
     ? (isTelegram() && miniAppLink(`i_${profile.referral_code}`)) || `${config.siteUrl}/i/${profile.referral_code}`
     : '';
@@ -114,38 +130,31 @@ export default function ProfileScreen() {
         }}
       />
 
-      <View style={styles.points}>
-        <View style={styles.pointsCol}>
-          <Text variant="caption" style={styles.dark}>Баллы</Text>
-          <Text variant="title" style={styles.dark}>{formatPoints(points?.available ?? 0)}</Text>
-        </View>
-        {points?.pending ? (
-          <View style={styles.pointsCol}>
-            <Text variant="caption" style={styles.dark}>Скоро начислим</Text>
-            <Text variant="heading" style={styles.dark}>+{formatPoints(points.pending)}</Text>
-          </View>
-        ) : null}
-      </View>
-
       <View style={styles.card}>
-        <Text variant="label" tone="muted">
-          Ваша ссылка-приглашение
-        </Text>
-        <Text variant="heading">{inviteLink}</Text>
-        <Text variant="caption" tone="faint">
-          За каждую покупку приглашённого друга вы получаете баллы.
-        </Text>
-        <Pressable
-          onPress={async () => {
-            await Clipboard.setStringAsync(inviteLink);
-            setCopied(true);
-          }}
-          style={styles.copy}>
-          <Ionicons name={copied ? 'checkmark' : 'copy'} size={16} color={colors.accentText} />
-          <Text variant="label" style={{ color: colors.accentText }}>
-            {copied ? 'Скопировано' : 'Скопировать'}
+        <View style={styles.pointsRow}>
+          <Ionicons name="sparkles" size={18} color={colors.accent} />
+          <Text variant="heading">{formatPoints(points?.available ?? 0)}</Text>
+          <Text tone="muted" style={styles.pointsLabel}>
+            баллов{points?.pending ? ` · скоро +${formatPoints(points.pending)}` : ''}
           </Text>
-        </Pressable>
+        </View>
+        <View style={styles.inviteRow}>
+          <View style={styles.rowText}>
+            <Text variant="caption" tone="faint">Приглашайте друзей: баллы за их покупки</Text>
+            <Text variant="label" numberOfLines={1}>{inviteLink.replace(/^https?:\/\//, '')}</Text>
+          </View>
+          <Pressable
+            accessibilityLabel="Скопировать ссылку"
+            hitSlop={8}
+            onPress={async () => {
+              await Clipboard.setStringAsync(inviteLink);
+              setCopied(true);
+            }}
+            style={styles.copy}>
+            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={colors.accentText} />
+            <Text variant="label" style={{ color: colors.accentText }}>{copied ? 'Готово' : 'Копировать'}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.favHead}>
@@ -163,7 +172,7 @@ export default function ProfileScreen() {
       {shareNote ? <Text variant="caption" tone="muted">{shareNote}</Text> : null}
       {favorites.length ? (
         <View style={styles.grid}>
-          {favorites.map((f) => (
+          {(showAllFav ? favorites : favorites.slice(0, FAV_PREVIEW)).map((f) => (
             <View key={f.id} style={styles.cell}>
               <ListingTile card={f} source="favorites" />
             </View>
@@ -172,12 +181,20 @@ export default function ProfileScreen() {
       ) : (
         <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
       )}
+      {favorites.length > FAV_PREVIEW ? (
+        <Button
+          title={showAllFav ? 'Свернуть' : `Смотреть все (${favorites.length})`}
+          variant="secondary"
+          onPress={() => setShowAllFav((v) => !v)}
+          style={styles.favMore}
+        />
+      ) : null}
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding?edit=1')} style={styles.row}>
         <Ionicons name="options-outline" size={20} color={colors.accent} />
         <View style={styles.rowText}>
           <Text variant="heading">Мои предпочтения и адреса</Text>
-          <Text variant="caption" tone="muted">Любимые цветы, день рождения, адреса дома и работы</Text>
+          <Text variant="caption" tone="muted">{prefSummary}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
@@ -293,15 +310,16 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    marginTop: space.sm,
   },
   signOut: { marginTop: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
   deleteLink: { alignSelf: 'center', paddingVertical: space.lg, marginTop: space.md },
   deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
-  points: { flexDirection: 'row', gap: space.xl, backgroundColor: colors.accent, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
-  pointsCol: { gap: 2 },
+  pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  pointsLabel: { flex: 1 },
+  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  favMore: { marginTop: space.md },
   dark: { color: colors.accentText },
   favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },

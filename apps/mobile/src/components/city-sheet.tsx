@@ -4,11 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
+import { config } from '@/lib/config';
 import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-export const INSTAGRAM_HANDLE = 'reflora.me';
-export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}/`;
 
 /** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow us for news. */
 export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -27,15 +26,15 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
             Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.
           </Text>
           <Text tone="muted">
-            Чтобы не пропустить новости проекта, подпишитесь на наш Instagram{' '}
-            <Text tone="accent">@{INSTAGRAM_HANDLE}</Text>.
+            Новости проекта и список магазинов смотрите на нашем сайте{' '}
+            <Text tone="accent">flava.world</Text>.
           </Text>
           <Button
-            title={`Подписаться на @${INSTAGRAM_HANDLE}`}
-            icon={<Ionicons name="logo-instagram" size={18} color={colors.accentText} />}
+            title="Открыть flava.world"
+            icon={<Ionicons name="globe-outline" size={18} color={colors.accentText} />}
             onPress={() => {
-              track('instagram_opened', { source: 'city_sheet' });
-              Linking.openURL(INSTAGRAM_URL).catch(() => undefined);
+              track('site_opened', { source: 'city_sheet' });
+              Linking.openURL(config.siteUrl).catch(() => undefined);
             }}
             style={styles.cta}
           />
