@@ -4,52 +4,41 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
-import { Button, Chip, Screen, Text } from '@/components/ui';
+import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
-import { formatMoney } from '@/lib/format';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansPurchasable } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
-import { mySellerStats, type SellerStats } from '@/lib/selling';
+import { myListings, type MyListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-const PERIODS = [7, 30, 90] as const;
-
-/** Seller dashboard: plan, views, favorites, orders and the most viewed bouquets. */
-export default function StatsScreen() {
+/** Seller home: the main action is uploading bouquets; numbers live in «Продажи и аналитика». */
+export default function SellerHomeScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
   const { seller } = useSellerTab();
-  const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const [stats, setStats] = useState<SellerStats | null | undefined>(undefined);
   const [plan, setPlan] = useState<MyPlanStatus | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [listings, setListings] = useState<MyListing[] | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       if (!seller) return;
-      setFailed(false);
-      mySellerStats(days)
-        .then(setStats)
-        .catch(() => {
-          setStats(null);
-          setFailed(true);
-        });
       myPlanStatus().then(setPlan).catch(() => setPlan(null));
-    }, [seller, days]),
+      myListings(seller.id).then(setListings).catch(() => setListings([]));
+    }, [seller]),
   );
 
   if (!session || seller === null) {
     return (
       <Screen>
-        <Text variant="title">Сводка</Text>
-        <EmptyState icon="storefront" title="Станьте продавцом" text="Статистика появится после регистрации продавца." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
+        <Text variant="title">Главная</Text>
+        <EmptyState icon="storefront" title="Станьте продавцом" text="Загружайте букеты и получайте заказы после регистрации продавца." action={{ title: 'Стать продавцом', href: '/become-seller' }} />
       </Screen>
     );
   }
-  if (seller === undefined || stats === undefined) {
+  if (seller === undefined) {
     return (
       <Screen>
         <View style={styles.center}>
@@ -59,25 +48,45 @@ export default function StatsScreen() {
     );
   }
 
-  const t = stats?.totals;
-  const top = (stats?.listings ?? []).filter((l) => l.views || l.impressions || l.favorites).sort((a, b) => b.views - a.views).slice(0, 5);
-  const maxDay = Math.max(1, ...(stats?.daily ?? []).map((d) => d.views));
+  const pending = (listings ?? []).filter((l) => l.status === 'pending_review').length;
+  const rejected = (listings ?? []).filter((l) => l.status === 'rejected');
+  const active = (listings ?? []).filter((l) => l.status === 'active').length;
+  const limitReached = !!plan && plan.remaining < 1;
 
   return (
     <Screen scroll>
-      <Text variant="title">Сводка</Text>
+      <View style={styles.head}>
+        <Text variant="title">Главная</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Помощь" onPress={() => router.push('/seller-help')} style={styles.help}>
+          <Ionicons name="help-circle-outline" size={20} color={colors.accent} />
+          <Text variant="label" tone="accent">Помощь</Text>
+        </Pressable>
+      </View>
       <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
         <Text tone="muted" numberOfLines={1} style={styles.flexShrink}>{seller.name}</Text>
         {seller.verified_at ? <VerifiedBadge size={16} /> : null}
         <Text variant="caption" tone="accent">Профиль продавца</Text>
       </Pressable>
 
-      <Button
-        title="Добавить букет"
-        icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-        onPress={() => router.push({ pathname: '/sell', params: { new: '1' } })}
-        disabled={!!plan && plan.remaining < 1}
-      />
+      <View style={styles.hero}>
+        <Ionicons name="camera" size={34} color={colors.accent} />
+        <Text variant="heading" style={styles.center2}>Загрузите новый букет</Text>
+        <Text variant="caption" tone="muted" style={styles.center2}>
+          {limitReached
+            ? `${plan?.next_slot_at ? `Следующий можно добавить ${formatDay(plan.next_slot_at)}.` : 'Лимит тарифа исчерпан.'}${plansPurchasable ? ' Чтобы публиковать больше, выберите другой тариф.' : ''}`
+            : 'Фото, цена и описание: после проверки букет появится в ленте.'}
+        </Text>
+        <Button
+          title="Добавить букет"
+          icon={<Ionicons name="add" size={20} color={colors.accentText} />}
+          onPress={() => router.push({ pathname: '/sell', params: { new: '1' } })}
+          disabled={limitReached}
+          style={styles.fullWidth}
+        />
+        <Pressable accessibilityRole="button" onPress={() => router.push('/seller-help')}>
+          <Text variant="caption" tone="accent">Как добавить букет и какие есть тарифы</Text>
+        </Pressable>
+      </View>
 
       {plan ? (
         <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.card}>
@@ -93,89 +102,43 @@ export default function StatsScreen() {
         </Pressable>
       ) : null}
 
-      <View style={styles.periods}>
-        {PERIODS.map((p) => (
-          <Chip key={p} label={`${p} дней`} selected={days === p} onPress={() => setDays(p)} />
-        ))}
-      </View>
+      {rejected.length ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/sell')} style={styles.alert}>
+          <Text variant="label" tone="danger">Отклонено: {rejected.length}</Text>
+          <Text variant="caption" tone="muted">Исправьте и отправьте на проверку снова в разделе «Товары»</Text>
+        </Pressable>
+      ) : null}
 
-      {failed || !t ? (
-        <Text tone="muted">Статистика пока недоступна. Попробуйте позже.</Text>
-      ) : (
-        <>
-          <View style={styles.grid}>
-            <Metric label="Просмотры букетов" value={t.views} hint={`${t.viewers} чел.`} />
-            <Metric label="Показы в ленте" value={t.impressions} />
-            <Metric label="В избранном" value={t.favorites} />
-            <Metric label="Заказы" value={t.orders} hint={t.revenue_minor ? formatMoney(t.revenue_minor) : undefined} />
-          </View>
-
-          <View style={styles.chartCard}>
-            <Text variant="label" tone="muted">Просмотры по дням</Text>
-            <View style={styles.chart}>
-              {(stats?.daily ?? []).slice(-30).map((d) => (
-                <View key={d.day} style={styles.barSlot} accessibilityLabel={`${d.day}: ${d.views}`}>
-                  <View style={[styles.bar, { height: `${Math.max(4, (d.views / maxDay) * 100)}%` }, !d.views && styles.barEmpty]} />
-                </View>
-              ))}
-            </View>
-          </View>
-
-          <Text variant="heading" style={styles.section}>Популярные букеты</Text>
-          {top.length === 0 ? (
-            <Text tone="muted">
-              {t.active_listings ? 'Пока никто не смотрел ваши букеты за этот период.' : 'Добавьте букет: после проверки он появится в ленте, и здесь будут просмотры.'}
-            </Text>
-          ) : (
-            <View style={styles.list}>
-              {top.map((l) => (
-                <Pressable
-                  key={l.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/listing/[id]', params: { id: l.id } })}
-                  style={styles.row}>
-                  <Text numberOfLines={1} style={styles.flex}>{l.title}</Text>
-                  <Text variant="caption" tone="muted">
-                    {l.views} просм. · {l.favorites} ♥
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <Button title="Все мои букеты" variant="ghost" onPress={() => router.push('/sell')} style={styles.section} />
-        </>
-      )}
+      <Pressable accessibilityRole="button" onPress={() => router.push('/sell')} style={styles.card}>
+        <View style={styles.flex}>
+          <Text variant="label">Мои букеты</Text>
+          <Text variant="caption" tone="muted">
+            {listings === null ? 'Загрузка…' : `В ленте: ${active}${pending ? ` · на проверке: ${pending}` : ''}`}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/sales')} style={styles.card}>
+        <View style={styles.flex}>
+          <Text variant="label">Продажи и аналитика</Text>
+          <Text variant="caption" tone="muted">Заказы, просмотры, избранное</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
     </Screen>
-  );
-}
-
-function Metric({ label, value, hint }: { label: string; value: number; hint?: string }) {
-  const styles = useStyles();
-  const colors = useColors();
-  return (
-    <View style={styles.metric}>
-      <Text variant="title">{value.toLocaleString('ru-RU')}</Text>
-      <Text variant="caption" tone="muted">{label}</Text>
-      {hint ? <Text variant="caption" tone="faint">{hint}</Text> : null}
-    </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center2: { textAlign: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space.xs },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   flexShrink: { flexShrink: 1 },
   flex: { flex: 1 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, marginTop: space.md },
-  periods: { flexDirection: 'row', gap: space.sm, marginTop: space.xl, marginBottom: space.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  metric: { width: '48%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: 2 },
-  chartCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.sm },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', height: 80, gap: 2 },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: colors.accent, borderRadius: 2 },
-  barEmpty: { backgroundColor: colors.border },
-  section: { marginTop: space.xl, marginBottom: space.sm },
-  list: { gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  fullWidth: { alignSelf: 'stretch' },
+  hero: { alignItems: 'center', gap: space.sm, padding: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, marginBottom: space.md },
+  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, marginBottom: space.md },
+  alert: { padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: 2, marginBottom: space.md, borderWidth: 1, borderColor: colors.danger },
 }));

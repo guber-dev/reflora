@@ -22,7 +22,7 @@ const icon = (name: IconName) => ({ focused }: { focused: boolean }) => <TabIcon
 
 /**
  * Buyers see: Главная · Каталог · Заказы · Профиль.
- * Sellers in seller mode see: Сводка · Товары · Продажи · Профиль.
+ * Sellers in seller mode see: Главная · Товары · Продажи · Профиль.
  * Hidden tabs stay routable, so old links (/sell) keep working.
  */
 export default function TabsLayout() {
@@ -56,9 +56,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Главная', ...buyerOnly, tabBarIcon: icon('home') }} />
       <Tabs.Screen name="catalog" options={{ title: 'Каталог', ...buyerOnly, tabBarIcon: icon('grid') }} />
       <Tabs.Screen name="orders" options={{ title: 'Заказы', ...buyerOnly, tabBarIcon: icon('receipt') }} />
-      <Tabs.Screen name="stats" options={{ title: 'Сводка', ...sellerOnly, tabBarIcon: icon('stats-chart') }} />
+      <Tabs.Screen name="stats" options={{ title: 'Главная', ...sellerOnly, tabBarIcon: icon('home') }} />
       <Tabs.Screen name="sell" options={{ title: 'Товары', ...sellerOnly, tabBarIcon: icon('flower') }} />
-      <Tabs.Screen name="sales" options={{ title: 'Продажи', ...sellerOnly, tabBarIcon: icon('bag-handle') }} />
+      <Tabs.Screen name="sales" options={{ title: 'Продажи', ...sellerOnly, tabBarIcon: icon('stats-chart') }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person') }} />
     </Tabs>
   );

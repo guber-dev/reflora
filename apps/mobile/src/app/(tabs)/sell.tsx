@@ -10,10 +10,10 @@ import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
-import { fetchTaxonomy, photoUrl, type Tag } from '@/lib/listings';
+import { fetchTaxonomy, photoUrl, type Tag, videoUrl } from '@/lib/listings';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansPurchasable } from '@/lib/plans';
 import { useSellerTab } from '@/lib/seller-mode';
-import { type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing } from '@/lib/selling';
+import { deleteListing, editableStatuses, fetchEditableListing, type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing, updateListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -26,9 +26,24 @@ export default function SellScreen() {
   const [listings, setListings] = useState<ListingStats[]>([]);
   const [mode, setMode] = useState<'list' | 'form'>(params.new === '1' ? 'form' : 'list');
   const [plan, setPlan] = useState<MyPlanStatus | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+
+  async function remove(id: string) {
+    setListError(null);
+    try {
+      await deleteListing(id);
+      setConfirmDelete(null);
+      await refresh();
+    } catch {
+      setListError('Не получилось удалить. Букет мог уже быть опубликован или по нему есть заказ.');
+    }
+  }
 
   useEffect(() => {
     if (params.new === '1') {
+      setEditId(null);
       setMode('form');
       router.setParams({ new: undefined });
     }
@@ -88,6 +103,7 @@ export default function SellScreen() {
       <ListingForm
         seller={seller}
         plan={plan}
+        editId={editId}
         onCancel={() => setMode('list')}
         onDone={async () => {
           setMode('list');
@@ -111,7 +127,10 @@ export default function SellScreen() {
       <Button
         title="Добавить букет"
         icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-        onPress={() => setMode('form')}
+        onPress={() => {
+          setEditId(null);
+          setMode('form');
+        }}
         disabled={!!plan && plan.remaining < 1}
       />
       {plan && plan.remaining < 1 ? (
@@ -120,13 +139,14 @@ export default function SellScreen() {
           Чтобы публиковать больше, выберите другой тариф.
         </Text>
       ) : null}
+      {listError ? <Text tone="danger" style={styles.limitNote}>{listError}</Text> : null}
       <View style={styles.list}>
         {listings.length === 0 ? (
           <Text tone="muted">Пока нет букетов. После проверки модератором букет появится в ленте.</Text>
         ) : (
           listings.map((l) => (
+            <View key={l.id} style={styles.item}>
             <Pressable
-              key={l.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/listing/[id]', params: { id: l.id } })}
               style={styles.row}>
@@ -148,6 +168,30 @@ export default function SellScreen() {
                 </Text>
               </View>
             </Pressable>
+            {editableStatuses.includes(l.status) ? (
+              <View style={styles.actions}>
+                {confirmDelete === l.id ? (
+                  <>
+                    <Text variant="caption" tone="muted" style={styles.flex}>Удалить букет «{l.title}»?</Text>
+                    <Button title="Да, удалить" variant="ghost" onPress={() => remove(l.id)} />
+                    <Button title="Нет" variant="ghost" onPress={() => setConfirmDelete(null)} />
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      title="Изменить"
+                      variant="ghost"
+                      onPress={() => {
+                        setEditId(l.id);
+                        setMode('form');
+                      }}
+                    />
+                    <Button title="Удалить" variant="ghost" onPress={() => setConfirmDelete(l.id)} />
+                  </>
+                )}
+              </View>
+            ) : null}
+            </View>
           ))
         )}
       </View>
@@ -210,11 +254,13 @@ type Video = { uri: string; mime?: string; durationSeconds: number | null };
 function ListingForm({
   seller,
   plan,
+  editId,
   onCancel,
   onDone,
 }: {
   seller: MySeller;
   plan: MyPlanStatus | null;
+  editId: string | null;
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -224,8 +270,9 @@ function ListingForm({
   const videoAllowed = !!plan?.plan.video_allowed;
   const maxVideoSeconds = plan?.plan.max_video_seconds ?? 0;
   const [tags, setTags] = useState<Tag[]>([]);
-  const [photos, setPhotos] = useState<{ uri: string; mime?: string }[]>([]);
-  const [video, setVideo] = useState<Video | null>(null);
+  const [photos, setPhotos] = useState<{ uri: string; mime?: string; path?: string }[]>([]);
+  const [video, setVideo] = useState<(Video & { path?: string }) | null>(null);
+  const [loading, setLoading] = useState(!!editId);
   const [title, setTitle] = useState('');
   const [composition, setComposition] = useState('');
   const [description, setDescription] = useState('');
@@ -241,6 +288,30 @@ function ListingForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!editId) return;
+    fetchEditableListing(editId)
+      .then((l) => {
+        if (!l) return setError('Букет не найден');
+        setTitle(l.title);
+        setComposition(l.composition);
+        setDescription(l.description);
+        setPrice(String(l.price_minor / 100));
+        setOldPrice(l.old_price_minor ? String(l.old_price_minor / 100) : '');
+        setQuantity(String(l.quantity));
+        setCondition(l.condition);
+        setPickup(l.pickup);
+        setDelivery(l.delivery);
+        setDeliveryPrice(String(l.delivery_price_minor / 100));
+        setAnonymous(l.anonymous);
+        setSelected(l.tagIds);
+        setPhotos(l.photos.map((path) => ({ uri: photoUrl(path), path })));
+        setVideo(l.video ? { uri: videoUrl(l.video.path), path: l.video.path, durationSeconds: l.video.durationSeconds } : null);
+      })
+      .catch(() => setError('Не получилось загрузить букет'))
+      .finally(() => setLoading(false));
+  }, [editId]);
 
   useEffect(() => {
     fetchTaxonomy().then(setTags).catch(() => undefined);
@@ -293,6 +364,25 @@ function ListingForm({
     if (op !== null && op <= p) return setError('Старая цена должна быть больше новой');
     setBusy(true);
     try {
+      const common = {
+        title: title.trim(),
+        composition: composition.trim(),
+        description: description.trim(),
+        priceMinor: toMinor(p),
+        oldPriceMinor: op ? toMinor(op) : null,
+        quantity: Math.max(1, Number(quantity) || 1),
+        condition,
+        pickup,
+        delivery,
+        deliveryPriceMinor: toMinor(Number(deliveryPrice) || 0),
+        anonymous,
+        tagIds: selected,
+      };
+      if (editId) {
+        await updateListing({ ...common, id: editId, photos: photos.slice(0, maxPhotos), video: videoAllowed ? video : null });
+        setDone(true);
+        return;
+      }
       await submitListing({
         sellerId: seller.id,
         title: title.trim(),
@@ -318,10 +408,20 @@ function ListingForm({
     }
   }
 
+  if (loading) {
+    return (
+      <Screen>
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
+      </Screen>
+    );
+  }
+
   if (done) {
     return (
       <Screen>
-        <EmptyState icon="checkmark-circle" title="Отправлено на проверку" text="Обычно проверка занимает до часа. После неё букет появится в ленте." />
+        <EmptyState icon="checkmark-circle" title={editId ? 'Изменения сохранены' : 'Отправлено на проверку'} text="Обычно проверка занимает до часа. После неё букет появится в ленте." />
         <Button title="К моим букетам" onPress={onDone} />
       </Screen>
     );
@@ -330,7 +430,7 @@ function ListingForm({
   return (
     <Screen scroll>
       <View style={styles.topRow}>
-        <Text variant="title">Новый букет</Text>
+        <Text variant="title">{editId ? 'Изменить букет' : 'Новый букет'}</Text>
         <Button title="Отмена" variant="ghost" onPress={onCancel} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
@@ -432,7 +532,7 @@ function ListingForm({
 
         <Input label="Описание (необязательно)" value={description} onChangeText={setDescription} multiline maxLength={1000} />
         {error ? <Text tone="danger">{error}</Text> : null}
-        <Button title="Отправить на проверку" onPress={submit} loading={busy} disabled={!pickup && !delivery} />
+        <Button title={editId ? 'Сохранить и отправить на проверку' : 'Отправить на проверку'} onPress={submit} loading={busy} disabled={!pickup && !delivery} />
       </View>
     </Screen>
   );
@@ -449,6 +549,8 @@ const useStyles = makeStyles((colors) => ({
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   sellerName: { flexShrink: 1 },
   list: { marginTop: space.xl, gap: space.sm },
+  item: { gap: space.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   rowText: { flex: 1, gap: 2 },
   thumb: { width: 56, height: 70, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },

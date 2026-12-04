@@ -207,3 +207,120 @@ export async function mySales(): Promise<Sale[]> {
   if (error) throw error;
   return (data ?? []) as Sale[];
 }
+
+// ---------------------------------------------------------------------------
+// Edit / delete a listing that is waiting for moderation (or was rejected)
+// ---------------------------------------------------------------------------
+/** Statuses where the seller may still change or delete the bouquet. */
+export const editableStatuses = ['draft', 'pending_review', 'rejected'];
+
+export type EditableListing = {
+  id: string;
+  title: string;
+  composition: string;
+  description: string;
+  price_minor: number;
+  old_price_minor: number | null;
+  quantity: number;
+  condition: 'new' | 'excellent' | 'good';
+  pickup: boolean;
+  delivery: boolean;
+  delivery_price_minor: number;
+  anonymous: boolean;
+  tagIds: string[];
+  /** Storage paths of already uploaded photos, in order. */
+  photos: string[];
+  video: { path: string; durationSeconds: number | null } | null;
+};
+
+export async function fetchEditableListing(id: string): Promise<EditableListing | null> {
+  const [{ data: l }, { data: ph }, { data: tg }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select('id, title, composition, description, price_minor, old_price_minor, quantity, condition, pickup_available, delivery_available, delivery_price_minor, is_anonymous')
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.from('listing_photos').select('storage_path, kind, duration_seconds, position').eq('listing_id', id).order('position'),
+    supabase.from('listing_tags').select('taxonomy_id').eq('listing_id', id),
+  ]);
+  if (!l) return null;
+  const media = (ph ?? []) as { storage_path: string; kind: string | null; duration_seconds: number | null }[];
+  const video = media.find((m) => m.kind === 'video');
+  return {
+    id: l.id,
+    title: l.title,
+    composition: l.composition ?? '',
+    description: l.description ?? '',
+    price_minor: l.price_minor,
+    old_price_minor: l.old_price_minor,
+    quantity: l.quantity ?? 1,
+    condition: (l.condition ?? 'new') as EditableListing['condition'],
+    pickup: !!l.pickup_available,
+    delivery: !!l.delivery_available,
+    delivery_price_minor: l.delivery_price_minor ?? 0,
+    anonymous: !!l.is_anonymous,
+    tagIds: ((tg ?? []) as { taxonomy_id: string }[]).map((t) => t.taxonomy_id),
+    photos: media.filter((m) => m.kind !== 'video').map((m) => m.storage_path),
+    video: video ? { path: video.storage_path, durationSeconds: video.duration_seconds } : null,
+  };
+}
+
+export type ListingEdit = Omit<NewListing, 'sellerId' | 'photos' | 'video'> & {
+  id: string;
+  /** Existing photos keep their storage path; new ones carry a local uri. */
+  photos: { uri: string; mime?: string; path?: string }[];
+  video: { uri: string; mime?: string; durationSeconds: number | null; path?: string } | null;
+};
+
+/** Saves changes; a rejected bouquet goes back to moderation (the database guard does this). */
+export async function updateListing(l: ListingEdit): Promise<void> {
+  const paths: string[] = [];
+  for (const p of l.photos) paths.push(p.path ?? (await uploadMedia(p.uri, p.mime, false)));
+  const videoPath = l.video ? (l.video.path ?? (await uploadMedia(l.video.uri, l.video.mime, true))) : null;
+  const { error } = await supabase
+    .from('listings')
+    .update({
+      title: l.title,
+      composition: l.composition || null,
+      description: l.description || null,
+      price_minor: l.priceMinor,
+      old_price_minor: l.oldPriceMinor,
+      quantity: l.quantity,
+      condition: l.condition,
+      pickup_available: l.pickup,
+      delivery_available: l.delivery,
+      delivery_price_minor: l.delivery ? l.deliveryPriceMinor : 0,
+      is_anonymous: l.anonymous,
+    })
+    .eq('id', l.id);
+  if (error) throw error;
+  const { error: d1 } = await supabase.from('listing_photos').delete().eq('listing_id', l.id);
+  if (d1) throw d1;
+  if (paths.length) {
+    const { error: e1 } = await supabase.from('listing_photos').insert(paths.map((storage_path, position) => ({ listing_id: l.id, storage_path, position })));
+    if (e1) throw e1;
+  }
+  if (videoPath) {
+    const { error: ev } = await supabase.from('listing_photos').insert({
+      listing_id: l.id,
+      storage_path: videoPath,
+      position: 100,
+      kind: 'video',
+      duration_seconds: l.video?.durationSeconds ?? null,
+    });
+    if (ev) throw ev;
+  }
+  const { error: d2 } = await supabase.from('listing_tags').delete().eq('listing_id', l.id);
+  if (d2) throw d2;
+  if (l.tagIds.length) {
+    const { error: e2 } = await supabase.from('listing_tags').insert(l.tagIds.map((taxonomy_id) => ({ listing_id: l.id, taxonomy_id })));
+    if (e2) throw e2;
+  }
+}
+
+/** Deletes an own bouquet that is not published yet. Needs the "delete own unpublished listing" policy. */
+export async function deleteListing(id: string): Promise<void> {
+  const { data, error } = await supabase.from('listings').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('not_deleted');
+}
