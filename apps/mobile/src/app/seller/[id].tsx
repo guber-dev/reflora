@@ -64,7 +64,7 @@ export default function SellerScreen() {
             <Text variant="title" style={styles.name}>{page.name}</Text>
             {page.verified ? <VerifiedBadge size={22} /> : null}
           </View>
-          <Text tone="muted">{page.type === 'shop' ? 'Цветочный магазин' : 'Частный продавец'}</Text>
+          <Text tone="muted">Цветочный магазин</Text>
         </View>
       </View>
 

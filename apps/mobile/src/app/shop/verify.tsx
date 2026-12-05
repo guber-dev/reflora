@@ -147,9 +147,6 @@ function RequestForm({ seller, onDone }: { seller: SellerProfile; onDone: () => 
   return (
     <View style={styles.form}>
       <Input label="Название магазина" value={shopName} onChangeText={setShopName} maxLength={60} />
-      {seller.verified_at === null && seller.type === 'private' ? (
-        <Text variant="caption" tone="faint">Ваш профиль станет профилем магазина.</Text>
-      ) : null}
       <Input label="Адрес" value={address} onChangeText={setAddress} maxLength={200} placeholder="ул. Киевская 95, ТЦ «Весна», 1 этаж" />
       <Input label="Телефон для проверки" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+996 700 123 456" hint="Можем позвонить, чтобы подтвердить" />
       <Input label="Instagram магазина (необязательно)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" placeholder="@flowers.bishkek" />
