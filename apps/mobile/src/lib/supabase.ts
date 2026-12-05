@@ -25,11 +25,39 @@ const fetchWithLiveToken: typeof fetch = (input, init) => {
   return fetch(input, { ...init, headers });
 };
 
+// Web storage for the session that never loses what this page wrote. Inside Telegram (seen on Telegram for macOS)
+// localStorage is unreliable: the saved session disappeared seconds after sign-in, so getSession()/getUser()
+// returned nothing and saving addresses failed. Memory is the source of truth for this page; localStorage keeps it
+// across reloads where it works.
+const memory = new Map<string, string>();
+const webStorage = {
+  getItem: (key: string) => {
+    if (memory.has(key)) return memory.get(key) ?? null;
+    try {
+      return globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (key: string, value: string) => {
+    memory.set(key, value);
+    try {
+      globalThis.localStorage?.setItem(key, value);
+    } catch {}
+  },
+  removeItem: (key: string) => {
+    memory.delete(key);
+    try {
+      globalThis.localStorage?.removeItem(key);
+    } catch {}
+  },
+};
+
 export const supabase = createClient(config.supabaseUrl, config.supabaseKey, {
   global: { fetch: fetchWithLiveToken },
   auth: {
-    // On web supabase-js uses localStorage by default; on native we persist in AsyncStorage.
-    storage: Platform.OS === 'web' ? undefined : AsyncStorage,
+    // Web: localStorage backed by memory (see webStorage); native: AsyncStorage.
+    storage: Platform.OS === 'web' ? webStorage : AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',

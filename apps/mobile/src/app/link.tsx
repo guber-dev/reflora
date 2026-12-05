@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Screen, Text } from '@/components/ui';
 import { linkedProviders, type LinkedProvider, linkProvider, openSessionFromLinkToken, previewLinkToken } from '@/lib/account-link';
 import { supabase } from '@/lib/supabase';
+import { contactSupport } from '@/lib/support';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
 
@@ -148,9 +149,18 @@ export default function LinkScreen() {
       </View>
 
       {error ? (
-        <Text tone="danger" style={styles.error}>
-          {error}
-        </Text>
+        <>
+          <Text tone="danger" style={styles.error}>
+            {error}
+          </Text>
+          <Button
+            title="Написать в поддержку"
+            variant="secondary"
+            icon={<Ionicons name="logo-whatsapp" size={18} color={colors.text} />}
+            onPress={() => contactSupport(`Здравствуйте! Прошу объединить мой аккаунт Telegram${who?.username ? ` @${who.username}` : ''} с аккаунтом Google/Apple в Flava.`)}
+            style={styles.support}
+          />
+        </>
       ) : null}
     </Screen>
   );
@@ -158,7 +168,7 @@ export default function LinkScreen() {
 
 function linkError(message: string) {
   if (/already|exists|linked/i.test(message)) {
-    return 'Этот аккаунт уже используется в Flava отдельно. Напишите в поддержку, мы объединим аккаунты без потери товаров.';
+    return 'Этот Google или Apple уже используется в Flava отдельным аккаунтом. Напишите в поддержку, мы объединим аккаунты без потери товаров.';
   }
   if (/manual linking|disabled/i.test(message)) return 'Привязка временно недоступна, попробуйте позже.';
   return 'Не получилось привязать. Попробуйте ещё раз.';
@@ -169,4 +179,5 @@ const styles = StyleSheet.create({
   block: { gap: space.md },
   done: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xl },
   error: { marginTop: space.lg },
+  support: { marginTop: space.md },
 });
