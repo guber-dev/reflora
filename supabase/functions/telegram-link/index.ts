@@ -152,6 +152,27 @@ Deno.serve(async (req) => {
 
     // Same account as telegram-auth: address derived from the id, user must carry that telegram_id.
     const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+
+    // Already merged by an admin into a Google/Apple account: that account is the one to open.
+    const mapped = await admin.from('telegram_accounts').select('user_id').eq('telegram_id', tgId).maybeSingle();
+    if (mapped.error) return json({ error: 'auth_failed' }, 500); // never fall back to the old account
+    if (mapped.data?.user_id) {
+      const target = await admin.auth.admin.getUserById(mapped.data.user_id);
+      const meta = target.data.user?.app_metadata ?? {};
+      if (target.error || !target.data.user?.email) return json({ error: 'auth_failed' }, 500);
+      if (!(t.i > Number(meta.link_token_used_at ?? 0))) return json({ error: 'invalid_token' }, 401);
+      const m = await admin.auth.admin.updateUserById(mapped.data.user_id, { app_metadata: { ...meta, link_token_used_at: t.i } });
+      if (m.error) return json({ error: 'auth_failed' }, 500);
+      const tl = await admin.auth.admin.generateLink({ type: 'magiclink', email: target.data.user.email });
+      const th = tl.data?.properties?.hashed_token;
+      if (tl.error || !th || tl.data.user?.id !== mapped.data.user_id) return json({ error: 'auth_failed' }, 500);
+      const v = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+      const r = await v.auth.verifyOtp({ type: 'magiclink', token_hash: th });
+      if (r.error || !r.data.session) return json({ error: 'auth_failed' }, 500);
+      const ms = r.data.session;
+      return json({ access_token: ms.access_token, refresh_token: ms.refresh_token, expires_in: ms.expires_in, expires_at: ms.expires_at });
+    }
+
     const tag = toHex(await hmac(enc.encode(botToken), `email:${tgId}`)).slice(0, 16);
     const email = `tg${tgId}.${tag}@${EMAIL_DOMAIN}`;
     // Make sure the user exists with the right app_metadata (never let generateLink create a bare one).

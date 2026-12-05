@@ -174,3 +174,54 @@ export async function resolveListingReport(id: string, hide: boolean) {
   const { error } = await supabase.rpc('resolve_listing_report', { p_report: id, p_hide: hide });
   if (error) throw error;
 }
+
+// ---- Merging a Telegram account into a Google/Apple account (owner only) ----
+
+export type MergeSide = {
+  id: string;
+  name: string | null;
+  created_at: string;
+  shop: string | null;
+  listings: number;
+  orders: number;
+  favorites: number;
+  addresses: number;
+  points: number;
+};
+export type MergePreview = {
+  from: MergeSide;
+  to: MergeSide;
+  telegram_id: number;
+  telegram_username: string | null;
+  to_email: string;
+  conflict: boolean;
+};
+
+const mergeErrors: Record<string, string> = {
+  'not allowed': 'Объединять аккаунты может только владелец.',
+  'telegram and email required': 'Укажите Telegram и почту.',
+  'telegram account not found': 'Аккаунт Telegram не найден. Человек должен хотя бы раз открыть мини-приложение.',
+  'several telegram accounts match, use the numeric id': 'Под этот ник подходит несколько аккаунтов, укажите числовой id Telegram.',
+  'email account not found': 'Аккаунт с этой почтой не найден. Человек должен хотя бы раз войти через Google или Apple.',
+  'target is a telegram account': 'Почта принадлежит аккаунту Telegram, нужна почта Google или Apple.',
+  'same account': 'Это один и тот же аккаунт.',
+  'both accounts have a shop': 'Магазин есть в обоих аккаунтах. Сначала удалите лишний магазин.',
+  'target is not active': 'Аккаунт Google/Apple заблокирован или удалён.',
+  'source is an admin': 'Аккаунт Telegram — администратор, его нельзя объединять.',
+};
+
+function mergeError(e: { message?: string } | null): Error {
+  const key = Object.keys(mergeErrors).find((k) => e?.message?.includes(k));
+  return new Error(key ? mergeErrors[key] : 'Не получилось. Попробуйте ещё раз.');
+}
+
+export async function previewMerge(telegram: string, email: string): Promise<MergePreview> {
+  const { data, error } = await supabase.rpc('admin_merge_preview', { p_telegram: telegram, p_email: email });
+  if (error) throw mergeError(error);
+  return data as MergePreview;
+}
+
+export async function mergeAccounts(from: string, to: string) {
+  const { error } = await supabase.rpc('admin_merge_accounts', { p_from: from, p_to: to });
+  if (error) throw mergeError(error);
+}
