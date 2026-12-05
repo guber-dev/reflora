@@ -21,6 +21,7 @@
 
 ## Ожидает владельца
 - Telegram Mini App (код в main, 2026-12-04): бот в BotFather, токен в секреты Supabase, деплой функции `telegram-auth`, домен app.flava.world в Vercel, переменная `EXPO_PUBLIC_TELEGRAM_APP_URL`. Шаги в `ops.md` → Telegram Mini App.
+- Объединение Telegram + Google/Apple (2026-12-05, PR в работе): нужен SQL `20261205120000_merge_accounts.sql` в SQL Editor, затем деплой `telegram-auth` и `telegram-link`, затем мерж. Первое объединение: аккаунт владельца.
 - Результат отправки в App Store (тред «App Store»), App Store Connect нужно входить в Chrome владельца.
 - Новая сборка iOS из main (иконка, темы, режим продавца, без тарифов).
 - Кампания «5 000 подписчиков к 10 декабря»: нужны текущие счётчики и хэндлы Instagram/TikTok.

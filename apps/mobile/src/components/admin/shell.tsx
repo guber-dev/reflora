@@ -19,6 +19,7 @@ const nav = [
   { href: '/admin/plans', label: 'Тарифы' },
   { href: '/admin/payments', label: 'QR-реквизиты' },
   { href: '/admin/settings', label: 'Настройки' },
+  { href: '/admin/accounts', label: 'Аккаунты' },
 ] as const;
 
 /** Wide layout for the admin section; only admins get past the gate. */

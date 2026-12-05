@@ -100,6 +100,24 @@ Deno.serve(async (req) => {
   if (!tg) return json({ error: 'invalid_init_data' }, 401);
 
   const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+
+  // Merged by an admin into a Google/Apple account: open that account instead (table telegram_accounts).
+  const mapped = await admin.from('telegram_accounts').select('user_id').eq('telegram_id', tg.id).maybeSingle();
+  if (mapped.error) return json({ error: 'auth_failed' }, 500); // never fall back to the old account
+  if (mapped.data?.user_id) {
+    const target = await admin.auth.admin.getUserById(mapped.data.user_id);
+    const targetEmail = target.data.user?.email;
+    if (target.error || !targetEmail) return json({ error: 'auth_failed' }, 500);
+    const tl = await admin.auth.admin.generateLink({ type: 'magiclink', email: targetEmail });
+    const th = tl.data?.properties?.hashed_token;
+    if (tl.error || !th || tl.data.user?.id !== mapped.data.user_id) return json({ error: 'auth_failed' }, 500);
+    const v = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const r = await v.auth.verifyOtp({ type: 'magiclink', token_hash: th });
+    if (r.error || !r.data.session) return json({ error: 'auth_failed' }, 500);
+    const ms = r.data.session;
+    return json({ access_token: ms.access_token, refresh_token: ms.refresh_token, expires_in: ms.expires_in, expires_at: ms.expires_at });
+  }
+
   const tag = toHex(await hmac(new TextEncoder().encode(botToken), `email:${tg.id}`)).slice(0, 16);
   const email = `tg${tg.id}.${tag}@${EMAIL_DOMAIN}`;
   const fullName = [tg.first_name, tg.last_name].filter(Boolean).join(' ').trim() || tg.username || null;
