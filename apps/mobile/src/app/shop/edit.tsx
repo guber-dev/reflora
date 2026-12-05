@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ShopAddressFields } from '@/components/shop-address-fields';
-import { Button, Chip, Input, Screen, Text } from '@/components/ui';
+import { Button, Input, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { normalize2gisUrl } from '@/lib/maps';
 import { instagramHandle, mySellerProfile, type SellerProfile, updateSellerProfile } from '@/lib/shop';
@@ -17,8 +17,7 @@ export default function EditSellerProfile() {
   const { session } = useAuth();
   const [seller, setSeller] = useState<SellerProfile | null | undefined>(undefined);
   const [name, setName] = useState('');
-  const [type, setType] = useState<'shop' | 'private'>('private');
-  const [description, setDescription] = useState('');
+    const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
   const [mapUrl, setMapUrl] = useState('');
   const [instagram, setInstagram] = useState('');
@@ -35,7 +34,6 @@ export default function EditSellerProfile() {
         setSeller(s);
         if (!s) return;
         setName(s.name);
-        setType(s.type);
         setDescription(s.description ?? '');
         setAddress(s.address ?? '');
         setMapUrl(s.map_url ?? '');
@@ -66,24 +64,24 @@ export default function EditSellerProfile() {
   }
 
   const verified = !!seller.verified_at;
-  const losesBadge = verified && (name.trim() !== seller.name || type !== seller.type);
+  const losesBadge = verified && name.trim() !== seller.name;
 
   async function save() {
-    if (name.trim().length < 2) return setError(type === 'shop' ? 'Укажите название магазина' : 'Как вас показывать покупателям?');
+    if (name.trim().length < 2) return setError('Укажите название магазина');
     const wa = whatsapp.replace(/[^\d+]/g, '');
     if (wa && wa.replace(/\D/g, '').length < 9) return setError('Проверьте номер WhatsApp');
     const tg = telegram.trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
     if (tg && !/^[A-Za-z0-9_]{5,32}$/.test(tg) && tg.replace(/\D/g, '').length < 9) return setError('Telegram: укажите @ник или номер телефона');
     const ig = instagram.trim();
     if (ig && !instagramHandle(ig)) return setError('Instagram: укажите ник, например @flowers.bishkek');
-    const map = type === 'shop' && mapUrl.trim() ? normalize2gisUrl(mapUrl) : null;
-    if (type === 'shop' && mapUrl.trim() && !map) return setError('Ссылка должна вести на 2ГИС, например https://go.2gis.com/…');
+    const map = mapUrl.trim() ? normalize2gisUrl(mapUrl) : null;
+    if (mapUrl.trim() && !map) return setError('Ссылка должна вести на 2ГИС, например https://go.2gis.com/…');
     setBusy(true);
     setError(null);
     try {
       const s = await updateSellerProfile(seller!.id, {
         name: name.trim(),
-        type,
+        type: 'shop',
         description: description.trim() || null,
         address: address.trim() || null,
         map_url: map,
@@ -105,26 +103,18 @@ export default function EditSellerProfile() {
       <View style={styles.top}>
         <Button title="Назад" variant="ghost" onPress={back} />
       </View>
-      <Text variant="title">Профиль продавца</Text>
-      <Text tone="muted" style={styles.lead}>Это видят покупатели на странице продавца и в заказе.</Text>
+      <Text variant="title">Профиль магазина</Text>
+      <Text tone="muted" style={styles.lead}>Это видят покупатели на странице магазина и в заказе.</Text>
       <View style={styles.form}>
-        <View style={styles.chips}>
-          <Chip label="Частное лицо" selected={type === 'private'} onPress={() => setType('private')} />
-          <Chip label="Магазин" selected={type === 'shop'} onPress={() => setType('shop')} />
-        </View>
-        <Input label={type === 'shop' ? 'Название магазина' : 'Имя для покупателей'} value={name} onChangeText={setName} maxLength={60} />
+        <Input label="Название магазина" value={name} onChangeText={setName} maxLength={60} />
         {losesBadge ? (
           <Text variant="caption" tone="danger">
-            После смены названия или типа галочка снимется, и магазин нужно будет проверить заново.
+            После смены названия галочка снимется, и магазин нужно будет проверить заново.
           </Text>
         ) : null}
-        {type === 'shop' ? (
-          <>
-            <ShopAddressFields address={address} onAddress={setAddress} mapUrl={mapUrl} onMapUrl={setMapUrl} />
-            <Input label="О магазине" value={description} onChangeText={setDescription} maxLength={500} multiline placeholder="Чем вы отличаетесь, часы работы, доставка" />
-            <Input label="Instagram" value={instagram} onChangeText={setInstagram} autoCapitalize="none" placeholder="@flowers.bishkek" />
-          </>
-        ) : null}
+        <ShopAddressFields address={address} onAddress={setAddress} mapUrl={mapUrl} onMapUrl={setMapUrl} />
+        <Input label="О магазине" value={description} onChangeText={setDescription} maxLength={500} multiline placeholder="Чем вы отличаетесь, часы работы, доставка" />
+        <Input label="Instagram" value={instagram} onChangeText={setInstagram} autoCapitalize="none" placeholder="@flowers.bishkek" />
         <Input label="WhatsApp" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" placeholder="+996 700 123 456" />
         <Input label="Telegram" value={telegram} onChangeText={setTelegram} autoCapitalize="none" placeholder="@username" hint="Покупатель сможет написать вам из заказа" />
         {error ? <Text tone="danger">{error}</Text> : null}
@@ -141,5 +131,4 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', marginBottom: space.md, marginLeft: -space.md },
   lead: { marginTop: space.xs, marginBottom: space.lg },
   form: { gap: space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

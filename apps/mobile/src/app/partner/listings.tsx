@@ -207,7 +207,7 @@ function ShopBanner({ seller }: { seller: MySeller }) {
     <Pressable accessibilityRole="button" onPress={() => router.push('/shop/verify')} style={styles.plan}>
       <VerifiedBadge size={22} />
       <View style={styles.planText}>
-        <Text variant="label">{seller.type === 'shop' ? 'Получите галочку проверенного магазина' : 'У вас магазин? Зарегистрируйте его'}</Text>
+        <Text variant="label">Получите галочку проверенного магазина</Text>
         <Text variant="caption" tone="muted">Галочка видна на странице магазина и на всех ваших букетах</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

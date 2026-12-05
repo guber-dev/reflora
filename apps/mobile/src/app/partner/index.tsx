@@ -34,7 +34,7 @@ export default function SellerHomeScreen() {
     return (
       <Screen>
         <Text variant="title">Главная</Text>
-        <EmptyState icon="storefront" title="Зарегистрируйте магазин" text="Загружайте букеты и получайте заказы после регистрации продавца." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
+        <EmptyState icon="storefront" title="Зарегистрируйте магазин" text="Загружайте букеты и получайте заказы после регистрации магазина." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
       </Screen>
     );
   }
@@ -65,7 +65,7 @@ export default function SellerHomeScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
         <Text tone="muted" numberOfLines={1} style={styles.flexShrink}>{seller.name}</Text>
         {seller.verified_at ? <VerifiedBadge size={16} /> : null}
-        <Text variant="caption" tone="accent">Профиль продавца</Text>
+        <Text variant="caption" tone="accent">Профиль магазина</Text>
       </Pressable>
 
       <View style={styles.hero}>
