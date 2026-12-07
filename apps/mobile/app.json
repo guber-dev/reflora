@@ -3,6 +3,9 @@
     "name": "Flava",
     "slug": "reflora",
     "version": "1.0.1",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "reflora",
@@ -58,17 +61,26 @@
           {
             "name": "IconDown",
             "ios": "./assets/images/icon-down.png",
-            "android": { "foregroundImage": "./assets/images/icon-down-fg.png", "backgroundColor": "#FFFFFF" }
+            "android": {
+              "foregroundImage": "./assets/images/icon-down-fg.png",
+              "backgroundColor": "#FFFFFF"
+            }
           },
           {
             "name": "IconSad",
             "ios": "./assets/images/icon-sad.png",
-            "android": { "foregroundImage": "./assets/images/icon-sad-fg.png", "backgroundColor": "#FFFFFF" }
+            "android": {
+              "foregroundImage": "./assets/images/icon-sad-fg.png",
+              "backgroundColor": "#FFFFFF"
+            }
           },
           {
             "name": "IconVerySad",
             "ios": "./assets/images/icon-verysad.png",
-            "android": { "foregroundImage": "./assets/images/icon-verysad-fg.png", "backgroundColor": "#FFFFFF" }
+            "android": {
+              "foregroundImage": "./assets/images/icon-verysad-fg.png",
+              "backgroundColor": "#FFFFFF"
+            }
           }
         ]
       ],
@@ -93,6 +105,9 @@
         "projectId": "06b53e4a-638d-4a0d-900f-35c04f1a977a"
       }
     },
-    "owner": "ggguber"
+    "owner": "ggguber",
+    "updates": {
+      "url": "https://u.expo.dev/06b53e4a-638d-4a0d-900f-35c04f1a977a"
+    }
   }
 }
