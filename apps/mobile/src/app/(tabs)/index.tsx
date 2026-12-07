@@ -193,7 +193,7 @@ export default function FeedScreen() {
             secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
           />
         ) : (
-          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} shown={shown} />
+          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} shown={shown} onPhoto={(c, index) => setShown({ id: c.id, index })} />
         )}
         {cards.length > 0 && !loading ? (
           <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
