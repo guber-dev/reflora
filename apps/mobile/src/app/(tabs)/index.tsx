@@ -150,7 +150,7 @@ export default function FeedScreen() {
   }, []);
 
   return (
-    <Screen>
+    <Screen padded={false}>
       <View style={styles.header}>
         <BrandLogo />
         <Pressable
@@ -164,7 +164,9 @@ export default function FeedScreen() {
         </Pressable>
       </View>
 
-      <HeartBanner />
+      <View style={styles.pad}>
+        <HeartBanner />
+      </View>
 
       <View style={styles.body}>
         {loading ? (
@@ -184,27 +186,27 @@ export default function FeedScreen() {
         ) : (
           <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} />
         )}
+        {cards.length > 0 && !loading ? (
+          <View style={styles.actions} pointerEvents="box-none">
+            {note ? (
+              <Text variant="caption" tone="muted" style={styles.note}>
+                {note}
+              </Text>
+            ) : null}
+            {/* «Вернуть» mirrors the share button so «Купить» stays exactly in the middle. */}
+            {last ? (
+              <RoundButton icon="arrow-undo" label="Вернуть предыдущий букет" small onPress={onUndo} />
+            ) : (
+              <View style={styles.small} />
+            )}
+            <RoundButton icon="close" label="Не нравится" onPress={() => deck.current?.swipe('skip')} />
+            <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
+            <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
+            <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
+          </View>
+        ) : null}
       </View>
 
-      {cards.length > 0 && !loading ? (
-        <View style={styles.actions}>
-          {note ? (
-            <Text variant="caption" tone="muted" style={styles.note}>
-              {note}
-            </Text>
-          ) : null}
-          {/* «Вернуть» mirrors the share button so «Купить» stays exactly in the middle. */}
-          {last ? (
-            <RoundButton icon="arrow-undo" label="Вернуть предыдущий букет" small onPress={onUndo} />
-          ) : (
-            <View style={styles.small} />
-          )}
-          <RoundButton icon="close" label="Не нравится" onPress={() => deck.current?.swipe('skip')} />
-          <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
-          <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
-          <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
-        </View>
-      ) : null}
       <Modal visible={!!opened} animationType="slide" onRequestClose={() => setOpened(null)}>
         {opened ? <ListingDetail id={opened.id} initial={opened} onClose={() => setOpened(null)} /> : null}
       </Modal>
@@ -245,7 +247,8 @@ function RoundButton({
 }
 
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg, paddingHorizontal: space.xl, paddingTop: space.lg },
+  pad: { paddingHorizontal: space.xl },
   city: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -257,7 +260,7 @@ const useStyles = makeStyles((colors) => ({
   },
   body: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg, paddingTop: space.lg },
+  actions: { position: 'absolute', left: 0, right: 0, bottom: space.lg, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg },
   note: { position: 'absolute', top: -space.xs, alignSelf: 'center' },
   round: {
     width: 64,

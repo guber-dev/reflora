@@ -230,7 +230,7 @@ function CardFace({ card }: { card: ListingCard }) {
 
 const useStyles = makeStyles((colors) => ({
   deck: { flex: 1 },
-  card: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface },
+  card: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: colors.surface },
   face: { flex: 1 },
   info: {
     position: 'absolute',
@@ -239,6 +239,8 @@ const useStyles = makeStyles((colors) => ({
     bottom: 0,
     padding: space.xl,
     paddingTop: space.xxxl,
+    // Room for the action buttons (76px) that overlay the photo, plus their bottom margin.
+    paddingBottom: 76 + space.lg * 2,
     gap: space.xs,
     ...gradient('linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.85))', 'transparent'),
   },
