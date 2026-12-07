@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TelegramBridge } from '@/components/telegram-bridge';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
@@ -104,9 +105,11 @@ export default function RootLayout() {
       <AppThemeProvider>
         <NavigationTheme>
           <AuthProvider>
-            <SellerModeProvider>
-              <RootStack />
-            </SellerModeProvider>
+            <HeartProvider>
+              <SellerModeProvider>
+                <RootStack />
+              </SellerModeProvider>
+            </HeartProvider>
           </AuthProvider>
         </NavigationTheme>
       </AppThemeProvider>
