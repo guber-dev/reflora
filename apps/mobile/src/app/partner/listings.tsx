@@ -421,7 +421,7 @@ function ListingForm({
   if (done) {
     return (
       <Screen>
-        <EmptyState icon="checkmark-circle" title={editId ? 'Изменения сохранены' : 'Отправлено на проверку'} text="Обычно проверка занимает до часа. После неё товар появится в ленте." />
+        <EmptyState icon="checkmark-circle" title={editId ? 'Изменения сохранены' : 'Отправлено на проверку'} text="После проверки модератором товар появится в ленте." />
         <Button title="К моим букетам" onPress={onDone} />
       </Screen>
     );
