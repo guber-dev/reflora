@@ -1,18 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { TelegramLoginWidget, telegramWidgetAvailable } from '@/components/telegram-login-widget';
 import { isTelegram } from '@/lib/telegram';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
 
 export default function SignInScreen() {
   const colors = useColors();
-  const { signInWithGoogle, signInWithApple, signInWithTelegram } = useAuth();
+  const { signInWithGoogle, signInWithApple, signInWithTelegram, signInWithTelegramWidget } = useAuth();
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const partner = typeof next === 'string' && next.startsWith('/partner');
   const [busy, setBusy] = useState<null | 'google' | 'apple' | 'telegram'>(null);
   // Google and Apple refuse to sign in inside Telegram's built-in browser, so there only Telegram is offered.
   const inTelegram = isTelegram();
@@ -40,9 +43,11 @@ export default function SignInScreen() {
       <View style={styles.close}>
         <Button title="Закрыть" variant="ghost" onPress={done} />
       </View>
-      <Text variant="display">Войдите{'\n'}в Flava</Text>
+      <Text variant="display">{partner ? 'Войдите в\nFlava Partner' : 'Войдите\nв Flava'}</Text>
       <Text tone="muted" style={styles.lead}>
-        Сохраняйте избранное, покупайте букеты и получайте баллы.
+        {partner
+          ? 'Кабинет магазина: товары, продажи и оплата по вашему QR. Комиссия 0%.'
+          : 'Сохраняйте избранное, покупайте букеты и получайте баллы.'}
       </Text>
 
       <View style={styles.block}>
@@ -70,6 +75,14 @@ export default function SignInScreen() {
             onPress={() => run('apple', signInWithApple)}
           />
         )}
+        {!inTelegram && telegramWidgetAvailable() ? (
+          <TelegramLoginWidget
+            onAuth={(u) => {
+              setError(null);
+              signInWithTelegramWidget(u).then(done, () => setError('Не получилось войти через Telegram, попробуйте ещё раз'));
+            }}
+          />
+        ) : null}
         {inTelegram ? null : (
           <Button
             title="Войти с Google"

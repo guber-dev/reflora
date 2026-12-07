@@ -39,3 +39,9 @@ flava.world (основной), www → apex; reflora.me и www.reflora.me → 3
 
 ## Проверки кода
 `cd apps/mobile && npx tsc --noEmit && npx expo lint`. Веб с замоканной сетью проверять через Playwright (облако не достаёт до supabase.co).
+
+## Вход через Telegram на partner.flava.world (2026-12-07)
+Виджет Telegram Login: кнопка на странице входа кабинета (`telegram-login-widget.tsx`), функция `telegram-auth` принимает `{ widget: {...} }` и проверяет подпись (ключ SHA-256 от токена бота). Нужно: 1) в BotFather `/setdomain` для @app_flava_bot → `partner.flava.world`; 2) передеплоить функцию `telegram-auth` (Verify JWT выключен). Без этого кнопка не заработает.
+
+## Тарифы скрыты до 10 января 2027
+`plansEnabled = false` в `src/lib/plans.ts`; миграция `20261207120000_free_uploads_until_jan10.sql` снимает лимиты бесплатного плана. К 10 января вернуть старые лимиты (значения в комментарии миграции) и включить `plansEnabled`.

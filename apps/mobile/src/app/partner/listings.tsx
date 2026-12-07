@@ -11,7 +11,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, photoUrl, type Tag, videoUrl } from '@/lib/listings';
-import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansPurchasable } from '@/lib/plans';
+import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansEnabled, plansPurchasable } from '@/lib/plans';
 import { useSellerMode } from '@/lib/seller-mode';
 import { deleteListing, editableStatuses, fetchEditableListing, type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing, updateListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
@@ -71,8 +71,8 @@ export default function SellScreen() {
   if (!session) {
     return (
       <Screen>
-        <Text variant="title">Мои букеты</Text>
-        <EmptyState icon="camera" title="Продавайте букеты бесплатно" text="Войдите, чтобы опубликовать объявление." action={{ title: 'Войти', href: '/auth' }} />
+        <Text variant="title">Мои товары</Text>
+        <EmptyState icon="camera" title="Продавайте бесплатно" text="Войдите, чтобы опубликовать объявление." action={{ title: 'Войти', href: '/auth' }} />
       </Screen>
     );
   }
@@ -88,11 +88,11 @@ export default function SellScreen() {
   if (seller === null) {
     return (
       <Screen>
-        <Text variant="title">Мои букеты</Text>
+        <Text variant="title">Мои товары</Text>
         <EmptyState
           icon="storefront"
           title="Зарегистрируйте магазин"
-          text="Комиссия 0%. Зарегистрируйтесь, выберите тариф и добавьте первый букет."
+          text="Комиссия 0%. Зарегистрируйтесь, добавьте первый товар."
           action={{ title: 'Зарегистрировать магазин', href: '/partner' }}
         />
       </Screen>
@@ -116,24 +116,24 @@ export default function SellScreen() {
 
   return (
     <Screen scroll>
-      <Text variant="title">Мои букеты</Text>
+      <Text variant="title">Мои товары</Text>
       <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
         <Text tone="muted" numberOfLines={1} style={styles.sellerName}>{seller.name}</Text>
         {seller.verified_at ? <VerifiedBadge size={16} /> : null}
         <Text variant="caption" tone="accent">Профиль</Text>
       </Pressable>
       <ShopBanner seller={seller} />
-      {plan ? <PlanBanner plan={plan} /> : null}
+      {plansEnabled && plan ? <PlanBanner plan={plan} /> : null}
       <Button
-        title="Добавить букет"
+        title="Добавить товар"
         icon={<Ionicons name="add" size={20} color={colors.accentText} />}
         onPress={() => {
           setEditId(null);
           setMode('form');
         }}
-        disabled={!!plan && plan.remaining < 1}
+        disabled={plansEnabled && !!plan && plan.remaining < 1}
       />
-      {plan && plan.remaining < 1 ? (
+      {plansEnabled && plan && plan.remaining < 1 ? (
         <Text variant="caption" tone="muted" style={styles.limitNote}>
           {plan.next_slot_at ? `Следующий букет можно добавить ${formatDay(plan.next_slot_at)}. ` : ''}
           Чтобы публиковать больше, выберите другой тариф.
@@ -172,7 +172,7 @@ export default function SellScreen() {
               <View style={styles.actions}>
                 {confirmDelete === l.id ? (
                   <>
-                    <Text variant="caption" tone="muted" style={styles.flex}>Удалить букет «{l.title}»?</Text>
+                    <Text variant="caption" tone="muted" style={styles.flex}>Удалить товар «{l.title}»?</Text>
                     <Button title="Да, удалить" variant="ghost" onPress={() => remove(l.id)} />
                     <Button title="Нет" variant="ghost" onPress={() => setConfirmDelete(null)} />
                   </>
@@ -421,7 +421,7 @@ function ListingForm({
   if (done) {
     return (
       <Screen>
-        <EmptyState icon="checkmark-circle" title={editId ? 'Изменения сохранены' : 'Отправлено на проверку'} text="Обычно проверка занимает до часа. После неё букет появится в ленте." />
+        <EmptyState icon="checkmark-circle" title={editId ? 'Изменения сохранены' : 'Отправлено на проверку'} text="Обычно проверка занимает до часа. После неё товар появится в ленте." />
         <Button title="К моим букетам" onPress={onDone} />
       </Screen>
     );
@@ -468,9 +468,11 @@ function ListingForm({
           </Pressable>
         )}
       </ScrollView>
-      <Text variant="caption" tone="muted" style={styles.photoHint}>
-        Тариф «{plan?.plan.name ?? 'Старт'}»: до {maxPhotos} фото{videoAllowed ? ' и одно видео' : ''}.
-      </Text>
+      {plansEnabled ? (
+        <Text variant="caption" tone="muted" style={styles.photoHint}>
+          Тариф «{plan?.plan.name ?? 'Старт'}»: до {maxPhotos} фото{videoAllowed ? ' и одно видео' : ''}.
+        </Text>
+      ) : null}
 
       <View style={styles.form}>
         <Input label="Название" value={title} onChangeText={setTitle} placeholder="Например: 25 белых роз" maxLength={80} />

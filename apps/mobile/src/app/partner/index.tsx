@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
-import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansPurchasable } from '@/lib/plans';
+import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansEnabled, plansPurchasable } from '@/lib/plans';
 import { useSellerMode } from '@/lib/seller-mode';
 import { myListings, type MyListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
@@ -51,7 +51,7 @@ export default function SellerHomeScreen() {
   const pending = (listings ?? []).filter((l) => l.status === 'pending_review').length;
   const rejected = (listings ?? []).filter((l) => l.status === 'rejected');
   const active = (listings ?? []).filter((l) => l.status === 'active').length;
-  const limitReached = !!plan && plan.remaining < 1;
+  const limitReached = plansEnabled && !!plan && plan.remaining < 1;
 
   return (
     <Screen scroll>
@@ -70,25 +70,25 @@ export default function SellerHomeScreen() {
 
       <View style={styles.hero}>
         <Ionicons name="camera" size={34} color={colors.accent} />
-        <Text variant="heading" style={styles.center2}>Загрузите новый букет</Text>
+        <Text variant="heading" style={styles.center2}>Загрузите новый товар</Text>
         <Text variant="caption" tone="muted" style={styles.center2}>
           {limitReached
             ? `${plan?.next_slot_at ? `Следующий можно добавить ${formatDay(plan.next_slot_at)}.` : 'Лимит тарифа исчерпан.'}${plansPurchasable ? ' Чтобы публиковать больше, выберите другой тариф.' : ''}`
-            : 'Фото, цена и описание: после проверки букет появится в ленте.'}
+            : 'Фото, цена и описание: после проверки товар появится в ленте.'}
         </Text>
         <Button
-          title="Добавить букет"
+          title="Добавить товар"
           icon={<Ionicons name="add" size={20} color={colors.accentText} />}
           onPress={() => router.push({ pathname: '/partner/listings', params: { new: '1' } })}
           disabled={limitReached}
           style={styles.fullWidth}
         />
         <Pressable accessibilityRole="button" onPress={() => router.push('/seller-help')}>
-          <Text variant="caption" tone="accent">Как добавить букет и какие есть тарифы</Text>
+          <Text variant="caption" tone="accent">Как добавить товар</Text>
         </Pressable>
       </View>
 
-      {plan ? (
+      {plansEnabled && plan ? (
         <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.card}>
           <View style={styles.flex}>
             <Text variant="label">
@@ -111,7 +111,7 @@ export default function SellerHomeScreen() {
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/partner/listings')} style={styles.card}>
         <View style={styles.flex}>
-          <Text variant="label">Мои букеты</Text>
+          <Text variant="label">Мои товары</Text>
           <Text variant="caption" tone="muted">
             {listings === null ? 'Загрузка…' : `В ленте: ${active}${pending ? ` · на проверке: ${pending}` : ''}`}
           </Text>
