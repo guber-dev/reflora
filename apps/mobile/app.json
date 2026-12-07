@@ -56,6 +56,11 @@
         "expo-alternate-app-icons",
         [
           {
+            "name": "IconDown",
+            "ios": "./assets/images/icon-down.png",
+            "android": { "foregroundImage": "./assets/images/icon-down-fg.png", "backgroundColor": "#FFFFFF" }
+          },
+          {
             "name": "IconSad",
             "ios": "./assets/images/icon-sad.png",
             "android": { "foregroundImage": "./assets/images/icon-sad-fg.png", "backgroundColor": "#FFFFFF" }
