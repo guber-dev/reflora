@@ -38,7 +38,7 @@ export default function PartnerShopScreen() {
           text={seller.verified_at ? 'Магазин проверен' : 'Покупатели охотнее заказывают у проверенных'}
           onPress={() => router.push('/shop/verify')}
         />
-        <Row icon="help-circle-outline" title="Помощь" text="Как добавить букет, тарифы" onPress={() => router.push('/seller-help')} />
+        <Row icon="help-circle-outline" title="Помощь" text="Как добавить товар" onPress={() => router.push('/seller-help')} />
         <Row icon="open-outline" title="Моя страница в Flava" text="Как магазин видят покупатели" onPress={() => router.push({ pathname: '/seller/[id]', params: { id: seller.id } })} />
       </View>
 

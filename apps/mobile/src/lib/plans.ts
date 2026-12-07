@@ -4,7 +4,9 @@ import { supabase } from './supabase';
 
 // App Store rules: paid seller plans are not sold inside the iOS app (no in-app purchase).
 // On iOS sellers see their current plan but no plan purchase screens or calls to action.
-export const plansPurchasable = Platform.OS !== 'ios';
+// Plans are hidden until 2027-01-10: uploads are free and unlimited for now (limits are lifted in the DB too).
+export const plansEnabled = false;
+export const plansPurchasable = plansEnabled && Platform.OS !== 'ios';
 
 export type SellerPlan = {
   id: string;

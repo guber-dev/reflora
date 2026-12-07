@@ -4,16 +4,16 @@ import { View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
-import { fetchPlans, planFeatures, plansPurchasable, type SellerPlan } from '@/lib/plans';
+import { fetchPlans, planFeatures, plansEnabled, plansPurchasable, type SellerPlan } from '@/lib/plans';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
 const STEPS = [
-  'Нажмите «Добавить букет» и загрузите свежие фото при хорошем свете. Первое фото будет обложкой.',
+  'Нажмите «Добавить товар» и загрузите свежие фото при хорошем свете. Первое фото будет обложкой.',
   'Укажите название, состав и цену в сомах. Старую цену добавьте, если делаете скидку: в ленте она будет зачёркнута.',
   'Отметьте цветы, цвет и стиль: по ним покупатели находят букеты. Выберите самовывоз и/или доставку.',
-  'Отправьте на проверку. Обычно она занимает до часа, потом букет появится в ленте.',
-  'Пока букет на проверке, его можно изменить или удалить в разделе «Товары».',
+  'Отправьте на проверку. Обычно она занимает до часа, потом товар появится в ленте.',
+  'Пока товар на проверке, его можно изменить или удалить в разделе «Товары».',
   'Когда придёт заказ, он появится во вкладке «Продажи и аналитика»: подтвердите оплату и ведите заказ до выдачи.',
 ];
 
@@ -29,7 +29,7 @@ export default function SellerHelpScreen() {
   return (
     <Screen scroll>
       <View style={styles.top}>
-        <Text variant="title">Как добавить букет</Text>
+        <Text variant="title">Как добавить товар</Text>
         <Button title="Закрыть" variant="ghost" onPress={back} />
       </View>
       <View style={styles.steps}>
@@ -43,6 +43,8 @@ export default function SellerHelpScreen() {
         ))}
       </View>
 
+      {plansEnabled ? (
+        <>
       <Text variant="heading" style={styles.section}>Тарифы</Text>
       <Text variant="caption" tone="muted">Регистрация бесплатна. Комиссии с продаж нет: деньги приходят вам напрямую. Тариф определяет, сколько букетов, фото и видео можно публиковать.</Text>
       <View style={styles.plans}>
@@ -59,6 +61,8 @@ export default function SellerHelpScreen() {
         ))}
       </View>
       {plansPurchasable ? <Button title="Выбрать тариф" onPress={() => router.push('/plans')} /> : null}
+        </>
+      ) : null}
     </Screen>
   );
 }

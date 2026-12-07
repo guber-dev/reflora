@@ -141,7 +141,7 @@ function Analytics({ stats, days, onDays }: { stats: SellerStats | null | undefi
           ) : null}
         </>
       )}
-      <Text variant="heading" style={styles.section}>Заказы</Text>
+      <Text variant="heading" style={styles.section}>Продажи</Text>
     </View>
   );
 }
