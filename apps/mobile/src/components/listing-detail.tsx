@@ -2,12 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { ListingGallery } from '@/components/listing-gallery';
 import { EmptyState } from '@/components/empty-state';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ListingTile } from '@/components/listing-tile';
+import { StoryMedia } from '@/components/story-media';
+import { CardInfo } from '@/components/swipe-deck';
 import { ShopLocation } from '@/components/shop-location';
 import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
@@ -32,10 +36,17 @@ export function ListingDetail({
   id: firstId,
   initial,
   onClose,
+  inline,
 }: {
   id: string;
   initial?: ListingCard | null;
   onClose?: () => void;
+  /**
+   * Opens the details inside the feed, in place of the card: the media shrinks to the top and the
+   * details slide up under it. `progress` is 0 for the feed card and 1 for open; width/height are
+   * the feed card's size. Must be rendered as a child of the (clipping) feed body.
+   */
+  inline?: { progress: SharedValue<number>; width: number; height: number };
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -51,7 +62,30 @@ export function ListingDetail({
   const [reported, setReported] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
   const [shop, setShop] = useState<{ address: string | null; map_url: string | null } | null>(null);
-  const photoW = Math.min(width, layout.maxContentWidth);
+  const photoW = inline ? inline.width : Math.min(width, layout.maxContentWidth);
+
+  // In-place opening (inline): the media goes from the full card to ~half the height.
+  const idle = useSharedValue(0);
+  const p = inline?.progress ?? idle;
+  const H = inline?.height ?? 0;
+  const mediaOpen = Math.round(H * 0.5);
+  const mediaStyle = useAnimatedStyle(() => ({ height: interpolate(p.value, [0, 1], [H, mediaOpen]) }));
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(p.value, [0, 1], [H - (mediaOpen - radius.xl), 0]) }],
+  }));
+  const infoStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 4) }));
+  const topStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, p.value * 2 - 1) }));
+  useEffect(() => {
+    if (inline) p.value = withTiming(1, { duration: 340, easing: Easing.out(Easing.cubic) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const closeInline = () => onClose?.();
+  function closeAnimated() {
+    p.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }, (done) => {
+      'worklet';
+      if (done) scheduleOnRN(closeInline);
+    });
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -95,7 +129,7 @@ export function ListingDetail({
       .then(({ data }) => setShop((data as { address: string | null; map_url: string | null } | null) ?? null));
   }, [shopSellerId]);
 
-  const back = () => (onClose ? onClose() : router.canGoBack() ? router.back() : router.replace('/'));
+  const back = () => (inline ? closeAnimated() : onClose ? onClose() : router.canGoBack() ? router.back() : router.replace('/'));
 
   if (state === 'loading') {
     return (
@@ -154,13 +188,8 @@ export function ListingDetail({
     go(() => router.push({ pathname: '/checkout/[id]', params: { id: card!.id } }));
   }
 
-  return (
-    <View style={styles.root}>
-      <ScrollView ref={scroller} contentContainerStyle={styles.scroll}>
-        <View style={[styles.column, { width: photoW }]}>
-          <ListingGallery card={card} width={photoW} height={photoW * 1.15} onOpen={setViewerAt} />
-
-          <View style={styles.sheet}>
+  const content = (
+          <View style={[styles.sheet, inline && styles.sheetInline]}>
             {reported ? (
               <View style={styles.reportedBanner}>
                 <Ionicons name="flag" size={18} color={colors.danger} />
@@ -255,6 +284,52 @@ export function ListingDetail({
             ) : null}
             <Recommendations card={card} onOpen={openOther} onAll={() => go(() => router.push('/catalog'))} />
           </View>
+  );
+  const topButtons = (
+    <>
+      <IconButton icon="chevron-back" label="Назад" onPress={back} />
+      <View style={styles.topRight}>
+        <IconButton icon="share-outline" label="Поделиться" onPress={onShare} />
+        {reported ? null : <IconButton icon={fav ? 'heart' : 'heart-outline'} label="В избранное" onPress={onFavorite} active={fav} />}
+      </View>
+    </>
+  );
+  const buyButton = card.is_mine ? (
+    <Text tone="dark">Это ваш букет</Text>
+  ) : (
+    <Button title={reported ? 'Жалоба отправлена' : soldOut ? 'Уже купили' : 'Купить'} disabled={blocked} onPress={onBuy} style={styles.buy} />
+  );
+
+  if (inline) {
+    return (
+      <>
+        <Animated.View style={[styles.inMedia, mediaStyle]}>
+          <StoryMedia card={card} progress={p} onZoom={setViewerAt} />
+          <Animated.View style={[StyleSheet.absoluteFill, infoStyle]} pointerEvents="none">
+            <CardInfo card={card} />
+          </Animated.View>
+        </Animated.View>
+        <Animated.View style={[styles.inSheet, { top: mediaOpen - radius.xl, height: H - mediaOpen + radius.xl }, sheetStyle]}>
+          <ScrollView ref={scroller} contentContainerStyle={styles.inScroll}>
+            {content}
+          </ScrollView>
+          <View style={styles.inBottom}>{buyButton}</View>
+        </Animated.View>
+        <Animated.View style={[styles.inTop, topStyle]} pointerEvents="box-none">
+          {topButtons}
+        </Animated.View>
+        <PhotoViewer urls={card.photos.map(photoUrl)} index={viewerAt ?? 0} visible={viewerAt !== null} onClose={() => setViewerAt(null)} />
+      </>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      <ScrollView ref={scroller} contentContainerStyle={styles.scroll}>
+        <View style={[styles.column, { width: photoW }]}>
+          <ListingGallery card={card} width={photoW} height={photoW * 1.15} onOpen={setViewerAt} />
+
+          {content}
         </View>
       </ScrollView>
 
@@ -267,21 +342,13 @@ export function ListingDetail({
 
       <SafeAreaView edges={['top']} style={styles.topBar} pointerEvents="box-none">
         <View style={[styles.topRow, { width: photoW }]} pointerEvents="box-none">
-          <IconButton icon="chevron-back" label="Назад" onPress={back} />
-          <View style={styles.topRight}>
-            <IconButton icon="share-outline" label="Поделиться" onPress={onShare} />
-            {reported ? null : <IconButton icon={fav ? 'heart' : 'heart-outline'} label="В избранное" onPress={onFavorite} active={fav} />}
-          </View>
+          {topButtons}
         </View>
       </SafeAreaView>
 
       <SafeAreaView edges={['bottom']} style={styles.bottom}>
         <View style={[styles.bottomRow, { width: photoW }]}>
-          {card.is_mine ? (
-            <Text tone="dark">Это ваш букет</Text>
-          ) : (
-            <Button title={reported ? 'Жалоба отправлена' : soldOut ? 'Уже купили' : 'Купить'} disabled={blocked} onPress={onBuy} style={styles.buy} />
-          )}
+          {buyButton}
         </View>
       </SafeAreaView>
     </View>
@@ -379,6 +446,12 @@ const useStyles = makeStyles((colors) => ({
   report: { marginTop: space.lg, gap: space.sm },
   reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.paperMuted },
+  sheetInline: { marginTop: 0, minHeight: 0 },
+  inMedia: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, overflow: 'hidden', backgroundColor: '#000' },
+  inSheet: { position: 'absolute', left: 0, right: 0, zIndex: 3, backgroundColor: colors.paper, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
+  inScroll: { paddingBottom: 110 },
+  inBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, backgroundColor: colors.paper },
+  inTop: { position: 'absolute', top: 14, left: 0, right: 0, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between', padding: space.lg },
   root: { flex: 1, backgroundColor: colors.paper },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { alignItems: 'center', paddingBottom: 140, backgroundColor: colors.paper },

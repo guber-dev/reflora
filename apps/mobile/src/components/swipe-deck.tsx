@@ -191,10 +191,38 @@ const DeckCard = forwardRef<
   );
 });
 
-function CardFace({ card }: { card: ListingCard }) {
+/** Price, title and shop over the bottom of the card (also drawn by the opening bouquet so the hand-over is seamless). */
+export function CardInfo({ card }: { card: ListingCard }) {
   const styles = useStyles();
   const colors = useColors();
   const discount = card.old_price_minor ? Math.round((1 - card.price_minor / card.old_price_minor) * 100) : 0;
+  return (
+    <View style={styles.info}>
+      <View style={styles.priceRow}>
+        <Text variant="title">{formatMoney(card.price_minor)}</Text>
+        {discount > 0 && card.old_price_minor ? (
+          <Text variant="body" tone="muted" style={styles.oldPrice}>{formatMoney(card.old_price_minor)}</Text>
+        ) : null}
+        {discount > 0 ? (
+          <View style={styles.discount}>
+            <Text variant="caption" style={styles.stampTextDark}>−{discount}%</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text variant="heading" numberOfLines={1}>{card.title}</Text>
+      <View style={styles.meta}>
+        <Ionicons name="storefront-outline" size={13} color={colors.textMuted} />
+        <Text variant="caption" tone="muted" numberOfLines={1} style={styles.metaText}>
+          {card.seller_name}
+        </Text>
+        {card.seller_verified ? <VerifiedBadge size={14} /> : null}
+      </View>
+    </View>
+  );
+}
+
+function CardFace({ card }: { card: ListingCard }) {
+  const styles = useStyles();
   return (
     <View style={styles.face}>
       <BouquetPhoto card={card} fade={false} />
@@ -203,27 +231,7 @@ function CardFace({ card }: { card: ListingCard }) {
           <Text variant="caption" style={styles.stampTextDark}>ТЕСТ</Text>
         </View>
       ) : null}
-      <View style={styles.info}>
-        <View style={styles.priceRow}>
-          <Text variant="title">{formatMoney(card.price_minor)}</Text>
-          {discount > 0 && card.old_price_minor ? (
-            <Text variant="body" tone="muted" style={styles.oldPrice}>{formatMoney(card.old_price_minor)}</Text>
-          ) : null}
-          {discount > 0 ? (
-            <View style={styles.discount}>
-              <Text variant="caption" style={styles.stampTextDark}>−{discount}%</Text>
-            </View>
-          ) : null}
-        </View>
-        <Text variant="heading" numberOfLines={1}>{card.title}</Text>
-        <View style={styles.meta}>
-          <Ionicons name="storefront-outline" size={13} color={colors.textMuted} />
-          <Text variant="caption" tone="muted" numberOfLines={1} style={styles.metaText}>
-            {card.seller_name}
-          </Text>
-          {card.seller_verified ? <VerifiedBadge size={14} /> : null}
-        </View>
-      </View>
+      <CardInfo card={card} />
     </View>
   );
 }
