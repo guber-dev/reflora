@@ -17,15 +17,18 @@ export function SellerModeProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const [seller, setSeller] = useState<MySeller | null | undefined>(undefined);
 
+  // Token refreshes (e.g. returning to the browser tab) create a new session object for the same user:
+  // key on the user id so the cabinet doesn't flash a spinner and unmount forms with typed text.
+  const userId = session?.user.id ?? null;
   const refreshSeller = useCallback(async () => {
-    if (!session) {
+    if (!userId) {
       setSeller(null);
       return null;
     }
     const s = await mySeller().catch(() => null);
     setSeller(s);
     return s;
-  }, [session]);
+  }, [userId]);
 
   useEffect(() => {
     setSeller(undefined);

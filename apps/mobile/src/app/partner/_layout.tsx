@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Head from 'expo-router/head';
 import { router, Tabs } from 'expo-router';
 import { ActivityIndicator, type ColorValue, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -32,17 +33,20 @@ export default function PartnerLayout() {
   if (loading || (session && seller === undefined)) {
     return (
       <Screen>
+        <Head><title>Flava Partner</title></Head>
         <View style={plain.center}>
           <ActivityIndicator color={colors.accent} />
         </View>
       </Screen>
     );
   }
-  if (!session) return <PartnerSignIn />;
-  if (!seller) return <RegisterShop />;
+  if (!session) return <><Head><title>Flava Partner</title></Head><PartnerSignIn /></>;
+  if (!seller) return <><Head><title>Flava Partner</title></Head><RegisterShop /></>;
 
   const wide = width >= 900;
   return (
+    <>
+    <Head><title>Flava Partner</title></Head>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -59,6 +63,7 @@ export default function PartnerLayout() {
       <Tabs.Screen name="listings" options={{ title: 'Букеты', tabBarIcon: icon('flower-outline') }} />
       <Tabs.Screen name="shop" options={{ title: 'Магазин', tabBarIcon: icon('storefront-outline') }} />
     </Tabs>
+    </>
   );
 }
 
