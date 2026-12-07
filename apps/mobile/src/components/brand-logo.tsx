@@ -3,7 +3,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
-const RATIO = 94 / 28;
+const RATIO = 3.29;
 
 export function BrandLogo({ height = 28, style }: { height?: number; style?: StyleProp<ImageStyle> }) {
   const { scheme } = useTheme();
