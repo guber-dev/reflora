@@ -10,6 +10,7 @@ import { makeStyles, useColors } from '@/theme/theme';
 import { Text } from './ui';
 
 const IMG = {
+  down: require('@/assets/images/heart-down.png'),
   sad: require('@/assets/images/heart-sad.png'),
   verysad: require('@/assets/images/heart-verysad.png'),
 };
@@ -25,7 +26,7 @@ export function HeartBanner() {
     <View style={styles.box}>
       <Image source={IMG[mood]} style={styles.img} resizeMode="contain" />
       <View style={styles.text}>
-        <Text variant="label">{mood === 'verysad' ? 'Сердце совсем загрустило' : 'Сердце скучает'}</Text>
+        <Text variant="label">{mood === 'verysad' ? 'Сердце совсем загрустило' : mood === 'sad' ? 'Сердцу грустно' : 'Сердце скучает'}</Text>
         <Text variant="caption" tone="muted">
           Вы давно не дарили цветы{daysSinceGift ? ` (${daysSinceGift} дн.)` : ''}. Порадуйте кого-нибудь.
         </Text>

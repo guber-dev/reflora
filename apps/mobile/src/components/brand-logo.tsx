@@ -6,6 +6,7 @@ import { useTheme } from '@/theme/theme';
 
 const HEART = {
   ok: require('@/assets/images/heart-ok.png'),
+  down: require('@/assets/images/heart-down.png'),
   sad: require('@/assets/images/heart-sad.png'),
   verysad: require('@/assets/images/heart-verysad.png'),
 };
