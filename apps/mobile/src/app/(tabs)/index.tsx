@@ -6,6 +6,7 @@ import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { BrandLogo } from '@/components/brand-logo';
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
+import { HeartBanner } from '@/components/heart-banner';
 import { ListingDetail } from '@/components/listing-detail';
 import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck';
 import { Screen, Text } from '@/components/ui';
@@ -162,6 +163,8 @@ export default function FeedScreen() {
           <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
         </Pressable>
       </View>
+
+      <HeartBanner />
 
       <View style={styles.body}>
         {loading ? (

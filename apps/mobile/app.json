@@ -52,6 +52,21 @@
           "imageWidth": 76
         }
       ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "IconSad",
+            "ios": "./assets/images/icon-sad.png",
+            "android": { "foregroundImage": "./assets/images/icon-sad-fg.png", "backgroundColor": "#FFFFFF" }
+          },
+          {
+            "name": "IconVerySad",
+            "ios": "./assets/images/icon-verysad.png",
+            "android": { "foregroundImage": "./assets/images/icon-verysad-fg.png", "backgroundColor": "#FFFFFF" }
+          }
+        ]
+      ],
       "expo-secure-store",
       "expo-sharing",
       "expo-apple-authentication",
