@@ -17,6 +17,15 @@
 - Загрузка в App Store Connect: `xcrun altool --upload-app --type ios -f <ipa> --apiKey <KEY_ID> --apiIssuer <ISSUER>` (ключ «Reflora EAS», .p8 лежит у владельца в `~/.appstoreconnect/private_keys`). `eas submit` не использовать (не настраивает ключ без диалога).
 - Карточка App Store, ревью-заметки, App Privacy: `listing.md` в общей папке проекта (`appstore/`).
 - iOS не продаёт тарифы (3.1.1). Отправка на ревью разрешена владельцем 2026-12-03.
+- Версию, «Что нового», привязку билда и отправку на ревью можно сделать без браузера: публичный App Store Connect API с JWT (ES256), подписанным тем же .p8 ключом.
+- Сборка: `cd apps/mobile && eas build --platform ios --profile production --local --non-interactive --output ~/reflora/<имя>.ipa` (buildNumber растёт сам, хранится в EAS).
+
+## OTA-обновления (EAS Update, с 1.0.1)
+- Приложение (с 1.0.1, билд 13+) при запуске скачивает новый JS-бандл, а применяет его на следующем запуске. Канал сборки production, runtimeVersion = версия приложения (policy appVersion).
+- Выпустить: `cd apps/mobile && eas update --channel production --platform ios --message "<что изменилось>"`. Обновление получат только сборки с той же версией (сейчас 1.0.1).
+- OTA подходит только для JS, текстов и картинок. Новый нативный пакет, плагин, разрешение или изменение app.json (иконки, домены) требует новой сборки и ревью; тогда поднимать версию (1.0.2), иначе старые сборки получат несовместимый бандл.
+- Откат: `eas update:rollback` или повторный `eas update` с предыдущего коммита.
+- Бесплатный тариф Expo: 1 000 пользователей, скачавших обновление за месяц, и 100 ГБ трафика. Сверх лимита ничего не списывается, обновления просто перестают доходить до новых пользователей.
 
 ## Домены и вход
 flava.world (основной), www → apex; reflora.me и www.reflora.me → 308 на flava.world. Supabase Site URL и Redirect URLs, Google OAuth origins и Apple Services ID настроены (детали `supabase-setup.md`). Старые TestFlight-сборки с applinks:reflora.me теряют universal links, новая сборка исправляет.
