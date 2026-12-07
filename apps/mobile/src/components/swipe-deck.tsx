@@ -35,6 +35,8 @@ type DeckProps = {
   onOpen: (card: ListingCard) => void;
   /** Photo of the opened bouquet the card should show (so closing the details returns to the same photo). */
   shown?: { id: string; index: number } | null;
+  /** Tap on the left/right edge of the top card: show another photo. */
+  onPhoto?: (card: ListingCard, index: number) => void;
 };
 
 /**
@@ -42,7 +44,7 @@ type DeckProps = {
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, shown }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, shown, onPhoto }, ref) {
   const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
@@ -75,6 +77,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
             onSwiped={onSwiped}
             onOpen={onOpen}
             photoIndex={shown?.id === card.id ? shown.index : 0}
+            onPhoto={onPhoto}
           />
         ))
         .reverse()}
@@ -87,7 +90,7 @@ type CardHandle = { fly: (action: DeckAction) => void };
 const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number>; photoIndex: number } & Omit<DeckProps, 'cards' | 'shown'>
->(function DeckCard({ card, depth, drag, onSwiped, onOpen, photoIndex }, ref) {
+>(function DeckCard({ card, depth, drag, onSwiped, onOpen, photoIndex, onPhoto }, ref) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
@@ -170,8 +173,13 @@ const DeckCard = forwardRef<
       <Animated.View style={[styles.card, cardStyle]} pointerEvents={isTop ? 'auto' : 'none'}>
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={() => {
+          onPress={(e) => {
             if (dragged.value || Math.abs(x.value) > 8) return;
+            // Edges switch photos, the middle opens the details.
+            const side = e.nativeEvent.locationX / width;
+            const last = card.photos.length - 1;
+            if (last > 0 && side < 0.3) return onPhoto?.(card, Math.max(0, photoIndex - 1));
+            if (last > 0 && side > 0.7) return onPhoto?.(card, Math.min(last, photoIndex + 1));
             onOpen(card);
           }}
           disabled={!isTop}
