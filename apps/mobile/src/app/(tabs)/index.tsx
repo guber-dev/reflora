@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { BrandLogo } from '@/components/brand-logo';
 import { CitySheet } from '@/components/city-sheet';
@@ -29,6 +30,10 @@ export default function FeedScreen() {
   const [cityOpen, setCityOpen] = useState(false);
   /** Bouquet opened in place over the feed (no page change). */
   const [opened, setOpened] = useState<ListingCard | null>(null);
+  /** 0 = card in the feed, 1 = details open; drives the in-place opening and fades the buttons. */
+  const openProgress = useSharedValue(0);
+  const [bodySize, setBodySize] = useState({ w: 0, h: 0 });
+  const actionsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - openProgress.value * 3) }));
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
   /** Last swipes of this session, newest last, so a mistaken swipe can be undone. */
@@ -146,8 +151,9 @@ export default function FeedScreen() {
 
   const onOpen = useCallback((card: ListingCard) => {
     track('listing_opened', { listing_id: card.id, source: 'feed' });
+    openProgress.value = 0;
     setOpened(card);
-  }, []);
+  }, [openProgress]);
 
   return (
     <Screen padded={false}>
@@ -168,7 +174,7 @@ export default function FeedScreen() {
         <HeartBanner />
       </View>
 
-      <View style={styles.body}>
+      <View style={styles.body} onLayout={(e) => setBodySize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.accent} />
@@ -187,7 +193,7 @@ export default function FeedScreen() {
           <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} />
         )}
         {cards.length > 0 && !loading ? (
-          <View style={styles.actions} pointerEvents="box-none">
+          <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
             {note ? (
               <Text variant="caption" tone="muted" style={styles.note}>
                 {note}
@@ -203,13 +209,18 @@ export default function FeedScreen() {
             <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
             <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
             <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
-          </View>
+          </Animated.View>
+        ) : null}
+        {opened && bodySize.h > 0 ? (
+          <ListingDetail
+            key={opened.id}
+            id={opened.id}
+            initial={opened}
+            onClose={() => setOpened(null)}
+            inline={{ progress: openProgress, width: bodySize.w, height: bodySize.h }}
+          />
         ) : null}
       </View>
-
-      <Modal visible={!!opened} animationType="slide" onRequestClose={() => setOpened(null)}>
-        {opened ? <ListingDetail id={opened.id} initial={opened} onClose={() => setOpened(null)} /> : null}
-      </Modal>
       <CitySheet visible={cityOpen} onClose={() => setCityOpen(false)} />
     </Screen>
   );
@@ -258,9 +269,9 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: space.xs + 2,
     borderRadius: 999,
   },
-  body: { flex: 1 },
+  body: { flex: 1, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { position: 'absolute', left: 0, right: 0, bottom: space.lg, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg },
+  actions: { zIndex: 2, position: 'absolute', left: 0, right: 0, bottom: space.lg, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg },
   note: { position: 'absolute', top: -space.xs, alignSelf: 'center' },
   round: {
     width: 64,

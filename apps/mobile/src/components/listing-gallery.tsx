@@ -85,7 +85,7 @@ export function ListingGallery({
   );
 }
 
-function VideoSlide({ uri, active }: { uri: string; active: boolean }) {
+export function VideoSlide({ uri, active, controls = true }: { uri: string; active: boolean; controls?: boolean }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = true;
@@ -94,7 +94,7 @@ function VideoSlide({ uri, active }: { uri: string; active: boolean }) {
     if (active) player.play();
     else player.pause();
   }, [active, player]);
-  return <VideoView player={player} style={styles.video} contentFit="cover" nativeControls fullscreenOptions={{ enable: true }} />;
+  return <VideoView player={player} style={styles.video} contentFit="cover" nativeControls={controls} fullscreenOptions={{ enable: true }} />;
 }
 
 const styles = StyleSheet.create({
