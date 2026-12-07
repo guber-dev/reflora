@@ -59,8 +59,8 @@ export default function PartnerLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Главная', tabBarIcon: icon('home-outline') }} />
-      <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('receipt-outline') }} />
-      <Tabs.Screen name="listings" options={{ title: 'Букеты', tabBarIcon: icon('flower-outline') }} />
+      <Tabs.Screen name="orders" options={{ title: 'Продажи', tabBarIcon: icon('receipt-outline') }} />
+      <Tabs.Screen name="listings" options={{ title: 'Товары', tabBarIcon: icon('flower-outline') }} />
       <Tabs.Screen name="shop" options={{ title: 'Магазин', tabBarIcon: icon('storefront-outline') }} />
     </Tabs>
     </>

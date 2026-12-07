@@ -78,6 +78,33 @@ async function verifyInitData(initData: string, botToken: string, maxAge: number
   }
 }
 
+/**
+ * Telegram Login Widget (website sign-in, used by the shop cabinet outside Telegram).
+ * https://core.telegram.org/widgets/login#checking-authorization : the secret key is SHA-256(bot token).
+ * The bot's domain must be set in BotFather (/setdomain).
+ */
+async function verifyWidget(data: Record<string, unknown>, botToken: string, maxAge: number): Promise<TgUser | null> {
+  const hash = typeof data.hash === 'string' ? data.hash.toLowerCase() : '';
+  if (!hash) return null;
+  const pairs: string[] = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (k === 'hash' || v === undefined || v === null) continue;
+    if (typeof v !== 'string' && typeof v !== 'number') return null;
+    pairs.push(`${k}=${v}`);
+  }
+  pairs.sort();
+  const secret = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(botToken));
+  const expected = toHex(await hmac(secret, pairs.join('\n')));
+  if (!safeEqual(expected, hash)) return null;
+  const authDate = Number(data.auth_date);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(authDate) || authDate > now + 60 || now - authDate > maxAge) return null;
+  const id = Number(data.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  return { id, first_name: str(data.first_name), last_name: str(data.last_name), username: str(data.username), photo_url: str(data.photo_url) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -89,14 +116,21 @@ Deno.serve(async (req) => {
   const maxAge = Number(Deno.env.get('TELEGRAM_AUTH_MAX_AGE') ?? 3600);
 
   let initData: unknown;
+  let widget: unknown;
   try {
-    initData = (await req.json())?.initData;
+    const body = await req.json();
+    initData = body?.initData;
+    widget = body?.widget;
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
-  if (typeof initData !== 'string' || !initData || initData.length > 8192) return json({ error: 'bad_request' }, 400);
-
-  const tg = await verifyInitData(initData, botToken, maxAge);
+  let tg: TgUser | null;
+  if (widget && typeof widget === 'object') {
+    tg = await verifyWidget(widget as Record<string, unknown>, botToken, maxAge);
+  } else {
+    if (typeof initData !== 'string' || !initData || initData.length > 8192) return json({ error: 'bad_request' }, 400);
+    tg = await verifyInitData(initData, botToken, maxAge);
+  }
   if (!tg) return json({ error: 'invalid_init_data' }, 401);
 
   const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });

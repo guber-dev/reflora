@@ -38,6 +38,8 @@ type AuthState = {
   signInWithApple: () => Promise<void>;
   /** Inside the Telegram Mini App: signs in with the Telegram account (verified on the server). */
   signInWithTelegram: () => Promise<void>;
+  /** Website sign-in with the Telegram Login Widget payload (shop cabinet outside Telegram). */
+  signInWithTelegramWidget: (user: Record<string, string | number>) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -78,6 +80,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (code) await rememberCode(code);
     const { data, error } = await supabase.functions.invoke<{ access_token: string; refresh_token: string }>('telegram-auth', {
       body: { initData },
+    });
+    if (error || !data?.access_token) throw error ?? new Error('Telegram sign-in failed');
+    const { data: set, error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+    if (sessionError) throw sessionError;
+    rememberSession(set.session);
+  }, []);
+
+  const signInWithTelegramWidget = useCallback(async (user: Record<string, string | number>) => {
+    const { data, error } = await supabase.functions.invoke<{ access_token: string; refresh_token: string }>('telegram-auth', {
+      body: { widget: user },
     });
     if (error || !data?.access_token) throw error ?? new Error('Telegram sign-in failed');
     const { data: set, error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
@@ -183,9 +195,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInWithApple,
       signInWithTelegram,
+      signInWithTelegramWidget,
       signOut,
     }),
-    [session, profile, loading, loadProfile, signInWithGoogle, signInWithApple, signInWithTelegram, signOut],
+    [session, profile, loading, loadProfile, signInWithGoogle, signInWithApple, signInWithTelegram, signInWithTelegramWidget, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

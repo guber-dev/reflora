@@ -7,19 +7,21 @@ import { AppState, Platform } from 'react-native';
 import { useAuth } from './auth';
 import { myOrders } from './orders';
 
-export type HeartMood = 'ok' | 'sad' | 'verysad';
+export type HeartMood = 'ok' | 'down' | 'sad' | 'verysad';
 
-/** Days without a gift: sad from 30, very sad from 60. Resets with a new order. */
-export const SAD_AFTER_DAYS = 30;
-export const VERY_SAD_AFTER_DAYS = 60;
+/** Days without a gift: a little sad from 7, sadder from 14, very sad from 30. Resets with a new order. */
+export const DOWN_AFTER_DAYS = 7;
+export const SAD_AFTER_DAYS = 14;
+export const VERY_SAD_AFTER_DAYS = 30;
 
-const ICON: Record<HeartMood, string | null> = { ok: null, sad: 'IconSad', verysad: 'IconVerySad' };
+const ICON: Record<HeartMood, string | null> = { ok: null, down: 'IconDown', sad: 'IconSad', verysad: 'IconVerySad' };
 const GIFT_STATUSES = ['awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup', 'completed'];
 
 export function moodForDays(days: number | null): HeartMood {
   if (days === null) return 'ok'; // never ordered: nothing to be sad about yet
   if (days >= VERY_SAD_AFTER_DAYS) return 'verysad';
   if (days >= SAD_AFTER_DAYS) return 'sad';
+  if (days >= DOWN_AFTER_DAYS) return 'down';
   return 'ok';
 }
 
