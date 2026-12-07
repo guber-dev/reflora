@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { VideoSlide } from '@/components/listing-gallery';
@@ -9,30 +9,37 @@ import { type ListingCard, videoUrl } from '@/lib/listings';
 /**
  * Bouquet media in the style of Instagram stories: one photo (or the video) at a time,
  * tap the left part to go back, the right part to go forward. Segments on top show where you are.
- * `progress` (0 = card in the feed, 1 = details open) fades the segments in.
  */
 export function StoryMedia({
   card,
   progress,
   onZoom,
+  initial = 0,
+  onIndex,
 }: {
   card: Pick<ListingCard, 'id' | 'photos' | 'tags' | 'video'>;
   progress: SharedValue<number>;
   onZoom?: (photoIndex: number) => void;
+  initial?: number;
+  onIndex?: (i: number) => void;
 }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(initial);
   const photoSlides = card.photos.length || 1;
   const hasVideo = !!card.video;
   const total = photoSlides + (hasVideo ? 1 : 0);
   const isVideo = hasVideo && i === photoSlides;
 
-  useEffect(() => setI(0), [card.id]);
-
-  const barsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, progress.value * 2 - 1) }));
+  useEffect(() => onIndex?.(i), [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      {isVideo ? <VideoSlide uri={videoUrl(card.video!)} active controls={false} /> : <BouquetPhoto card={card} index={i} fade={false} />}
+      {/* All photos stay mounted (hidden) so switching is instant and nothing reloads. */}
+      {Array.from({ length: photoSlides }, (_, k) => (
+        <View key={k} style={[StyleSheet.absoluteFill, { opacity: !isVideo && k === i ? 1 : 0 }]}>
+          <BouquetPhoto card={card} index={k} fade={false} />
+        </View>
+      ))}
+      {isVideo ? <VideoSlide uri={videoUrl(card.video!)} active controls={false} /> : null}
       {total > 1 ? (
         <>
           <Pressable
@@ -49,13 +56,19 @@ export function StoryMedia({
       ) : card.photos.length ? (
         <Pressable accessibilityLabel="Открыть фото" onPress={() => onZoom?.(0)} style={StyleSheet.absoluteFill} />
       ) : null}
-      {total > 1 ? (
-        <Animated.View style={[styles.bars, barsStyle]} pointerEvents="none">
-          {Array.from({ length: total }, (_, k) => (
-            <View key={k} style={[styles.bar, k <= i && styles.barOn]} />
-          ))}
-        </Animated.View>
-      ) : null}
+      <StoryBars total={total} index={i} />
+    </View>
+  );
+}
+
+/** Segments on top of the media: how many photos/videos there are and which one is shown. Same place in the feed card and the opened bouquet. */
+export function StoryBars({ total, index }: { total: number; index: number }) {
+  if (total < 2) return null;
+  return (
+    <View style={styles.bars} pointerEvents="none">
+      {Array.from({ length: total }, (_, k) => (
+        <View key={k} style={[styles.bar, k <= index && styles.barOn]} />
+      ))}
     </View>
   );
 }

@@ -50,7 +50,8 @@ const styles = StyleSheet.create({
 
 /** Warm the image cache for cards that are about to be shown. */
 export function prefetchPhotos(cards: Pick<ListingCard, 'photos'>[]) {
-  const urls = cards.flatMap((c) => (c.photos[0] ? [photoUrl(c.photos[0])] : []));
+  // The next two cards may be opened or surface first: warm all their photos, others only the first.
+  const urls = cards.flatMap((c, i) => (i < 2 ? c.photos : c.photos.slice(0, 1)).map(photoUrl));
   if (urls.length) Image.prefetch(urls, 'memory-disk').catch(() => undefined);
 }
 

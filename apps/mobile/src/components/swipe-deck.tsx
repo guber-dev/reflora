@@ -13,6 +13,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { BouquetPhoto, gradient, prefetchPhotos } from '@/components/bouquet-photo';
+import { StoryBars } from '@/components/story-media';
 import { Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
@@ -32,6 +33,8 @@ type DeckProps = {
   cards: ListingCard[];
   onSwiped: (card: ListingCard, action: DeckAction) => void;
   onOpen: (card: ListingCard) => void;
+  /** Photo of the opened bouquet the card should show (so closing the details returns to the same photo). */
+  shown?: { id: string; index: number } | null;
 };
 
 /**
@@ -39,7 +42,7 @@ type DeckProps = {
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, shown }, ref) {
   const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
@@ -71,6 +74,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
             drag={drag}
             onSwiped={onSwiped}
             onOpen={onOpen}
+            photoIndex={shown?.id === card.id ? shown.index : 0}
           />
         ))
         .reverse()}
@@ -82,8 +86,8 @@ type CardHandle = { fly: (action: DeckAction) => void };
 
 const DeckCard = forwardRef<
   CardHandle,
-  { card: ListingCard; depth: number; drag: SharedValue<number> } & Omit<DeckProps, 'cards'>
->(function DeckCard({ card, depth, drag, onSwiped, onOpen }, ref) {
+  { card: ListingCard; depth: number; drag: SharedValue<number>; photoIndex: number } & Omit<DeckProps, 'cards' | 'shown'>
+>(function DeckCard({ card, depth, drag, onSwiped, onOpen, photoIndex }, ref) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
@@ -174,7 +178,7 @@ const DeckCard = forwardRef<
           accessibilityElementsHidden={!isTop}
           importantForAccessibility={isTop ? 'auto' : 'no-hide-descendants'}
           accessibilityLabel={`Открыть: ${card.title}`}>
-          <CardFace card={card} />
+          <CardFace card={card} photoIndex={photoIndex} />
         </Pressable>
         {isTop ? (
           <>
@@ -221,16 +225,17 @@ export function CardInfo({ card }: { card: ListingCard }) {
   );
 }
 
-function CardFace({ card }: { card: ListingCard }) {
+function CardFace({ card, photoIndex }: { card: ListingCard; photoIndex: number }) {
   const styles = useStyles();
   return (
     <View style={styles.face}>
-      <BouquetPhoto card={card} fade={false} />
+      <BouquetPhoto card={card} index={Math.min(photoIndex, Math.max(0, card.photos.length - 1))} fade={false} />
       {card.seller_is_demo ? (
         <View style={styles.demo}>
           <Text variant="caption" style={styles.stampTextDark}>ТЕСТ</Text>
         </View>
       ) : null}
+      <StoryBars total={card.photos.length + (card.video ? 1 : 0)} index={photoIndex} />
       <CardInfo card={card} />
     </View>
   );

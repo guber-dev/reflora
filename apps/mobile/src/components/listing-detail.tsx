@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ListingGallery } from '@/components/listing-gallery';
@@ -37,6 +38,8 @@ export function ListingDetail({
   initial,
   onClose,
   inline,
+  photoIndex,
+  onPhotoIndex,
 }: {
   id: string;
   initial?: ListingCard | null;
@@ -47,6 +50,9 @@ export function ListingDetail({
    * the feed card's size. Must be rendered as a child of the (clipping) feed body.
    */
   inline?: { progress: SharedValue<number>; width: number; height: number };
+  /** Inline only: photo the media starts on, and a callback when it changes (the feed card follows). */
+  photoIndex?: number;
+  onPhotoIndex?: (i: number) => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -69,7 +75,8 @@ export function ListingDetail({
   const p = inline?.progress ?? idle;
   const H = inline?.height ?? 0;
   const mediaOpen = Math.round(H * 0.5);
-  const mediaStyle = useAnimatedStyle(() => ({ height: interpolate(p.value, [0, 1], [H, mediaOpen]) }));
+  // The first frames fade in over the identical feed card, so a not yet painted image never shows as a flash.
+  const mediaStyle = useAnimatedStyle(() => ({ height: interpolate(p.value, [0, 1], [H, mediaOpen]), opacity: Math.min(1, 0.4 + p.value * 30) }));
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: interpolate(p.value, [0, 1], [H - (mediaOpen - radius.xl), 0]) }],
   }));
@@ -80,6 +87,24 @@ export function ListingDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const closeInline = () => onClose?.();
+  // Pull the top of the sheet down to close: the media grows back to the full card as you drag.
+  const pull = usePanGesture({
+    onUpdate: (e) => {
+      'worklet';
+      p.value = Math.max(0, Math.min(1, 1 - Math.max(0, e.translationY) / Math.max(1, H - mediaOpen)));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (e.translationY > 70 || e.velocityY > 700) {
+        p.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (done) => {
+          'worklet';
+          if (done) scheduleOnRN(closeInline);
+        });
+      } else {
+        p.value = withSpring(1);
+      }
+    },
+  });
   function closeAnimated() {
     p.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }, (done) => {
       'worklet';
@@ -304,12 +329,17 @@ export function ListingDetail({
     return (
       <>
         <Animated.View style={[styles.inMedia, mediaStyle]}>
-          <StoryMedia card={card} progress={p} onZoom={setViewerAt} />
+          <StoryMedia key={card.id} card={card} progress={p} onZoom={setViewerAt} initial={card.id === firstId ? (photoIndex ?? 0) : 0} onIndex={card.id === firstId ? onPhotoIndex : undefined} />
           <Animated.View style={[StyleSheet.absoluteFill, infoStyle]} pointerEvents="none">
             <CardInfo card={card} />
           </Animated.View>
         </Animated.View>
         <Animated.View style={[styles.inSheet, { top: mediaOpen - radius.xl, height: H - mediaOpen + radius.xl }, sheetStyle]}>
+          <GestureDetector gesture={pull}>
+            <View style={styles.inHandle} accessibilityLabel="Потяните вниз, чтобы закрыть">
+              <View style={styles.inGrip} />
+            </View>
+          </GestureDetector>
           <ScrollView ref={scroller} contentContainerStyle={styles.inScroll}>
             {content}
           </ScrollView>
@@ -450,6 +480,8 @@ const useStyles = makeStyles((colors) => ({
   inMedia: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, overflow: 'hidden', backgroundColor: '#000' },
   inSheet: { position: 'absolute', left: 0, right: 0, zIndex: 3, backgroundColor: colors.paper, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
   inScroll: { paddingBottom: 110 },
+  inHandle: { height: 40, alignItems: 'center', paddingTop: space.sm },
+  inGrip: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.paperMuted, opacity: 0.5 },
   inBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, backgroundColor: colors.paper },
   inTop: { position: 'absolute', top: 14, left: 0, right: 0, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between', padding: space.lg },
   root: { flex: 1, backgroundColor: colors.paper },

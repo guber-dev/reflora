@@ -32,6 +32,8 @@ export default function FeedScreen() {
   const [opened, setOpened] = useState<ListingCard | null>(null);
   /** 0 = card in the feed, 1 = details open; drives the in-place opening and fades the buttons. */
   const openProgress = useSharedValue(0);
+  /** Photo the opened bouquet is on, so the feed card shows the same one after closing. */
+  const [shown, setShown] = useState<{ id: string; index: number } | null>(null);
   const [bodySize, setBodySize] = useState({ w: 0, h: 0 });
   const actionsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - openProgress.value * 3) }));
   const seen = useRef<string[]>([]);
@@ -152,6 +154,7 @@ export default function FeedScreen() {
   const onOpen = useCallback((card: ListingCard) => {
     track('listing_opened', { listing_id: card.id, source: 'feed' });
     openProgress.value = 0;
+    setShown((s) => (s?.id === card.id ? s : { id: card.id, index: 0 }));
     setOpened(card);
   }, [openProgress]);
 
@@ -190,7 +193,7 @@ export default function FeedScreen() {
             secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
           />
         ) : (
-          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} />
+          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} shown={shown} />
         )}
         {cards.length > 0 && !loading ? (
           <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
@@ -216,6 +219,8 @@ export default function FeedScreen() {
             key={opened.id}
             id={opened.id}
             initial={opened}
+            photoIndex={shown?.id === opened.id ? shown.index : 0}
+            onPhotoIndex={(index) => setShown({ id: opened.id, index })}
             onClose={() => setOpened(null)}
             inline={{ progress: openProgress, width: bodySize.w, height: bodySize.h }}
           />
