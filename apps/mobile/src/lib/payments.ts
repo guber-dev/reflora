@@ -7,6 +7,7 @@ import { supabase } from './supabase';
  */
 
 export type PaymentDetails = {
+  id: string;
   seller_id: string;
   qr_image_path: string | null;
   bank: string | null;
@@ -37,15 +38,29 @@ export async function privateImageUrl(bucket: 'seller-qr' | 'payment-receipts', 
   return data?.signedUrl ?? null;
 }
 
-export async function myPaymentDetails(sellerId: string): Promise<PaymentDetails | null> {
-  const { data, error } = await supabase.from('seller_payment_details').select('*').eq('seller_id', sellerId).maybeSingle();
+export type PaymentOption = Omit<PaymentDetails, 'seller_id'> & { id: string };
+
+export async function myPaymentDetails(sellerId: string): Promise<PaymentDetails[]> {
+  const { data, error } = await supabase
+    .from('seller_payment_details')
+    .select('*')
+    .eq('seller_id', sellerId)
+    .order('position')
+    .order('updated_at');
   if (error) throw error;
-  return (data as PaymentDetails) ?? null;
+  return (data as PaymentDetails[]) ?? [];
+}
+
+/** Requisites the buyer can choose from for their own order (QR codes of different banks). */
+export async function orderPaymentOptions(order: string): Promise<PaymentOption[]> {
+  const { data, error } = await supabase.rpc('get_order_payment_options', { p_order: order });
+  if (error) return [];
+  return (data as PaymentOption[]) ?? [];
 }
 
 export async function savePaymentDetails(
   sellerId: string,
-  input: { qrPath: string | null; newQr: PickedImage | null; bank: string; holder: string; account: string; note: string },
+  input: { id: string | null; qrPath: string | null; newQr: PickedImage | null; bank: string; holder: string; account: string; note: string },
 ): Promise<PaymentDetails> {
   const qr = input.newQr ? await uploadPrivate('seller-qr', 'qr-', input.newQr) : input.qrPath;
   const row = {
@@ -56,12 +71,21 @@ export async function savePaymentDetails(
     account: input.account.trim() || null,
     note: input.note.trim() || null,
   };
-  const { data, error } = await supabase.from('seller_payment_details').upsert(row).select('*').single();
+  const q = input.id
+    ? supabase.from('seller_payment_details').update(row).eq('id', input.id)
+    : supabase.from('seller_payment_details').insert(row);
+  const { data, error } = await q.select('*').single();
   if (error) throw error;
   if (input.newQr && input.qrPath && input.qrPath !== qr) {
     await supabase.storage.from('seller-qr').remove([input.qrPath]);
   }
   return data as PaymentDetails;
+}
+
+export async function deletePaymentDetails(id: string, qrPath: string | null) {
+  const { error } = await supabase.from('seller_payment_details').delete().eq('id', id);
+  if (error) throw error;
+  if (qrPath) await supabase.storage.from('seller-qr').remove([qrPath]);
 }
 
 export async function uploadReceipt(file: PickedImage) {

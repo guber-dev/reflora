@@ -30,7 +30,7 @@ export default function SalesScreen() {
     useCallback(() => {
       if (!seller) return;
       mySales().then(setSales).catch(() => setSales([]));
-      myPaymentDetails(seller.id).then((d) => setHasPayment(!!d)).catch(() => {});
+      myPaymentDetails(seller.id).then((d) => setHasPayment(d.length > 0)).catch(() => {});
     }, [seller]),
   );
 
