@@ -34,6 +34,7 @@ export default function CatalogScreen() {
   }, [selected, sort]);
 
   const filterTags = useMemo(() => tags.filter((t) => t.kind === 'flower' || t.kind === 'format'), [tags]);
+  const extraTags = useMemo(() => tags.filter((t) => t.kind === 'extra'), [tags]);
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
@@ -62,6 +63,16 @@ export default function CatalogScreen() {
               <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
             ))}
           </View>
+          {extraTags.length ? (
+            <>
+              <Text variant="label" tone="muted">Не только цветы</Text>
+              <View style={styles.wrap}>
+                {extraTags.map((t) => (
+                  <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
+                ))}
+              </View>
+            </>
+          ) : null}
           {selected.length ? (
             <Pressable onPress={() => setSelected([])}>
               <Text variant="label" tone="accent">Сбросить фильтры</Text>

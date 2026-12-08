@@ -322,6 +322,7 @@ function ListingForm({
       { title: 'Цвет', items: tags.filter((t) => t.kind === 'color') },
       { title: 'Формат', items: tags.filter((t) => t.kind === 'format') },
       { title: 'Стиль', items: tags.filter((t) => t.kind === 'style') },
+      { title: 'Не только цветы', items: tags.filter((t) => t.kind === 'extra') },
     ],
     [tags],
   );

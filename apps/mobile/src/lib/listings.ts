@@ -1,6 +1,6 @@
 import { publicUrl, supabase } from './supabase';
 
-export type Tag = { id: string; kind: 'flower' | 'color' | 'style' | 'format'; slug: string; name: string };
+export type Tag = { id: string; kind: 'flower' | 'color' | 'style' | 'format' | 'extra'; slug: string; name: string };
 
 export type ListingCard = {
   id: string;
