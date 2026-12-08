@@ -4,6 +4,7 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } fr
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -44,15 +45,21 @@ function RootStack() {
     welcomeSeen().then(setWelcomeDone);
   }, []);
 
-  useEffect(() => {
-    if (!loading && welcomeDone !== null) SplashScreen.hideAsync();
-  }, [loading, welcomeDone]);
-
   // First launch: benefit slides. After sign-in: the profile questionnaire, once.
   // Shared links, sign-in, legal pages and the admin are never interrupted.
   const top = segments[0] as string | undefined;
   const welcomeRedirected = useRef(false);
   const welcomeVisited = useRef(false);
+  const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i', 'link', 'partner', 'shop', 'plans', 'sale', 'seller-help'];
+  // The feed must never flash before the slides or the questionnaire: keep the splash/cover until we are on them.
+  const redirecting =
+    loading ||
+    welcomeDone === null ||
+    (!welcomeDone && (!top || top === '(tabs)') && !welcomeVisited.current) ||
+    (welcomeDone && !!session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? ''));
+  useEffect(() => {
+    if (!redirecting) SplashScreen.hideAsync();
+  }, [redirecting]);
   useEffect(() => {
     if (loading || welcomeDone === null) return;
     if (!welcomeDone) {
@@ -64,7 +71,6 @@ function RootStack() {
       }
       return; // the questionnaire waits until the slides are done
     }
-    const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i', 'link', 'partner', 'shop', 'plans', 'sale', 'seller-help'];
     if (session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? '')) {
       router.push('/onboarding');
     }
@@ -94,6 +100,7 @@ function RootStack() {
       <Stack.Screen name="legal/privacy" />
       <Stack.Screen name="link" />
     </Stack>
+    {redirecting ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} /> : null}
     </>
   );
 }
