@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { EmptyState } from '@/components/empty-state';
 import { Button, Input, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { myPaymentDetails, type PickedImage, privateImageUrl, savePaymentDetails } from '@/lib/payments';
+import { deletePaymentDetails, myPaymentDetails, type PaymentDetails, type PickedImage, privateImageUrl, savePaymentDetails } from '@/lib/payments';
 import { useSellerMode } from '@/lib/seller-mode';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -20,6 +20,10 @@ export default function ShopPaymentScreen() {
   const { seller } = useSellerMode();
   const { session, loading: authLoading } = useAuth();
   const [loaded, setLoaded] = useState(false);
+  const [items, setItems] = useState<PaymentDetails[]>([]);
+  const [previews, setPreviews] = useState<Record<string, string | null>>({});
+  const [editing, setEditing] = useState<boolean>(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [qrPath, setQrPath] = useState<string | null>(null);
   const [qrPreview, setQrPreview] = useState<string | null>(null);
   const [newQr, setNewQr] = useState<PickedImage | null>(null);
@@ -29,24 +33,49 @@ export default function ShopPaymentScreen() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+
+  async function load() {
+    if (!seller) return;
+    try {
+      const list = await myPaymentDetails(seller.id);
+      setItems(list);
+      const urls: Record<string, string | null> = {};
+      await Promise.all(list.map(async (d) => { urls[d.id] = d.qr_image_path ? await privateImageUrl('seller-qr', d.qr_image_path) : null; }));
+      setPreviews(urls);
+      setEditing(list.length === 0);
+    } catch {
+      setError('Не получилось загрузить реквизиты');
+    } finally {
+      setLoaded(true);
+    }
+  }
 
   useEffect(() => {
-    if (!seller) return;
-    myPaymentDetails(seller.id)
-      .then(async (d) => {
-        if (d) {
-          setQrPath(d.qr_image_path);
-          setBank(d.bank ?? '');
-          setHolder(d.holder_name ?? '');
-          setAccount(d.account ?? '');
-          setNote(d.note ?? '');
-          if (d.qr_image_path) setQrPreview(await privateImageUrl('seller-qr', d.qr_image_path));
-        }
-      })
-      .catch(() => setError('Не получилось загрузить реквизиты'))
-      .finally(() => setLoaded(true));
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seller]);
+
+  function startEdit(d: PaymentDetails | null) {
+    setEditId(d?.id ?? null);
+    setQrPath(d?.qr_image_path ?? null);
+    setQrPreview(d ? previews[d.id] ?? null : null);
+    setNewQr(null);
+    setBank(d?.bank ?? '');
+    setHolder(d?.holder_name ?? '');
+    setAccount(d?.account ?? '');
+    setNote(d?.note ?? '');
+    setError(null);
+    setEditing(true);
+  }
+
+  async function remove(d: PaymentDetails) {
+    try {
+      await deletePaymentDetails(d.id, d.qr_image_path);
+      await load();
+    } catch {
+      setError('Не получилось удалить');
+    }
+  }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/partner/shop'));
 
@@ -79,7 +108,6 @@ export default function ShopPaymentScreen() {
     if (r.canceled) return;
     setNewQr({ uri: r.assets[0].uri, mime: r.assets[0].mimeType });
     setQrPreview(r.assets[0].uri);
-    setSaved(false);
   }
 
   async function save() {
@@ -89,10 +117,9 @@ export default function ShopPaymentScreen() {
     }
     setBusy(true);
     try {
-      const d = await savePaymentDetails(seller!.id, { qrPath, newQr, bank, holder, account, note });
-      setQrPath(d.qr_image_path);
-      setNewQr(null);
-      setSaved(true);
+      await savePaymentDetails(seller!.id, { id: editId, qrPath, newQr, bank, holder, account, note });
+      await load();
+      setEditing(false);
     } catch {
       setError('Не получилось сохранить. Попробуйте ещё раз.');
     } finally {
@@ -110,6 +137,29 @@ export default function ShopPaymentScreen() {
         Покупатель переводит деньги сразу вам по этому QR, без посредников и комиссии Flava. Потом прикладывает чек, а вы подтверждаете заказ в «Продажах».
       </Text>
 
+      {!editing ? (
+        <View style={styles.form}>
+          {items.map((d) => (
+            <View key={d.id} style={styles.card}>
+              {previews[d.id] ? <Image source={{ uri: previews[d.id]! }} style={styles.thumb} contentFit="contain" /> : null}
+              <View style={styles.cardText}>
+                <Text variant="heading">{d.bank || 'QR-код'}</Text>
+                {d.holder_name ? <Text tone="muted">{d.holder_name}</Text> : null}
+                {d.account ? <Text tone="muted">{d.account}</Text> : null}
+                <View style={styles.cardActions}>
+                  <Button title="Изменить" variant="ghost" onPress={() => startEdit(d)} />
+                  <Button title="Удалить" variant="ghost" onPress={() => remove(d)} />
+                </View>
+              </View>
+            </View>
+          ))}
+          {error ? <Text tone="danger">{error}</Text> : null}
+          {items.length < 5 ? <Button title="Добавить ещё QR другого банка" onPress={() => startEdit(null)} /> : null}
+          <Text variant="caption" tone="faint">Покупатель сам выберет, в какой банк ему удобнее перевести.</Text>
+        </View>
+      ) : null}
+
+      {editing ? (<>
       <Pressable onPress={pick} style={styles.qrBox}>
         {qrPreview ? (
           <Image source={{ uri: qrPreview }} style={styles.qr} contentFit="contain" />
@@ -130,9 +180,10 @@ export default function ShopPaymentScreen() {
         <Input label="Подсказка покупателю (необязательно)" value={note} onChangeText={setNote} maxLength={300} multiline placeholder="Например: перевод по номеру телефона в Mbank" />
         <Text variant="caption" tone="faint">Реквизиты видит только покупатель, оформивший заказ. На странице магазина их нет.</Text>
         {error ? <Text tone="danger">{error}</Text> : null}
-        {saved && !error ? <Text tone="accent">Сохранено</Text> : null}
         <Button title="Сохранить" onPress={save} loading={busy} />
+        {items.length > 0 ? <Button title="Отмена" variant="ghost" onPress={() => setEditing(false)} /> : null}
       </View>
+      </>) : null}
     </Screen>
   );
 }
@@ -146,4 +197,8 @@ const useStyles = makeStyles((colors) => ({
   qr: { width: '100%', aspectRatio: 1, backgroundColor: '#fff' },
   qrEmpty: { aspectRatio: 1.4, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.xl },
   form: { gap: space.md, marginTop: space.lg },
+  card: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.surface },
+  thumb: { width: 96, height: 96, backgroundColor: '#fff', borderRadius: radius.md },
+  cardText: { flex: 1, gap: 2 },
+  cardActions: { flexDirection: 'row', marginLeft: -space.md },
 }));

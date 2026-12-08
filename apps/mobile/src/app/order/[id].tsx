@@ -12,7 +12,7 @@ import { formatMoney } from '@/lib/format';
 import { photoUrl } from '@/lib/listings';
 import { open2gis } from '@/lib/maps';
 import { cancelOrder, claimPayment, fetchOrder, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
-import { type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
+import { orderPaymentOptions, type PaymentOption, type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -41,6 +41,9 @@ export default function OrderScreen() {
   const [missing, setMissing] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PickedImage | null>(null);
+  const [options, setOptions] = useState<PaymentOption[]>([]);
+  const [optQr, setOptQr] = useState<Record<string, string | null>>({});
+  const [chosen, setChosen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const o = await fetchOrder(id!);
@@ -51,6 +54,13 @@ export default function OrderScreen() {
     if (!p?.qr_image_path) setQr(null);
     else if (p.payment_mode === 'direct') setQr(await privateImageUrl('seller-qr', p.qr_image_path));
     else setQr(qrUrl(p.qr_image_path));
+    if (p?.payment_mode === 'direct' && o.status === 'created') {
+      const list = await orderPaymentOptions(id!);
+      setOptions(list);
+      const urls: Record<string, string | null> = {};
+      await Promise.all(list.map(async (d) => { urls[d.id] = d.qr_image_path ? await privateImageUrl('seller-qr', d.qr_image_path) : null; }));
+      setOptQr(urls);
+    }
   }, [id]);
 
   useEffect(() => {
@@ -81,6 +91,9 @@ export default function OrderScreen() {
 
   const expired = order.status === 'created' && timer?.left === 0;
   const direct = payment?.payment_mode === 'direct';
+  const opt = options.find((x) => x.id === chosen) ?? options[0] ?? null;
+  const shownQr = direct && opt ? optQr[opt.id] ?? null : qr;
+  const shown = direct && opt ? { bank: opt.bank, holder_name: opt.holder_name, account: opt.account, note: opt.note } : payment;
 
   async function pickReceipt() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
@@ -141,23 +154,38 @@ export default function OrderScreen() {
           {direct && payment?.seller_name ? (
             <Text tone="darkMuted" style={styles.centerText}>Перевод напрямую магазину «{payment.seller_name}»</Text>
           ) : null}
-          {qr ? (
-            <Image source={{ uri: qr }} style={styles.qr} contentFit="contain" />
+          {direct && options.length > 1 ? (
+            <View style={styles.chips}>
+              <Text variant="caption" tone="darkMuted" style={styles.centerText}>Выберите банк, в который удобнее перевести</Text>
+              <View style={styles.chipRow}>
+                {options.map((x, i) => {
+                  const on = x.id === (opt?.id ?? null);
+                  return (
+                    <Pressable key={x.id} onPress={() => setChosen(x.id)} style={[styles.chip, on && styles.chipOn]}>
+                      <Text variant="label" tone={on ? 'accent' : 'dark'}>{x.bank || `QR ${i + 1}`}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+          {shownQr ? (
+            <Image source={{ uri: shownQr }} style={styles.qr} contentFit="contain" />
           ) : (
             <View style={[styles.qr, styles.qrEmpty]}>
               <Ionicons name="qr-code-outline" size={64} color={colors.paperMuted} />
               <Text tone="darkMuted" style={styles.centerText}>
-                {direct && payment?.account ? 'Переведите по реквизитам ниже.' : 'QR-код не загружен. Напишите продавцу.'}
+                {direct && shown?.account ? 'Переведите по реквизитам ниже.' : 'QR-код не загружен. Напишите продавцу.'}
               </Text>
             </View>
           )}
-          {payment?.bank || payment?.holder_name ? (
-            <Text tone="dark" style={styles.centerText}>{[payment.bank, payment.holder_name].filter(Boolean).join(' · ')}</Text>
+          {shown?.bank || shown?.holder_name ? (
+            <Text tone="dark" style={styles.centerText}>{[shown?.bank, shown?.holder_name].filter(Boolean).join(' · ')}</Text>
           ) : null}
-          {payment?.account ? (
-            <Text variant="heading" tone="dark" selectable style={styles.centerText}>{payment.account}</Text>
+          {shown?.account ? (
+            <Text variant="heading" tone="dark" selectable style={styles.centerText}>{shown?.account}</Text>
           ) : null}
-          {payment?.note ? <Text variant="caption" tone="darkMuted" style={styles.centerText}>{payment.note}</Text> : null}
+          {shown?.note ? <Text variant="caption" tone="darkMuted" style={styles.centerText}>{shown.note}</Text> : null}
           <Text variant="caption" tone="darkMuted" style={styles.centerText}>
             В комментарии к переводу укажите: {payment?.reference ?? `Flava ${order.number}`}
           </Text>
@@ -271,6 +299,10 @@ const useStyles = makeStyles((colors) => ({
   payBox: { marginTop: space.xl, backgroundColor: colors.paper, borderRadius: radius.xl, padding: space.xl, gap: space.md },
   amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   qr: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: '#fff' },
+  chips: { gap: space.sm },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  chip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.paperMuted },
+  chipOn: { borderColor: colors.accent },
   qrEmpty: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
   actions: { marginTop: space.xl, gap: space.sm },
   receipt: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
