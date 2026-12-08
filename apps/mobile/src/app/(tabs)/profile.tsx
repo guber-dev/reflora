@@ -187,11 +187,11 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
-      <Pressable accessibilityRole="button" onPress={() => contactSupport('Здравствуйте! Вопрос по Flava: ').catch(() => undefined)} style={styles.row}>
+      <Pressable accessibilityRole="button" onPress={() => contactSupport().catch(() => undefined)} style={styles.row}>
         <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.accent} />
         <View style={styles.rowText}>
           <Text variant="heading">Поддержка</Text>
-          <Text variant="caption" tone="muted">Напишите нам в WhatsApp</Text>
+          <Text variant="caption" tone="muted">Напишите нам в Telegram</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>

@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { SellerContact } from '@/components/seller-contact';
 import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
+import { contactSupport } from '@/lib/support';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { photoUrl } from '@/lib/listings';
@@ -202,6 +203,9 @@ export default function OrderScreen() {
       ) : null}
       {expired ? (
         <Button title="Забронировать снова" onPress={() => run('extend')} loading={busy === 'extend'} style={styles.cta} />
+      ) : null}
+      {expired && !direct ? (
+        <Button title="Написать в поддержку" variant="secondary" icon={<Ionicons name="paper-plane-outline" size={18} color={colors.text} />} onPress={() => contactSupport().catch(() => undefined)} />
       ) : null}
       {order.status === 'awaiting_confirmation' ? (
         <Text tone="muted" style={styles.sub}>
