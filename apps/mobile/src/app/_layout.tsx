@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TelegramBridge } from '@/components/telegram-bridge';
+import { ToastHost } from '@/components/toast-host';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
@@ -100,6 +101,7 @@ function RootStack() {
       <Stack.Screen name="legal/privacy" />
       <Stack.Screen name="link" />
     </Stack>
+    <ToastHost />
     {redirecting ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} /> : null}
     </>
   );

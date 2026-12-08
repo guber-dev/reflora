@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { ThemePicker } from '@/components/theme-picker';
 import { Button, Screen, Text } from '@/components/ui';
+import { showToast } from '@/lib/toast';
 import { useAuth } from '@/lib/auth';
 import { accountLabel, deleteMyAccount } from '@/lib/account';
 import { myAdminRole } from '@/lib/admin';
@@ -126,6 +127,7 @@ export default function ProfileScreen() {
             onPress={async () => {
               await Clipboard.setStringAsync(inviteLink);
               setCopied(true);
+              showToast('Скопировано');
             }}
             style={styles.copy}>
             <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={colors.accentText} />
@@ -141,6 +143,7 @@ export default function ProfileScreen() {
             onPress={async () => {
               const r = await shareLink('favorites', null, 'Мои любимые букеты в Flava').catch(() => null);
               setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
+              if (r === 'copied') showToast('Ссылка скопирована');
             }}>
             <Text variant="label" tone="accent">Поделиться</Text>
           </Pressable>
