@@ -2,8 +2,8 @@
 // plus a link to the shop cabinet. Telegram calls this URL; the reply goes back in the webhook response itself.
 //
 // Telegram signs each call with X-Telegram-Bot-Api-Secret-Token = a value derived from the bot token, so only
-// Telegram can make the bot speak. Connecting the webhook: POST { "action": "setup" } once (idempotent: it can
-// only point the bot at this same function).
+// Telegram can make the bot speak. The webhook is set once by hand (setWebhook with that secret, see docs/ops.md);
+// there is deliberately no public setup action here.
 // Secrets: TELEGRAM_BOT_TOKEN (shared with telegram-auth). Deploy with "Verify JWT" OFF.
 
 const APP_URL = 'https://app.flava.world';
@@ -38,27 +38,15 @@ Deno.serve(async (req) => {
   if (!botToken) return new Response('not_configured', { status: 500 });
   const secret = await webhookSecret(botToken);
 
+  // Only Telegram knows the secret.
+  if (!safeEqual(req.headers.get('X-Telegram-Bot-Api-Secret-Token') ?? '', secret)) return new Response('forbidden', { status: 403 });
+
   let body: Record<string, any>;
   try {
     body = await req.json();
   } catch {
     return new Response('bad_request', { status: 400 });
   }
-
-  // One-time setup: point the bot's webhook at this function.
-  if (body.action === 'setup') {
-    const self = `${Deno.env.get('SUPABASE_URL')}/functions/v1/telegram-bot`;
-    const r = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: self, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true }),
-    });
-    const res = await r.json().catch(() => ({}));
-    return Response.json({ ok: !!res.ok, description: res.description ?? null });
-  }
-
-  // From here on only Telegram, which knows the secret.
-  if (!safeEqual(req.headers.get('X-Telegram-Bot-Api-Secret-Token') ?? '', secret)) return new Response('forbidden', { status: 403 });
 
   const msg = body.message;
   if (!msg?.chat?.id || msg.chat.type !== 'private') return ok();
