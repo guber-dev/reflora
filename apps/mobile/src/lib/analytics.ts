@@ -31,6 +31,7 @@ export type EventName =
   | 'instagram_opened'
   | 'site_opened'
   | 'seller_contact'
+  | 'order_chat_fallback'
   | 'map_opened'
   | 'seller_mode_switched'
   | 'become_seller_started';
