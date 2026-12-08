@@ -31,6 +31,9 @@ function startPath(param: string | undefined): string {
   return m[1] === 'l' ? `/listing/${m[2]}` : `/${m[1]}/${m[2]}`;
 }
 
+// Store links for the "download the app" buttons. Android: add { text: '🤖 Скачать для Android', url: '<Google Play link>' } here.
+const STORES = [{ text: '🍎 Скачать для iOS', url: 'https://apps.apple.com/app/id6841113547' }];
+
 const BOT_URL = 'https://t.me/app_flava_bot';
 const WHATSAPP_URL = 'https://wa.me/996551565382';
 
@@ -54,6 +57,7 @@ const mainKeyboard = (param?: string) => ({
   inline_keyboard: [
     [{ text: '💐 Открыть Flava', web_app: { url: `${APP_URL}${startPath(param)}` } }],
     [{ text: 'Кабинет магазина', url: PARTNER_URL }],
+    ...STORES.map((s) => [s]),
     [{ text: '💬 Написать в поддержку', url: `${BOT_URL}?start=support` }],
   ],
 });

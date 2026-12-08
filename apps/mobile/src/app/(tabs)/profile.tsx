@@ -18,7 +18,7 @@ import { mySavedAddresses } from '@/lib/onboarding';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
-import { contactSupport } from '@/lib/support';
+import { APP_STORES, contactSupport, openStore } from '@/lib/support';
 import { isTelegram, miniAppLink } from '@/lib/telegram';
 
 import { radius, space } from '@/theme/tokens';
@@ -175,6 +175,19 @@ export default function ProfileScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
+
+      {isTelegram()
+        ? APP_STORES.map((s) => (
+            <Pressable key={s.label} accessibilityRole="button" onPress={() => openStore(s.url).catch(() => undefined)} style={styles.row}>
+              <Ionicons name={s.icon} size={20} color={colors.accent} />
+              <View style={styles.rowText}>
+                <Text variant="heading">Скачать приложение для {s.label}</Text>
+                <Text variant="caption" tone="muted">Удобнее и быстрее, чем в Telegram</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ))
+        : null}
 
       {isTelegram() ? (
         <Pressable accessibilityRole="button" onPress={() => startAccountLink().catch(() => undefined)} style={styles.row}>
