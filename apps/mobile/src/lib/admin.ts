@@ -225,3 +225,58 @@ export async function mergeAccounts(from: string, to: string) {
   const { error } = await supabase.rpc('admin_merge_accounts', { p_from: from, p_to: to });
   if (error) throw mergeError(error);
 }
+
+// Реестр всех зарегистрированных магазинов (читается напрямую, админу открыт RLS на sellers/listings/подписки).
+export type AdminShopRow = {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  created_at: string;
+  verified_at: string | null;
+  address: string | null;
+  instagram: string | null;
+  contact_whatsapp: string | null;
+  contact_telegram: string | null;
+  phone: string | null;
+  plan: string | null;
+  listings_total: number;
+  listings_active: number;
+};
+
+export async function adminAllShops(): Promise<AdminShopRow[]> {
+  const sellersRes = await supabase
+    .from('sellers')
+    .select(
+      'id,name,type,status,created_at,verified_at,address,instagram,contact_whatsapp,contact_telegram,is_demo,' +
+        'listings(status),shop_verification_requests(phone,created_at)',
+    )
+    .eq('type', 'shop')
+    .eq('is_demo', false)
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (sellersRes.error) throw sellersRes.error;
+  const subsRes = await supabase
+    .from('seller_subscriptions')
+    .select('seller_id,plan_id,ends_at')
+    .eq('status', 'active')
+    .gt('ends_at', new Date().toISOString());
+  const planBySeller = new Map<string, string>();
+  for (const s of (subsRes.data ?? []) as { seller_id: string; plan_id: string }[]) planBySeller.set(s.seller_id, s.plan_id);
+
+  type Raw = Omit<AdminShopRow, 'phone' | 'plan' | 'listings_total' | 'listings_active'> & {
+    listings: { status: string }[] | null;
+    shop_verification_requests: { phone: string; created_at: string }[] | null;
+  };
+  return ((sellersRes.data ?? []) as unknown as Raw[]).map((s) => {
+    const reqs = [...(s.shop_verification_requests ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const { listings, shop_verification_requests: _r, ...rest } = s;
+    return {
+      ...rest,
+      phone: reqs[0]?.phone ?? null,
+      plan: planBySeller.get(s.id) ?? null,
+      listings_total: listings?.length ?? 0,
+      listings_active: listings?.filter((l) => l.status === 'active').length ?? 0,
+    };
+  });
+}
