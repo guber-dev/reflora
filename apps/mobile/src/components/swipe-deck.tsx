@@ -21,11 +21,12 @@ import type { ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-/** What a swipe means: right = like (goes to favorites), left = dislike (skip). */
+/** What a swipe means: right = like (goes to favorites), left = dislike (skip), up = buy (opens the bouquet, the card stays). */
 export type DeckAction = 'like' | 'skip';
 export type SwipeDeckHandle = { swipe: (action: DeckAction) => void };
 
 const THRESHOLD_X = 110;
+const THRESHOLD_Y = 100;
 /** Cards kept mounted under the top one, so their photos are decoded before they surface. */
 const STACK = 3;
 
@@ -33,6 +34,8 @@ type DeckProps = {
   cards: ListingCard[];
   onSwiped: (card: ListingCard, action: DeckAction) => void;
   onOpen: (card: ListingCard) => void;
+  /** Swipe up: go to buying this bouquet. */
+  onBuy?: (card: ListingCard) => void;
   /** Photo of the opened bouquet the card should show (so closing the details returns to the same photo). */
   shown?: { id: string; index: number } | null;
   /** Tap on the left/right edge of the top card: show another photo. */
@@ -44,7 +47,7 @@ type DeckProps = {
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, shown, onPhoto }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, onBuy, shown, onPhoto }, ref) {
   const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
@@ -75,6 +78,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
             depth={i}
             drag={drag}
             onSwiped={onSwiped}
+            onBuy={onBuy}
             onOpen={onOpen}
             photoIndex={shown?.id === card.id ? shown.index : 0}
             onPhoto={onPhoto}
@@ -90,7 +94,7 @@ type CardHandle = { fly: (action: DeckAction) => void };
 const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number>; photoIndex: number } & Omit<DeckProps, 'cards' | 'shown'>
->(function DeckCard({ card, depth, drag, onSwiped, onOpen, photoIndex, onPhoto }, ref) {
+>(function DeckCard({ card, depth, drag, onSwiped, onOpen, onBuy, photoIndex, onPhoto }, ref) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
@@ -134,7 +138,13 @@ const DeckCard = forwardRef<
     },
     onDeactivate: (e) => {
       'worklet';
-      if (e.translationX > THRESHOLD_X || e.velocityX > 900) fly('like');
+      const upward = -e.translationY > THRESHOLD_Y || e.velocityY < -900;
+      if (upward && Math.abs(e.translationY) > Math.abs(e.translationX) && onBuy) {
+        x.value = withSpring(0);
+        y.value = withSpring(0);
+        drag.value = withSpring(0);
+        scheduleOnRN(onBuy, card);
+      } else if (e.translationX > THRESHOLD_X || e.velocityX > 900) fly('like');
       else if (e.translationX < -THRESHOLD_X || e.velocityX < -900) fly('skip');
       else {
         x.value = withSpring(0);

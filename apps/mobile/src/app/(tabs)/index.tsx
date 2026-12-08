@@ -133,6 +133,12 @@ export default function FeedScreen() {
     track('listing_opened', { listing_id: top.id, source: 'feed_buy' });
     setOpened(top);
   }, [top]);
+  // Swipe up on the card: same as the «Купить» button.
+  const onSwipeBuy = useCallback((card: ListingCard) => {
+    track('swipe', { direction: 'buy', listing_id: card.id });
+    track('listing_opened', { listing_id: card.id, source: 'swipe_up' });
+    setOpened(card);
+  }, []);
 
   const onShare = useCallback(async () => {
     if (!top) return;
@@ -193,7 +199,7 @@ export default function FeedScreen() {
             secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
           />
         ) : (
-          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} shown={shown} onPhoto={(c, index) => setShown({ id: c.id, index })} />
+          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} onBuy={onSwipeBuy} shown={shown} onPhoto={(c, index) => setShown({ id: c.id, index })} />
         )}
         {cards.length > 0 && !loading ? (
           <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
