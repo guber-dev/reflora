@@ -1,12 +1,16 @@
-// Contacting Flava support (the business WhatsApp shown on the landing page).
+// Contacting Flava support: the Telegram bot @app_flava_bot (buyers and shops write there, the owner answers in Telegram).
 import { Linking } from 'react-native';
 
-import { openInBrowser } from './telegram';
+import { telegramWebApp } from './telegram';
 
-const SUPPORT_WHATSAPP = '996551565382';
+export const SUPPORT_BOT_URL = 'https://t.me/app_flava_bot?start=support';
 
-export async function contactSupport(text: string) {
-  const url = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`;
-  if (await openInBrowser(url)) return; // inside Telegram
-  await Linking.openURL(url);
+/** Opens the support chat with the bot. The argument (old WhatsApp prefill) is ignored. */
+export async function contactSupport(_text?: string) {
+  const app = await telegramWebApp();
+  if (app) {
+    app.openTelegramLink(SUPPORT_BOT_URL); // inside Telegram: stays in the app
+    return;
+  }
+  await Linking.openURL(SUPPORT_BOT_URL);
 }
