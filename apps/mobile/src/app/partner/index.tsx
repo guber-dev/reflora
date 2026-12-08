@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Button, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
+import { contactSupport } from '@/lib/support';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansEnabled, plansPurchasable } from '@/lib/plans';
 import { useSellerMode } from '@/lib/seller-mode';
 import { myListings, type MyListing } from '@/lib/selling';
@@ -122,6 +123,13 @@ export default function SellerHomeScreen() {
         <View style={styles.flex}>
           <Text variant="label">Продажи и аналитика</Text>
           <Text variant="caption" tone="muted">Заказы, просмотры, избранное</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => contactSupport().catch(() => undefined)} style={styles.card}>
+        <View style={styles.flex}>
+          <Text variant="label">Поддержка</Text>
+          <Text variant="caption" tone="muted">Вопрос или проблема: напишите нам в Telegram</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>

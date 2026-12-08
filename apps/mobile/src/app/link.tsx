@@ -156,7 +156,7 @@ export default function LinkScreen() {
           <Button
             title="Написать в поддержку"
             variant="secondary"
-            icon={<Ionicons name="logo-whatsapp" size={18} color={colors.text} />}
+            icon={<Ionicons name="paper-plane-outline" size={18} color={colors.text} />}
             onPress={() => contactSupport(`Здравствуйте! Прошу объединить мой аккаунт Telegram${who?.username ? ` @${who.username}` : ''} с аккаунтом Google/Apple в Flava.`)}
             style={styles.support}
           />
