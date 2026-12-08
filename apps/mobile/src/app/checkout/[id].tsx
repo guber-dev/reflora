@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
+import { SellerContact } from '@/components/seller-contact';
 import { Button, backButtonStyle, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, createOrder, myAddresses, orderErrorText } from '@/lib/orders';
@@ -28,6 +30,8 @@ export default function CheckoutScreen() {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The shop has not added its own QR yet: the buyer arranges payment in a chat with the shop.
+  const [chatShop, setChatShop] = useState<{ name: string; whatsapp: string | null; telegram: string | null } | null>(null);
 
   useEffect(() => {
     if (authLoading) return; // wait for the stored session before deciding the user is signed out
@@ -73,7 +77,14 @@ export default function CheckoutScreen() {
       track('order_created', { listing_id: card!.id, delivery: mode, total_minor: total });
       router.replace({ pathname: '/order/[id]', params: { id: order } });
     } catch (e) {
-      setError(orderErrorText(e));
+      const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
+      if (m.includes('seller payment details')) {
+        const { data } = await supabase.from('sellers').select('name, contact_whatsapp, contact_telegram').eq('id', card!.seller_id).maybeSingle();
+        track('order_chat_fallback', { listing_id: card!.id });
+        setChatShop({ name: data?.name ?? card!.seller_name, whatsapp: data?.contact_whatsapp ?? null, telegram: data?.contact_telegram ?? null });
+      } else {
+        setError(orderErrorText(e));
+      }
     } finally {
       setBusy(false);
     }
@@ -131,7 +142,25 @@ export default function CheckoutScreen() {
       </View>
 
       {error ? <Text tone="danger" style={styles.hint}>{error}</Text> : null}
-      <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
+      {chatShop ? (
+        <View>
+          <Text variant="heading" style={styles.hint}>Закажите через чат с магазином</Text>
+          <Text tone="muted" style={styles.hint}>
+            У магазина «{chatShop.name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.
+          </Text>
+          {chatShop.whatsapp || chatShop.telegram ? (
+            <SellerContact
+              whatsapp={chatShop.whatsapp}
+              telegram={chatShop.telegram}
+              message={`Здравствуйте! Хочу заказать «${card.title}» за ${formatMoney(total)} (нашёл(а) в Flava).`}
+            />
+          ) : (
+            <Text tone="muted" style={styles.hint}>Контакты магазина не указаны. Попробуйте другой букет.</Text>
+          )}
+        </View>
+      ) : (
+        <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
+      )}
       <Text variant="caption" tone="faint" style={styles.legal}>
         Букет бронируется за вами на время оплаты, таймер покажем на следующем шаге. Оплата — переводом магазину по его QR-коду. После перевода прикрепите чек, магазин подтвердит заказ.
       </Text>
