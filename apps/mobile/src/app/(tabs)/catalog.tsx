@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
@@ -20,6 +21,7 @@ export default function CatalogScreen() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState<SortKey>('new');
+  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ListingCard[] | null>(null);
 
   useEffect(() => {
@@ -38,18 +40,35 @@ export default function CatalogScreen() {
     <Screen padded={false}>
       <View style={styles.head}>
         <Text variant="title">Каталог</Text>
+        <Pressable accessibilityRole="button" onPress={() => setOpen((v) => !v)} style={styles.filterBtn}>
+          <Ionicons name="options-outline" size={18} color={colors.accent} />
+          <Text variant="label" tone="accent">
+            Фильтры{selected.length ? ` · ${selected.length}` : ''}
+          </Text>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.accent} />
+        </Pressable>
       </View>
-      <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {sorts.map((s) => (
-            <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
-          ))}
-          <View style={styles.sep} />
-          {filterTags.map((t) => (
-            <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
-          ))}
-        </ScrollView>
-      </View>
+      {open ? (
+        <View style={styles.panel}>
+          <Text variant="label" tone="muted">Сортировка</Text>
+          <View style={styles.wrap}>
+            {sorts.map((s) => (
+              <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
+            ))}
+          </View>
+          <Text variant="label" tone="muted">Цветы и формат</Text>
+          <View style={styles.wrap}>
+            {filterTags.map((t) => (
+              <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
+            ))}
+          </View>
+          {selected.length ? (
+            <Pressable onPress={() => setSelected([])}>
+              <Text variant="label" tone="accent">Сбросить фильтры</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {items === null ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
@@ -71,9 +90,10 @@ export default function CatalogScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  head: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md },
-  chips: { paddingHorizontal: space.xl, gap: space.sm, paddingBottom: space.md },
-  sep: { width: 1, backgroundColor: colors.border, marginHorizontal: space.xs },
+  head: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
+  panel: { paddingHorizontal: space.xl, paddingBottom: space.md, gap: space.sm },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.lg },
   row: { gap: space.md },

@@ -156,7 +156,7 @@ export default function ProfileScreen() {
           ))}
         </View>
       ) : (
-        <Text tone="muted">Смахните букет вверх в ленте, и он появится здесь.</Text>
+        <Text tone="muted">Смахните букет вправо в ленте, и он появится здесь.</Text>
       )}
       {favorites.length > FAV_PREVIEW ? (
         <Button

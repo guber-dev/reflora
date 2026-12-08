@@ -11,7 +11,7 @@ import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { photoUrl } from '@/lib/listings';
 import { open2gis } from '@/lib/maps';
-import { cancelOrder, claimPayment, fetchOrder, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
+import { cancelOrder, claimPayment, extendOrderHold, fetchOrder, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
 import { orderPaymentOptions, type PaymentOption, type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -36,7 +36,7 @@ export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
-  const [busy, setBusy] = useState<null | 'claim' | 'cancel'>(null);
+  const [busy, setBusy] = useState<null | 'claim' | 'cancel' | 'extend'>(null);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
@@ -100,7 +100,7 @@ export default function OrderScreen() {
     if (!r.canceled) setReceipt({ uri: r.assets[0].uri, mime: r.assets[0].mimeType });
   }
 
-  async function run(kind: 'claim' | 'cancel') {
+  async function run(kind: 'claim' | 'cancel' | 'extend') {
     setError(null);
     setBusy(kind);
     try {
@@ -112,13 +112,15 @@ export default function OrderScreen() {
         const path = receipt ? await uploadReceipt(receipt) : null;
         await claimPayment(order!.id, path);
         track('payment_claimed', { order_number: order!.number });
+      } else if (kind === 'extend') {
+        await extendOrderHold(order!.id);
       } else {
         await cancelOrder(order!.id, 'buyer_cancelled');
         track('order_cancelled', { order_number: order!.number, by: 'buyer' });
       }
       await load();
     } catch {
-      setError(kind === 'claim' ? 'Время брони истекло или заказ уже изменился.' : 'Не получилось отменить заказ.');
+      setError(kind === 'claim' ? 'Время брони истекло или заказ уже изменился.' : kind === 'extend' ? 'Букет уже забронировал другой покупатель.' : 'Не получилось отменить заказ.');
     } finally {
       setBusy(null);
     }
@@ -195,8 +197,11 @@ export default function OrderScreen() {
 
       {expired ? (
         <Text tone="danger" style={styles.sub}>
-          Время брони истекло. Если вы уже перевели деньги, напишите {direct ? 'магазину' : 'в поддержку'}.
+          Время брони истекло. Если букет ещё свободен, забронируйте его снова. Если вы уже перевели деньги, напишите {direct ? 'магазину' : 'в поддержку'}.
         </Text>
+      ) : null}
+      {expired ? (
+        <Button title="Забронировать снова" onPress={() => run('extend')} loading={busy === 'extend'} style={styles.cta} />
       ) : null}
       {order.status === 'awaiting_confirmation' ? (
         <Text tone="muted" style={styles.sub}>

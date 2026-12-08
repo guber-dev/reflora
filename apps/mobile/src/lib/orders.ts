@@ -130,6 +130,11 @@ export async function claimPayment(order: string, receiptPath: string | null = n
   if (error) throw error;
 }
 
+export async function extendOrderHold(order: string) {
+  const { error } = await supabase.rpc('extend_order_hold', { p_order: order });
+  if (error) throw error;
+}
+
 export async function cancelOrder(order: string, reason?: string) {
   const { error } = await supabase.rpc('cancel_order', { p_order: order, p_reason: reason ?? null });
   if (error) throw error;
