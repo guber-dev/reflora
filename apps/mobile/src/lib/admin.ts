@@ -280,3 +280,50 @@ export async function adminAllShops(): Promise<AdminShopRow[]> {
     };
   });
 }
+
+export type UsersStats = {
+  total: number;
+  new_1d: number;
+  new_7d: number;
+  new_30d: number;
+  dau: number;
+  wau: number;
+  mau: number;
+  blocked: number;
+  by_provider: Record<string, number>;
+  by_platform: Record<string, number>;
+  by_onboarding: Record<string, number>;
+  by_gender: Record<string, number>;
+  with_orders: number;
+  with_favorites: number;
+  with_swipes: number;
+  daily_signups: { day: string; n: number }[];
+};
+
+export async function adminUsersStats(): Promise<UsersStats> {
+  const { data, error } = await supabase.rpc('admin_users_stats');
+  if (error) throw error;
+  return data as UsersStats;
+}
+
+export type AdminUserRow = {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  provider: string;
+  tg: string | null;
+  platform: string | null;
+  gender: string | null;
+  onboarding_status: string;
+  status: string;
+  orders: number;
+  favorites: number;
+};
+
+export async function adminUsersList(search: string, offset = 0, limit = 50): Promise<{ total: number; rows: AdminUserRow[] }> {
+  const { data, error } = await supabase.rpc('admin_users_list', { p_search: search || null, p_limit: limit, p_offset: offset });
+  if (error) throw error;
+  return data as { total: number; rows: AdminUserRow[] };
+}
