@@ -1,7 +1,9 @@
 // Active colour theme: the user picks light, dark or "as on the device" in the profile.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform, StyleSheet, useColorScheme } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTelegramColorScheme } from '@/lib/telegram';
 
@@ -55,7 +57,32 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   }, [preference]);
 
   const pref = preference ?? 'system';
-  const scheme: ColorScheme = pref === 'system' ? (system === 'light' ? 'light' : 'dark') : pref;
+  const target: ColorScheme = pref === 'system' ? (system === 'light' ? 'light' : 'dark') : pref;
+
+  // Soft theme change: a veil in the new background colour fades in, the palette swaps underneath, the veil fades out.
+  const [applied, setApplied] = useState<ColorScheme | null>(null);
+  const veil = useSharedValue(0);
+  useEffect(() => {
+    if (preference === null) return;
+    if (applied === null) {
+      setApplied(target);
+      return;
+    }
+    if (applied === target) {
+      veil.value = withTiming(0, { duration: 200 });
+      return;
+    }
+    const settle = () => {
+      setApplied(target);
+      veil.value = withTiming(0, { duration: 320 });
+    };
+    veil.value = withTiming(1, { duration: 170 }, (done) => {
+      if (done) scheduleOnRN(settle);
+    });
+  }, [target, preference, applied, veil]);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
+
+  const scheme: ColorScheme = applied ?? target;
   const colors = palettes[scheme];
 
   useEffect(() => {
@@ -82,7 +109,14 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   // Native reads the saved choice asynchronously; the splash screen stays up meanwhile.
   if (preference === null) return null;
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>
+      <View style={styles.root}>
+        {children}
+        <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: palettes[target].bg }, veilStyle]} />
+      </View>
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {
@@ -92,6 +126,11 @@ export function useTheme() {
 export function useColors(): Palette {
   return useContext(ThemeContext).colors;
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  veil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000 },
+});
 
 type StyleInput = Parameters<typeof StyleSheet.create>[0];
 

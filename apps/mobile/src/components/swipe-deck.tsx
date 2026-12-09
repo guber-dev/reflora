@@ -19,7 +19,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
-import { makeStyles, useColors } from '@/theme/theme';
+import { makeStyles } from '@/theme/theme';
 
 /** What a swipe means: right = like (goes to favorites), left = dislike (skip), up = buy (opens the bouquet, the card stays). */
 export type DeckAction = 'like' | 'skip';
@@ -29,6 +29,8 @@ const THRESHOLD_X = 110;
 const THRESHOLD_Y = 100;
 /** Cards kept mounted under the top one, so their photos are decoded before they surface. */
 const STACK = 3;
+/** Bottom strip of the card (action buttons + margin): a tap there never opens the bouquet, so a miss next to a button does nothing. */
+const SAFE_ZONE = 76 + 16 * 2 + 12;
 
 type DeckProps = {
   cards: ListingCard[];
@@ -99,6 +101,7 @@ const DeckCard = forwardRef<
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  const cardH = useRef(0);
   // Set while the finger drags the card, so the release of a swipe is not taken as a tap
   // (on the web the Pressable underneath otherwise opens the bouquet).
   const dragged = useSharedValue(false);
@@ -183,8 +186,12 @@ const DeckCard = forwardRef<
       <Animated.View style={[styles.card, cardStyle]} pointerEvents={isTop ? 'auto' : 'none'}>
         <Pressable
           style={StyleSheet.absoluteFill}
+          onLayout={(e) => {
+            cardH.current = e.nativeEvent.layout.height;
+          }}
           onPress={(e) => {
             if (dragged.value || Math.abs(x.value) > 8) return;
+            if (cardH.current && e.nativeEvent.locationY > cardH.current - SAFE_ZONE) return;
             // Edges switch photos, the middle opens the details.
             const side = e.nativeEvent.locationX / width;
             const last = card.photos.length - 1;
@@ -216,14 +223,13 @@ const DeckCard = forwardRef<
 /** Price, title and shop over the bottom of the card (also drawn by the opening bouquet so the hand-over is seamless). */
 export function CardInfo({ card }: { card: ListingCard }) {
   const styles = useStyles();
-  const colors = useColors();
   const discount = card.old_price_minor ? Math.round((1 - card.price_minor / card.old_price_minor) * 100) : 0;
   return (
     <View style={styles.info}>
       <View style={styles.priceRow}>
-        <Text variant="title">{formatMoney(card.price_minor)}</Text>
+        <Text variant="title" style={styles.onPhoto}>{formatMoney(card.price_minor)}</Text>
         {discount > 0 && card.old_price_minor ? (
-          <Text variant="body" tone="muted" style={styles.oldPrice}>{formatMoney(card.old_price_minor)}</Text>
+          <Text variant="body" style={[styles.onPhotoSoft, styles.oldPrice]}>{formatMoney(card.old_price_minor)}</Text>
         ) : null}
         {discount > 0 ? (
           <View style={styles.discount}>
@@ -231,10 +237,10 @@ export function CardInfo({ card }: { card: ListingCard }) {
           </View>
         ) : null}
       </View>
-      <Text variant="heading" numberOfLines={1}>{card.title}</Text>
+      <Text variant="heading" numberOfLines={1} style={styles.onPhoto}>{card.title}</Text>
       <View style={styles.meta}>
-        <Ionicons name="storefront-outline" size={13} color={colors.textMuted} />
-        <Text variant="caption" tone="muted" numberOfLines={1} style={styles.metaText}>
+        <Ionicons name="storefront-outline" size={14} color="rgba(255,255,255,0.9)" />
+        <Text variant="label" numberOfLines={1} style={[styles.onPhotoSoft, styles.metaText]}>
           {card.seller_name}
         </Text>
         {card.seller_verified ? <VerifiedBadge size={14} /> : null}
@@ -269,12 +275,15 @@ const useStyles = makeStyles((colors) => ({
     right: 0,
     bottom: 0,
     padding: space.xl,
-    paddingTop: space.xxxl,
+    paddingTop: 110,
     // Room for the action buttons (76px) that overlay the photo, plus their bottom margin.
     paddingBottom: 76 + space.lg * 2,
     gap: space.xs,
-    ...gradient('linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.85))', 'transparent'),
+    ...gradient('linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.9))', 'transparent'),
   },
+  // Always light text with a shadow: the card sits on a photo in both themes.
+  onPhoto: { color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  onPhotoSoft: { color: 'rgba(255,255,255,0.88)', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   oldPrice: { textDecorationLine: 'line-through' },
   discount: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
