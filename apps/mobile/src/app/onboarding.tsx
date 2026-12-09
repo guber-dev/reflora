@@ -20,7 +20,9 @@ import {
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-const STEPS = ['gender', 'flowers', 'birthday', 'addresses'] as const;
+const ALL_STEPS = ['gender', 'flowers', 'birthday', 'addresses'] as const;
+// First run is short: addresses are asked at the first delivery order (and can be edited in the profile).
+const FIRST_RUN_STEPS = ALL_STEPS.slice(0, 3);
 const PRESET_LABELS = ['Дом', 'Работа'];
 
 let draftSeq = 0;
@@ -33,6 +35,7 @@ export default function OnboardingScreen() {
   const editing = edit === '1';
   const { session, profile, refreshProfile } = useAuth();
 
+  const STEPS: readonly (typeof ALL_STEPS)[number][] = editing ? ALL_STEPS : FIRST_RUN_STEPS;
   const [step, setStep] = useState(0);
   // Editing from the profile starts on a summary of what is saved; each row opens just that question.
   const [summary, setSummary] = useState(editing);

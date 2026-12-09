@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
@@ -20,7 +20,7 @@ import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
 import { APP_STORES, contactSupport, openStore } from '@/lib/support';
-import { isTelegram, miniAppLink } from '@/lib/telegram';
+import { isTelegram, miniAppLink, openInBrowser } from '@/lib/telegram';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -238,25 +238,31 @@ export default function ProfileScreen() {
   );
 }
 
-/** Shops work in a separate cabinet. On iOS this is plain text: the app sells nothing to shops. */
+/** Shops work in a separate web cabinet: a card in the profile style that opens it in the browser. */
 function ShopsNote() {
   const styles = useStyles();
-  if (Platform.OS === 'ios') {
-    return (
-      <Text variant="caption" tone="faint" style={styles.shopsNote}>
-        У вас цветочный магазин? Кабинет для магазинов: {config.partnerUrl.replace(/^https?:\/\//, '')}
-      </Text>
-    );
-  }
+  const colors = useColors();
   return (
-    <Pressable accessibilityRole="link" onPress={() => router.push('/partner')} style={styles.shopsNote}>
-      <Text variant="caption" tone="muted">У вас цветочный магазин? <Text variant="caption" tone="accent">Flava для магазинов</Text></Text>
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Кабинет для магазинов"
+      onPress={async () => {
+        if (await openInBrowser(config.partnerUrl)) return; // inside Telegram
+        await Linking.openURL(config.partnerUrl);
+      }}
+      style={({ pressed }) => [styles.row, styles.shopsCard, pressed && { opacity: 0.85 }]}>
+      <Ionicons name="storefront-outline" size={20} color={colors.accent} />
+      <View style={styles.rowText}>
+        <Text variant="heading">У вас цветочный магазин?</Text>
+        <Text variant="caption" tone="muted">Кабинет для магазинов · {config.partnerUrl.replace(/^https?:\/\//, '')}</Text>
+      </View>
+      <Ionicons name="open-outline" size={18} color={colors.textMuted} />
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  shopsNote: { alignSelf: 'center', paddingVertical: space.md, marginTop: space.lg },
+  shopsCard: { marginTop: space.xl },
   sub: { marginTop: space.xs, marginBottom: space.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   copy: {

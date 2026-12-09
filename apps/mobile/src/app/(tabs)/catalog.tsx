@@ -33,8 +33,14 @@ export default function CatalogScreen() {
     searchListings({ tags: selected, sort }).then(setItems).catch(() => setItems([]));
   }, [selected, sort]);
 
-  const filterTags = useMemo(() => tags.filter((t) => t.kind === 'flower' || t.kind === 'format'), [tags]);
-  const extraTags = useMemo(() => tags.filter((t) => t.kind === 'extra'), [tags]);
+  const groups = useMemo(
+    () => [
+      { title: 'Цветы', tags: tags.filter((t) => t.kind === 'flower') },
+      { title: 'Формат', tags: tags.filter((t) => t.kind === 'format') },
+      { title: 'Не только цветы', tags: tags.filter((t) => t.kind === 'extra') },
+    ],
+    [tags],
+  );
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
@@ -57,22 +63,18 @@ export default function CatalogScreen() {
               <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
             ))}
           </View>
-          <Text variant="label" tone="muted">Цветы и формат</Text>
-          <View style={styles.wrap}>
-            {filterTags.map((t) => (
-              <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
-            ))}
-          </View>
-          {extraTags.length ? (
-            <>
-              <Text variant="label" tone="muted">Не только цветы</Text>
-              <View style={styles.wrap}>
-                {extraTags.map((t) => (
-                  <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
-                ))}
+          {groups.map((g) =>
+            g.tags.length ? (
+              <View key={g.title} style={styles.group}>
+                <Text variant="label" tone="muted">{g.title}</Text>
+                <View style={styles.wrap}>
+                  {g.tags.map((t) => (
+                    <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
+                  ))}
+                </View>
               </View>
-            </>
-          ) : null}
+            ) : null,
+          )}
           {selected.length ? (
             <Pressable onPress={() => setSelected([])}>
               <Text variant="label" tone="accent">Сбросить фильтры</Text>
@@ -104,6 +106,7 @@ const useStyles = makeStyles((colors) => ({
   head: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
   panel: { paddingHorizontal: space.xl, paddingBottom: space.md, gap: space.sm },
+  group: { gap: space.sm, marginTop: space.xs },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.lg },
