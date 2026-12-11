@@ -101,12 +101,19 @@ const DeckCard = forwardRef<
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
-  const cardH = useRef(0);
   // Set while the finger drags the card, so the release of a swipe is not taken as a tap
   // (on the web the Pressable underneath otherwise opens the bouquet).
   const dragged = useSharedValue(false);
   const isTop = depth === 0;
   const gone = useRef(false);
+  const last = card.photos.length - 1;
+
+  function tap(zone: 'prev' | 'next' | 'open') {
+    if (dragged.value || Math.abs(x.value) > 8) return;
+    if (zone === 'prev') return onPhoto?.(card, Math.max(0, photoIndex - 1));
+    if (zone === 'next') return onPhoto?.(card, Math.min(last, photoIndex + 1));
+    onOpen(card);
+  }
 
   function finish(action: DeckAction) {
     if (gone.current) return;
@@ -184,27 +191,30 @@ const DeckCard = forwardRef<
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, cardStyle]} pointerEvents={isTop ? 'auto' : 'none'}>
-        <Pressable
+        <View
           style={StyleSheet.absoluteFill}
-          onLayout={(e) => {
-            cardH.current = e.nativeEvent.layout.height;
-          }}
-          onPress={(e) => {
-            if (dragged.value || Math.abs(x.value) > 8) return;
-            if (cardH.current && e.nativeEvent.locationY > cardH.current - SAFE_ZONE) return;
-            // Edges switch photos, the middle opens the details.
-            const side = e.nativeEvent.locationX / width;
-            const last = card.photos.length - 1;
-            if (last > 0 && side < 0.3) return onPhoto?.(card, Math.max(0, photoIndex - 1));
-            if (last > 0 && side > 0.7) return onPhoto?.(card, Math.min(last, photoIndex + 1));
-            onOpen(card);
-          }}
-          disabled={!isTop}
           accessibilityElementsHidden={!isTop}
-          importantForAccessibility={isTop ? 'auto' : 'no-hide-descendants'}
-          accessibilityLabel={`Открыть: ${card.title}`}>
+          importantForAccessibility={isTop ? 'auto' : 'no-hide-descendants'}>
           <CardFace card={card} photoIndex={photoIndex} />
-        </Pressable>
+          {/* Separate tap zones instead of reading touch coordinates: locationX is relative to the
+              inner element on web/Telegram, which made edge taps open the bouquet. The bottom strip
+              (action buttons) has no zone, so a miss next to a button does nothing. */}
+          {isTop ? (
+            <View style={[StyleSheet.absoluteFill, { bottom: SAFE_ZONE, flexDirection: 'row' }]}>
+              <Pressable
+                style={{ flex: 3 }}
+                onPress={() => tap(last > 0 ? 'prev' : 'open')}
+                accessibilityLabel="Предыдущее фото"
+              />
+              <Pressable style={{ flex: 4 }} onPress={() => tap('open')} accessibilityLabel={`Открыть: ${card.title}`} />
+              <Pressable
+                style={{ flex: 3 }}
+                onPress={() => tap(last > 0 ? 'next' : 'open')}
+                accessibilityLabel="Следующее фото"
+              />
+            </View>
+          ) : null}
+        </View>
         {isTop ? (
           <>
             <Animated.View style={[styles.stamp, styles.stampLike, likeStyle]} pointerEvents="none">
