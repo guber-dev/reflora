@@ -214,6 +214,16 @@ export async function mySales(): Promise<Sale[]> {
 /** Statuses where the seller may still change or delete the bouquet. */
 export const editableStatuses = ['draft', 'pending_review', 'rejected'];
 
+/** «Нет в наличии»: скрыть опубликованный букет от покупателей или вернуть в продажу (RLS отдаёт покупателям только active/sold). */
+export async function setListingHidden(id: string, hidden: boolean) {
+  const { error } = await supabase
+    .from('listings')
+    .update({ status: hidden ? 'hidden' : 'active' })
+    .eq('id', id)
+    .in('status', hidden ? ['active'] : ['hidden']);
+  if (error) throw error;
+}
+
 export type EditableListing = {
   id: string;
   title: string;

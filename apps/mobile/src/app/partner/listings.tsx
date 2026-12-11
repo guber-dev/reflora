@@ -13,7 +13,7 @@ import { formatMoney, toMinor } from '@/lib/format';
 import { fetchTaxonomy, photoUrl, type Tag, videoUrl } from '@/lib/listings';
 import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, planErrorText, plansEnabled, plansPurchasable } from '@/lib/plans';
 import { useSellerMode } from '@/lib/seller-mode';
-import { deleteListing, editableStatuses, fetchEditableListing, type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, submitListing, updateListing } from '@/lib/selling';
+import { deleteListing, editableStatuses, fetchEditableListing, type ListingStats, listingStatusLabel, MAX_VIDEO_BYTES, myListings, type MySeller, mySellerStats, setListingHidden, submitListing, updateListing } from '@/lib/selling';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -29,6 +29,16 @@ export default function SellScreen() {
   const [editId, setEditId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+
+  async function toggleHidden(id: string, hidden: boolean) {
+    setListError(null);
+    try {
+      await setListingHidden(id, hidden);
+      await refresh();
+    } catch {
+      setListError('Не получилось изменить наличие. Попробуйте ещё раз.');
+    }
+  }
 
   async function remove(id: string) {
     setListError(null);
@@ -189,6 +199,14 @@ export default function SellScreen() {
                     <Button title="Удалить" variant="ghost" onPress={() => setConfirmDelete(l.id)} />
                   </>
                 )}
+              </View>
+            ) : l.status === 'active' || l.status === 'hidden' ? (
+              <View style={styles.actions}>
+                <Button
+                  title={l.status === 'active' ? 'Нет в наличии' : 'Вернуть в продажу'}
+                  variant="ghost"
+                  onPress={() => toggleHidden(l.id, l.status === 'active')}
+                />
               </View>
             ) : null}
             </View>
