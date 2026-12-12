@@ -10,7 +10,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ListingGallery } from '@/components/listing-gallery';
 import { EmptyState } from '@/components/empty-state';
 import { PhotoViewer } from '@/components/photo-viewer';
-import { ListingTile } from '@/components/listing-tile';
 import { StoryMedia } from '@/components/story-media';
 import { CardInfo } from '@/components/swipe-deck';
 import { ShopLocation } from '@/components/shop-location';
@@ -19,7 +18,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { fetchListing, fetchTaxonomy, type ListingCard, photoUrl, searchListings, toggleFavorite } from '@/lib/listings';
+import { fetchListing, type ListingCard, photoUrl, toggleFavorite } from '@/lib/listings';
 import { hasReportedListing, reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
@@ -126,14 +125,6 @@ export function ListingDetail({
       .catch(() => setState('missing'));
     if (session) hasReportedListing(id).then(setReported).catch(() => undefined);
   }, [id, session?.user.id]);
-
-  /** Opens another bouquet inside the same sheet. */
-  function openOther(c: ListingCard) {
-    setCard(c);
-    setFav(!!c.is_favorite);
-    setId(c.id);
-    scroller.current?.scrollTo({ y: 0, animated: false });
-  }
 
   /** Leaves the sheet before navigating elsewhere, so it does not stay on top of the next screen. */
   function go(action: () => void) {
@@ -307,7 +298,6 @@ export function ListingDetail({
                 )}
               </View>
             ) : null}
-            <Recommendations card={card} onOpen={openOther} onAll={() => go(() => router.push('/catalog'))} />
           </View>
   );
   const topButtons = (
@@ -385,64 +375,6 @@ export function ListingDetail({
   );
 }
 
-/** «Вам также могут понравиться»: bouquets of other flowers than this one; the set changes with the bouquet. */
-function Recommendations({ card, onOpen, onAll }: { card: ListingCard; onOpen: (c: ListingCard) => void; onAll: () => void }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const [items, setItems] = useState<{ card: ListingCard; flower: string }[]>([]);
-
-  useEffect(() => {
-    let alive = true;
-    setItems([]);
-    (async () => {
-      const taxonomy = await fetchTaxonomy();
-      const mine = new Set(card.tags.filter((t) => t.kind === 'flower').map((t) => t.id));
-      const others = taxonomy.filter((t) => t.kind === 'flower' && !mine.has(t.id));
-      // rotate by a hash of the bouquet id so different bouquets suggest different flowers
-      const h = [...card.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-      const start = others.length ? h % others.length : 0;
-      const picked = [...others.slice(start), ...others.slice(0, start)].slice(0, 5);
-      const found = await Promise.all(
-        picked.map((t) =>
-          searchListings({ tags: [t.id] })
-            .then((r) => ({ t, c: r.find((x) => x.id !== card.id && x.status === 'active' && x.available_qty > 0) }))
-            .catch(() => ({ t, c: undefined })),
-        ),
-      );
-      const seen = new Set<string>();
-      const list: { card: ListingCard; flower: string }[] = [];
-      for (const f of found) {
-        if (f.c && !seen.has(f.c.id)) {
-          seen.add(f.c.id);
-          list.push({ card: f.c, flower: f.t.name });
-        }
-      }
-      if (alive) setItems(list.slice(0, 4));
-    })().catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [card.id]);
-
-  if (!items.length) return null;
-  return (
-    <View style={styles.recs}>
-      <Text variant="heading" tone="dark">Вам также могут понравиться</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recsRow}>
-        {items.map((i) => (
-          <View key={i.card.id} style={styles.recTile}>
-            <ListingTile card={i.card} source="listing_recs" onOpen={onOpen} />
-            <Text variant="caption" tone="darkMuted">{i.flower}</Text>
-          </View>
-        ))}
-      </ScrollView>
-      <Pressable accessibilityRole="button" onPress={onAll} style={styles.recsAll}>
-        <Text variant="label" tone="dark">Смотреть все</Text>
-        <Ionicons name="arrow-forward" size={16} color={colors.paperText} />
-      </Pressable>
-    </View>
-  );
-}
 
 function Fact({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   const styles = useStyles();
@@ -469,10 +401,6 @@ function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionic
 const useStyles = makeStyles((colors) => ({
   reportedBanner: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: '#FDE7E4', borderWidth: 1, borderColor: colors.danger, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
   reportedText: { flex: 1, gap: 2 },
-  recs: { marginTop: space.xl, gap: space.md },
-  recsRow: { gap: space.md },
-  recTile: { width: 140, gap: 2 },
-  recsAll: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   report: { marginTop: space.lg, gap: space.sm },
   reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.paperMuted },
