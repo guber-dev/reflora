@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Вас зовут во Flava</title>
+<meta name="description" content="Букеты как сторис: листайте, выбирайте и дарите. Откройте Flava по приглашению друга.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flava">
+<meta property="og:title" content="Вас зовут во Flava">
+<meta property="og:description" content="Букеты как сторис: листайте, выбирайте и дарите. Откройте приглашение друга.">
+<meta property="og:image" content="https://flava.world/l/og-invite.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/l/heart.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0B0B0D;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+main{max-width:380px;width:100%;text-align:center}
+img{width:150px;height:auto;margin-bottom:20px}
+h1{font-size:30px;line-height:1.15;margin:0 0 10px}p{color:#b9b9c2;font-size:17px;line-height:1.4;margin:0 0 28px}
+a.b{display:block;padding:16px;border-radius:16px;font-weight:700;font-size:17px;text-decoration:none;margin-bottom:12px;background:#FF2E63;color:#fff}
+a.s{background:#1b1b20;color:#fff}a.l{background:none;color:#8d8d97;font-weight:500;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<img src="/l/heart.png" alt="Flava">
+<h1>Вас зовут во Flava</h1>
+<p>Букеты как сторис: листайте, выбирайте и дарите.</p>
+<a class="b" id="tg" href="https://t.me/app_flava_bot">Открыть в Telegram</a>
+<a class="b s" id="app" href="https://apps.apple.com/app/id6841113547">Скачать для iPhone</a>
+<a class="b l" id="web" href="https://app.flava.world/">Продолжить в браузере</a>
+</main>
+<script>
+(function () {
+  var m = location.pathname.match(/^\/i\/([A-Za-z0-9-]{1,64})/);
+  var code = m && m[1];
+  if (!code) return;
+  document.getElementById('tg').href = 'https://t.me/app_flava_bot?startapp=i_' + encodeURIComponent(code);
+  document.getElementById('web').href = 'https://app.flava.world/i/' + encodeURIComponent(code);
+  // App installed: custom scheme opens it directly (the link itself already does on iPhone via universal links).
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  document.getElementById('app').addEventListener('click', function () {
+    if (ios) { var t = Date.now(); location.href = 'reflora://i/' + encodeURIComponent(code); setTimeout(function () { if (Date.now() - t < 2500) location.href = 'https://apps.apple.com/app/id6841113547'; }, 1200); }
+  });
+  document.getElementById('app').addEventListener('click', function (e) { if (ios) e.preventDefault(); });
+  if (!ios) document.getElementById('app').style.display = 'none';
+})();
+</script>
+</body>
+</html>
