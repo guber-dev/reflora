@@ -38,17 +38,6 @@ const slides: Slide[] = [
       { icon: 'location', text: 'Адреса дома и работы' },
     ],
   },
-  {
-    key: 'referral',
-    icon: 'gift',
-    kicker: 'Друзья',
-    title: 'Приглашайте и получайте баллы',
-    text: 'Отправьте другу свою ссылку. С каждой его покупки вам начисляются баллы — не только с первой, а со всех.',
-    points: [
-      { icon: 'link', text: 'Личная ссылка в профиле' },
-      { icon: 'sparkles', text: 'Баллы с каждой покупки друга' },
-    ],
-  },
 ];
 
 export default function WelcomeScreen() {
