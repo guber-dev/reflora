@@ -38,7 +38,7 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 
 function RootStack() {
   const colors = useColors();
-  const { loading, session, profile } = useAuth();
+  const { loading } = useAuth();
   const segments = useSegments();
   const [welcomeDone, setWelcomeDone] = useState<boolean | null>(null);
 
@@ -46,18 +46,16 @@ function RootStack() {
     welcomeSeen().then(setWelcomeDone);
   }, []);
 
-  // First launch: benefit slides. After sign-in: the profile questionnaire, once.
+  // First launch: benefit slides only. Preferences are filled in the profile.
   // Shared links, sign-in, legal pages and the admin are never interrupted.
   const top = segments[0] as string | undefined;
   const welcomeRedirected = useRef(false);
   const welcomeVisited = useRef(false);
-  const busyRoutes = ['onboarding', 'welcome', 'auth', 'legal', 'admin', 's', 'i', 'link', 'partner', 'shop', 'plans', 'sale', 'seller-help'];
-  // The feed must never flash before the slides or the questionnaire: keep the splash/cover until we are on them.
+  // The feed must never flash before the slides: keep the splash/cover until we are on them.
   const redirecting =
     loading ||
     welcomeDone === null ||
-    (!welcomeDone && (!top || top === '(tabs)') && !welcomeVisited.current) ||
-    (welcomeDone && !!session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? ''));
+    (!welcomeDone && (!top || top === '(tabs)') && !welcomeVisited.current);
   useEffect(() => {
     if (!redirecting) SplashScreen.hideAsync();
   }, [redirecting]);
@@ -70,12 +68,9 @@ function RootStack() {
         welcomeRedirected.current = true;
         router.replace('/welcome');
       }
-      return; // the questionnaire waits until the slides are done
     }
-    if (session && profile?.onboarding_status === 'pending' && !busyRoutes.includes(top ?? '')) {
-      router.push('/onboarding');
-    }
-  }, [loading, welcomeDone, session, profile?.onboarding_status, top]);
+    // No questionnaire after the slides: people fill in preferences in the profile themselves.
+  }, [loading, welcomeDone, top]);
 
   return (
     <>
