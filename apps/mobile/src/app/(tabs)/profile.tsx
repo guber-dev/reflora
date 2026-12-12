@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
@@ -16,11 +15,11 @@ import { config } from '@/lib/config';
 import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
 import { mySavedAddresses } from '@/lib/onboarding';
-import { shareLink } from '@/lib/share';
+import { shareInvite, shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
 import { APP_STORES, contactSupport, openStore } from '@/lib/support';
-import { isTelegram, miniAppLink, openInBrowser } from '@/lib/telegram';
+import { isTelegram, openInBrowser } from '@/lib/telegram';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -31,7 +30,6 @@ export default function ProfileScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile, signOut } = useAuth();
-  const [copied, setCopied] = useState(false);
   const [showAllFav, setShowAllFav] = useState(false);
   const [prefAddresses, setPrefAddresses] = useState(0);
   const [favorites, setFavorites] = useState<ListingCard[]>([]);
@@ -96,9 +94,7 @@ export default function ProfileScreen() {
       ? `Сохранено: ${prefParts.length ? prefParts.join(', ') : 'предпочтения по цветам'}. Нажмите, чтобы изменить`
       : 'Ещё не заполнено: цветы, день рождения, адреса';
 
-  const inviteLink = profile
-    ? (isTelegram() && miniAppLink(`i_${profile.referral_code}`)) || `${config.siteUrl}/i/${profile.referral_code}`
-    : '';
+  const inviteCode = profile?.referral_code ?? '';
 
   return (
     <Screen scroll>
@@ -116,22 +112,19 @@ export default function ProfileScreen() {
             баллов{points?.pending ? ` · скоро +${formatPoints(points.pending)}` : ''}
           </Text>
         </View>
-        <View style={styles.inviteRow}>
-          <View style={styles.rowText}>
-            <Text variant="caption" tone="faint">Приглашайте друзей: баллы за их покупки</Text>
-            <Text variant="label" numberOfLines={1}>{inviteLink.replace(/^https?:\/\//, '')}</Text>
-          </View>
+        <View style={styles.inviteBox}>
+          <Text variant="label">Пригласите друга</Text>
+          <Text variant="caption" tone="muted">Друг зарегистрируется во Flava, а вы будете получать баллы с его покупок.</Text>
           <Pressable
-            accessibilityLabel="Скопировать ссылку"
-            hitSlop={8}
+            accessibilityLabel="Пригласить друга"
+            disabled={!inviteCode}
             onPress={async () => {
-              await Clipboard.setStringAsync(inviteLink);
-              setCopied(true);
-              showToast('Скопировано');
+              const r = await shareInvite(inviteCode).catch(() => null);
+              if (r === 'copied') showToast('Приглашение скопировано, отправьте его другу');
             }}
             style={styles.copy}>
-            <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={colors.accentText} />
-            <Text variant="label" style={{ color: colors.accentText }}>{copied ? 'Готово' : 'Копировать'}</Text>
+            <Ionicons name="paper-plane-outline" size={16} color={colors.accentText} />
+            <Text variant="label" style={{ color: colors.accentText }}>Пригласить друга</Text>
           </Pressable>
         </View>
       </View>
@@ -282,7 +275,7 @@ const useStyles = makeStyles((colors) => ({
   deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   pointsLabel: { flex: 1 },
-  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  inviteBox: { gap: space.sm, marginTop: space.md },
   favMore: { marginTop: space.md },
   dark: { color: colors.accentText },
   favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },

@@ -77,6 +77,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/i/:path*",
+      "destination": "/invite.html"
+    },
+    {
       "source": "/s/:path*",
       "destination": "/app.html"
     },
