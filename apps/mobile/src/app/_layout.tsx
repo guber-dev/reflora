@@ -94,6 +94,7 @@ function RootStack() {
       <Stack.Screen name="sale/[id]" />
       <Stack.Screen name="admin" />
       <Stack.Screen name="legal/privacy" />
+      <Stack.Screen name="legal/delete-account" />
       <Stack.Screen name="link" />
     </Stack>
     <ToastHost />
