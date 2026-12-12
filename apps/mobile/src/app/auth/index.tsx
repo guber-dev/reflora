@@ -47,7 +47,7 @@ export default function SignInScreen() {
       <Text tone="muted" style={styles.lead}>
         {partner
           ? 'Кабинет магазина: товары, продажи и оплата по вашему QR. Комиссия 0%.'
-          : 'Сохраняйте избранное, покупайте букеты и получайте баллы.'}
+          : 'Сохраняйте избранное и покупайте букеты.'}
       </Text>
 
       <View style={styles.block}>

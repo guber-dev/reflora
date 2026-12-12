@@ -12,10 +12,9 @@ import { useAuth } from '@/lib/auth';
 import { accountLabel, deleteMyAccount } from '@/lib/account';
 import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
-import { formatPoints } from '@/lib/format';
 import { fetchFavorites, type ListingCard } from '@/lib/listings';
 import { mySavedAddresses } from '@/lib/onboarding';
-import { shareInvite, shareLink } from '@/lib/share';
+import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
 import { APP_STORES, contactSupport, openStore } from '@/lib/support';
@@ -33,7 +32,6 @@ export default function ProfileScreen() {
   const [showAllFav, setShowAllFav] = useState(false);
   const [prefAddresses, setPrefAddresses] = useState(0);
   const [favorites, setFavorites] = useState<ListingCard[]>([]);
-  const [points, setPoints] = useState<{ available: number; pending: number } | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -60,12 +58,6 @@ export default function ProfileScreen() {
       fetchFavorites().then(setFavorites).catch(() => undefined);
       mySavedAddresses().then((a) => setPrefAddresses(a.length)).catch(() => undefined);
       myAdminRole().then((r) => setIsAdmin(!!r)).catch(() => undefined);
-      supabase
-        .from('points_balances')
-        .select('available, pending')
-        .eq('user_id', session.user.id)
-        .maybeSingle()
-        .then(({ data }) => setPoints(data ?? { available: 0, pending: 0 }));
     }, [session]),
   );
 
@@ -76,7 +68,7 @@ export default function ProfileScreen() {
         <EmptyState
           icon="person"
           title="Войдите в Flava"
-          text="Сохраняйте избранное, делитесь букетами и получайте баллы за приглашения."
+          text="Сохраняйте избранное, делитесь букетами с близкими."
           action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
         />
         <ThemePicker />
@@ -94,8 +86,6 @@ export default function ProfileScreen() {
       ? `Сохранено: ${prefParts.length ? prefParts.join(', ') : 'предпочтения по цветам'}. Нажмите, чтобы изменить`
       : 'Ещё не заполнено: цветы, день рождения, адреса';
 
-  const inviteCode = profile?.referral_code ?? '';
-
   return (
     <Screen scroll>
       <Text variant="title">{profile?.display_name || 'Профиль'}</Text>
@@ -103,31 +93,6 @@ export default function ProfileScreen() {
         {accountLabel(session.user)}
       </Text>
 
-
-      <View style={styles.card}>
-        <View style={styles.pointsRow}>
-          <Ionicons name="sparkles" size={18} color={colors.accent} />
-          <Text variant="heading">{formatPoints(points?.available ?? 0)}</Text>
-          <Text tone="muted" style={styles.pointsLabel}>
-            баллов{points?.pending ? ` · скоро +${formatPoints(points.pending)}` : ''}
-          </Text>
-        </View>
-        <View style={styles.inviteBox}>
-          <Text variant="label">Пригласите друга</Text>
-          <Text variant="caption" tone="muted">Друг зарегистрируется во Flava, а вы будете получать баллы с его покупок.</Text>
-          <Pressable
-            accessibilityLabel="Пригласить друга"
-            disabled={!inviteCode}
-            onPress={async () => {
-              const r = await shareInvite(inviteCode).catch(() => null);
-              if (r === 'copied') showToast('Приглашение скопировано, отправьте его другу');
-            }}
-            style={styles.copy}>
-            <Ionicons name="paper-plane-outline" size={16} color={colors.accentText} />
-            <Text variant="label" style={{ color: colors.accentText }}>Пригласить друга</Text>
-          </Pressable>
-        </View>
-      </View>
 
       <View style={styles.favHead}>
         <Text variant="heading">Избранное</Text>
@@ -257,25 +222,11 @@ function ShopsNote() {
 const useStyles = makeStyles((colors) => ({
   shopsCard: { marginTop: space.xl },
   sub: { marginTop: space.xs, marginBottom: space.xl },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
-  copy: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.accent,
-    borderRadius: 999,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
   signOut: { marginTop: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
   deleteLink: { alignSelf: 'center', paddingVertical: space.lg, marginTop: space.md },
   deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
-  pointsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  pointsLabel: { flex: 1 },
-  inviteBox: { gap: space.sm, marginTop: space.md },
   favMore: { marginTop: space.md },
   dark: { color: colors.accentText },
   favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
