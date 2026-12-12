@@ -95,15 +95,15 @@ export default function ProfileScreen() {
 
 
       <View style={styles.favHead}>
-        <Text variant="heading">Избранное</Text>
+        <Text variant="heading">Вишлист</Text>
         {favorites.length ? (
           <Pressable
             onPress={async () => {
-              const r = await shareLink('favorites', null, 'Мои любимые букеты в Flava').catch(() => null);
+              const r = await shareLink('favorites', null, 'Мой вишлист во Flava: букеты, которые мне нравятся').catch(() => null);
               setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
               if (r === 'copied') showToast('Ссылка скопирована');
             }}>
-            <Text variant="label" tone="accent">Поделиться</Text>
+            <Text variant="label" tone="accent">Поделиться вишлистом</Text>
           </Pressable>
         ) : null}
       </View>

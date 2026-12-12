@@ -76,6 +76,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/wishlist/:path*",
+      "destination": "/app.html"
+    },
+    {
       "source": "/i/:path*",
       "destination": "/invite.html"
     },

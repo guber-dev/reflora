@@ -32,7 +32,9 @@ export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'inv
         setNotFound(true);
         return;
       }
-      if (link.target_type === 'listing' && link.target_id) {
+      if (link.target_type === 'favorites') {
+        router.replace({ pathname: '/wishlist/[code]', params: { code } });
+      } else if (link.target_type === 'listing' && link.target_id) {
         router.replace({ pathname: '/listing/[id]', params: { id: link.target_id } });
       } else {
         router.replace('/');
