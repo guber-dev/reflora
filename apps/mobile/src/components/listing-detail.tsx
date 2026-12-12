@@ -461,7 +461,7 @@ function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionic
   const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.iconBtn}>
-      <Ionicons name={icon} size={22} color={active ? colors.accent : colors.text} />
+      <Ionicons name={icon} size={22} color={active ? colors.accent : '#FFFFFF'} />
     </Pressable>
   );
 }
@@ -511,7 +511,7 @@ const useStyles = makeStyles((colors) => ({
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', padding: space.lg, maxWidth: layout.maxContentWidth },
   topRight: { flexDirection: 'row', gap: space.sm },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', backgroundColor: colors.paper },
   bottomRow: { padding: space.lg, maxWidth: layout.maxContentWidth, alignItems: 'stretch' },
   buy: { alignSelf: 'stretch' },
