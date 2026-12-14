@@ -113,6 +113,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/shops",
+      "destination": "/shops.html"
+    },
+    {
       "source": "/((?!_expo|assets|l/|\\.well-known|favicon).*)",
       "destination": "/landing.html"
     }
