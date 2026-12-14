@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Toggle } from '@/components/toggle';
 import { Button, Text } from '@/components/ui';
 import { countdown, LEADS, MONTHS_SHORT, mySpecialDates, setDateReminder, type SpecialDate, sortUpcoming } from '@/lib/dates';
+import { ensurePush } from '@/lib/push';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -24,6 +25,7 @@ export default function DatesScreen() {
 
   async function toggle(d: SpecialDate) {
     const remind = !d.remind;
+    if (remind) ensurePush(true);
     setList((l) => l?.map((x) => (x.id === d.id ? { ...x, remind } : x)) ?? l);
     await setDateReminder(d.id, remind).catch(() => {
       setList((l) => l?.map((x) => (x.id === d.id ? { ...x, remind: !remind } : x)) ?? l);
