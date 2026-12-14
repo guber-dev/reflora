@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { ChoiceRow } from '@/components/choice-row';
+import { PhoneInput, phoneValid, phoneValue } from '@/components/phone-input';
 import { Button, Input, Text } from '@/components/ui';
 import { deleteGiftContact, type GiftContact, myGiftContacts, saveGiftContact } from '@/lib/gifts';
 import { showToast } from '@/lib/toast';
@@ -19,7 +20,7 @@ export default function RecipientEditScreen() {
   const [old, setOld] = useState<GiftContact | null>(null);
   const [ready, setReady] = useState(!id);
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('+996 ');
+  const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,14 +44,13 @@ export default function RecipientEditScreen() {
   }, [id]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/recipients'));
-  const digits = phone.replace(/\D/g, '').length;
-  const phoneOk = digits <= 3 || (/^\+?[\d() -]+$/.test(phone.trim()) && digits >= 9);
+  const phoneOk = phoneValid(phone);
   const valid = !!name.trim() && phoneOk;
 
   async function save() {
     setBusy(true);
     try {
-      await saveGiftContact({ id: old?.id, name, phone: digits > 3 ? phone : null, address_line: address, comment });
+      await saveGiftContact({ id: old?.id, name, phone: phoneValue(phone), address_line: address, comment });
       showToast('Контакт сохранён');
       back();
     } catch {
@@ -95,8 +95,7 @@ export default function RecipientEditScreen() {
             />
           ) : null}
           <Input label="Имя" placeholder="Как зовут близкого?" maxLength={30} value={name} onChangeText={setName} />
-          <Input label="Номер телефона" placeholder="+996 000 00 00 00" maxLength={22} keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
-          {!phoneOk ? <Text variant="caption" tone="danger">Проверь номер: нужно не меньше 9 цифр</Text> : null}
+          <PhoneInput label="Номер телефона" value={phone} onChange={setPhone} />
           <Input label="Адрес в Бишкеке" placeholder="Улица, дом, квартира" maxLength={120} value={address} onChangeText={setAddress} />
           <Input label="Подсказка курьеру" placeholder="Домофон, этаж" maxLength={120} value={comment} onChangeText={setComment} />
           {old ? (

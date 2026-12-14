@@ -87,23 +87,24 @@ export function ListingDetail({
   }, []);
   const closeInline = () => onClose?.();
   // Pull the top of the sheet down to close: the media grows back to the full card as you drag.
-  const pull = usePanGesture({
-    onUpdate: (e) => {
-      'worklet';
-      p.value = Math.max(0, Math.min(1, 1 - Math.max(0, e.translationY) / Math.max(1, H - mediaOpen)));
-    },
-    onDeactivate: (e) => {
-      'worklet';
-      if (e.translationY > 70 || e.velocityY > 700) {
-        p.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (done) => {
-          'worklet';
-          if (done) scheduleOnRN(closeInline);
-        });
-      } else {
-        p.value = withSpring(1);
-      }
-    },
-  });
+  function pullUpdate(e: { translationY: number }) {
+    'worklet';
+    p.value = Math.max(0, Math.min(1, 1 - Math.max(0, e.translationY) / Math.max(1, H - mediaOpen)));
+  }
+  function pullEnd(e: { translationY: number; velocityY: number }) {
+    'worklet';
+    if (e.translationY > 70 || e.velocityY > 700) {
+      p.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (done) => {
+        'worklet';
+        if (done) scheduleOnRN(closeInline);
+      });
+    } else {
+      p.value = withSpring(1);
+    }
+  }
+  const pull = usePanGesture({ onUpdate: pullUpdate, onDeactivate: pullEnd });
+  // The same pull on the photo itself: a vertical drag down closes, horizontal swipes stay with the photos.
+  const pullMedia = usePanGesture({ onUpdate: pullUpdate, onDeactivate: pullEnd, activeOffsetY: [-12, 12], failOffsetX: [-14, 14] });
   function closeAnimated() {
     p.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) }, (done) => {
       'worklet';
@@ -336,12 +337,14 @@ export function ListingDetail({
   if (inline) {
     return (
       <>
-        <Animated.View style={[styles.inMedia, mediaStyle]}>
-          <StoryMedia key={card.id} card={card} progress={p} onZoom={setViewerAt} initial={card.id === firstId ? (photoIndex ?? 0) : 0} onIndex={card.id === firstId ? onPhotoIndex : undefined} />
-          <Animated.View style={[StyleSheet.absoluteFill, infoStyle]} pointerEvents="none">
-            <CardInfo card={card} />
+        <GestureDetector gesture={pullMedia}>
+          <Animated.View style={[styles.inMedia, mediaStyle]}>
+            <StoryMedia key={card.id} card={card} progress={p} onZoom={setViewerAt} initial={card.id === firstId ? (photoIndex ?? 0) : 0} onIndex={card.id === firstId ? onPhotoIndex : undefined} />
+            <Animated.View style={[StyleSheet.absoluteFill, infoStyle]} pointerEvents="none">
+              <CardInfo card={card} />
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
+        </GestureDetector>
         <Animated.View style={[styles.inSheet, { top: mediaOpen - radius.xl, height: H - mediaOpen + radius.xl }, sheetStyle]}>
           <GestureDetector gesture={pull}>
             <View style={styles.inHandle} accessibilityLabel="Потяните вниз, чтобы закрыть">

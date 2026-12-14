@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } f
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
-import { Chip, Screen, Text } from '@/components/ui';
+import { Button, Chip, Screen, Text } from '@/components/ui';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -29,6 +29,9 @@ export default function CatalogScreen() {
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState<SortKey>('new');
   const [open, setOpen] = useState(false);
+  /** Choices inside the open filter sheet; they apply only on «Показать». */
+  const [draft, setDraft] = useState<{ tags: string[]; sort: SortKey }>({ tags: [], sort: 'new' });
+  const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
   const [forYou, setForYou] = useState<ListingCard[]>([]);
@@ -38,9 +41,13 @@ export default function CatalogScreen() {
     fetchFeed([], 4).then(setForYou).catch(() => undefined);
   }, []);
 
+  // Keep the current grid on screen while the next one loads, so nothing jumps.
   useEffect(() => {
-    setItems(null);
-    searchListings({ tags: selected, sort }).then(setItems).catch(() => setItems([]));
+    setBusy(true);
+    searchListings({ tags: selected, sort })
+      .then(setItems)
+      .catch(() => setItems([]))
+      .finally(() => setBusy(false));
   }, [selected, sort]);
 
   const groups = useMemo(
@@ -51,7 +58,16 @@ export default function CatalogScreen() {
     ],
     [tags],
   );
-  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id: string) => setDraft((d) => ({ ...d, tags: d.tags.includes(id) ? d.tags.filter((x) => x !== id) : [...d.tags, id] }));
+  const openFilters = () => {
+    setDraft({ tags: selected, sort });
+    setOpen(true);
+  };
+  const apply = () => {
+    setSelected(draft.tags);
+    setSort(draft.sort);
+    setOpen(false);
+  };
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const found = items ? items.filter((c) => matches(c, words)) : null;
   const modified = selected.length > 0 || sort !== 'new';
@@ -64,28 +80,6 @@ export default function CatalogScreen() {
 
   const header = (
     <View>
-      {open ? (
-        <View style={styles.panel}>
-          <Text style={styles.groupTitle}>Сортировка</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-            {sorts.map((s) => (
-              <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
-            ))}
-          </ScrollView>
-          {groups.map((g) =>
-            g.tags.length ? (
-              <View key={g.title} style={styles.group}>
-                <Text style={styles.groupTitle}>{g.title}</Text>
-                <View style={styles.wrap}>
-                  {g.tags.map((t) => (
-                    <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
-                  ))}
-                </View>
-              </View>
-            ) : null,
-          )}
-        </View>
-      ) : null}
       {fresh && forYou.length > 0 ? (
         <>
           <View style={styles.subtitle}>
@@ -102,7 +96,10 @@ export default function CatalogScreen() {
         </>
       ) : null}
       <View style={[styles.subtitle, styles.between]}>
-        <Text variant="heading">{fresh ? 'Все товары' : `Найдено · ${found?.length ?? 0}`}</Text>
+        <View style={styles.between2}>
+          <Text variant="heading">{fresh ? 'Все товары' : `Найдено · ${found?.length ?? 0}`}</Text>
+          {busy && found ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+        </View>
         {!fresh ? (
           <Pressable accessibilityRole="button" onPress={reset} hitSlop={8}>
             <Text variant="label" tone="accent">Сбросить</Text>
@@ -118,11 +115,12 @@ export default function CatalogScreen() {
         <Text variant="title" style={styles.topTitle}>Каталог</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Фильтры"
+          accessibilityLabel={open ? 'Закрыть фильтры' : 'Фильтры'}
           accessibilityState={{ expanded: open }}
-          onPress={() => setOpen((v) => !v)}
+          onPress={() => (open ? setOpen(false) : openFilters())}
           style={[styles.round, (modified || open) && styles.roundTinted]}>
-          <Ionicons name="options-outline" size={22} color={modified || open ? colors.brand : colors.text} />
+          <Ionicons name={open ? 'close' : 'options-outline'} size={22} color={modified || open ? colors.brand : colors.text} />
+          {modified && !open ? <View style={styles.dot} /> : null}
         </Pressable>
       </View>
       <View style={styles.search}>
@@ -142,6 +140,36 @@ export default function CatalogScreen() {
           </Pressable>
         ) : null}
       </View>
+      <View style={styles.body}>
+      {open ? (
+        // Filters cover the catalog instead of opening at the top of a scrolled list.
+        <View style={styles.sheet}>
+          <ScrollView contentContainerStyle={styles.sheetScroll}>
+            <Text style={styles.groupTitle}>Сортировка</Text>
+            <View style={styles.wrap}>
+              {sorts.map((s) => (
+                <Chip key={s.key} label={s.label} selected={draft.sort === s.key} onPress={() => setDraft((d) => ({ ...d, sort: s.key }))} />
+              ))}
+            </View>
+            {groups.map((g) =>
+              g.tags.length ? (
+                <View key={g.title} style={styles.group}>
+                  <Text style={styles.groupTitle}>{g.title}</Text>
+                  <View style={styles.wrap}>
+                    {g.tags.map((t) => (
+                      <Chip key={t.id} label={t.name} selected={draft.tags.includes(t.id)} onPress={() => toggle(t.id)} />
+                    ))}
+                  </View>
+                </View>
+              ) : null,
+            )}
+          </ScrollView>
+          <View style={styles.sheetFooter}>
+            <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new' })} style={styles.sheetReset} />
+            <Button title="Применить" onPress={apply} style={styles.sheetApply} />
+          </View>
+        </View>
+      ) : null}
       {found === null ? (
         <>
           {header}
@@ -162,6 +190,7 @@ export default function CatalogScreen() {
           renderItem={({ item }) => <ListingTile card={item} source="catalog" />}
         />
       )}
+      </View>
     </Screen>
   );
 }
@@ -184,7 +213,14 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   searchInput: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: font.family, color: colors.text, paddingVertical: 10 },
-  panel: { paddingTop: 8, gap: 10 },
+  dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand },
+  body: { flex: 1 },
+  sheet: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 5, backgroundColor: colors.bg },
+  sheetScroll: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 20, gap: 10 },
+  sheetFooter: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  sheetReset: { flex: 1 },
+  sheetApply: { flex: 2 },
+  between2: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   group: { gap: 8, marginTop: 4 },
   groupTitle: { fontSize: 13, color: colors.textMuted },
   row: { flexDirection: 'row', gap: 7 },
