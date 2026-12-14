@@ -100,6 +100,7 @@ function RootStack() {
       <Stack.Screen name="link" />
       <Stack.Screen name="profile-edit" />
       <Stack.Screen name="wishlists" />
+      <Stack.Screen name="wishlist-edit" />
       <Stack.Screen name="recipients" />
     </Stack>
     <ToastHost />

@@ -133,7 +133,7 @@ export default function ProfileScreen() {
         />
       ) : null}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/wishlists')} style={styles.row}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/likes')} style={styles.row}>
         <Ionicons name="heart-outline" size={20} color={colors.accent} />
         <View style={styles.rowText}>
           <Text variant="heading">Мои вишлисты и адреса</Text>
