@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -14,7 +14,7 @@ const DOUBLE_TAP_SCALE = 2.5;
 
 /**
  * Full-screen photo viewer: swipe between photos, pinch or double-tap to zoom,
- * drag a zoomed photo around. `urls` are full image URLs.
+ * drag a zoomed photo around, swipe down to close. `urls` are full image URLs.
  */
 export function PhotoViewer({
   urls,
@@ -31,33 +31,63 @@ export function PhotoViewer({
   const [page, setPage] = useState(index);
   const [zoomed, setZoomed] = useState(false);
   const pager = useRef<ScrollViewInstance>(null);
+  // Swipe-down-to-close: the photo follows the finger and the black backdrop fades.
+  const drop = useSharedValue(0);
 
   useEffect(() => {
     if (!visible) return;
+    drop.value = 0;
     setPage(index);
     setZoomed(false);
     // jump to the tapped photo once the pager is laid out
     requestAnimationFrame(() => pager.current?.scrollTo({ x: index * width, animated: false }));
-  }, [visible, index, width]);
+  }, [visible, index, width, drop]);
+
+  const dismiss = usePanGesture({
+    enabled: !zoomed,
+    activeOffsetY: [-12, 12],
+    failOffsetX: [-14, 14],
+    onUpdate: (e) => {
+      'worklet';
+      drop.value = Math.max(0, e.translationY);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (drop.value > 120 || e.velocityY > 900) {
+        drop.value = withTiming(height, { duration: 180 }, (done) => {
+          if (done) scheduleOnRN(onClose);
+        });
+      } else {
+        drop.value = withSpring(0);
+      }
+    },
+  });
+  const backdrop = useAnimatedStyle(() => ({ opacity: interpolate(drop.value, [0, height * 0.6], [1, 0.2], 'clamp') }));
+  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: drop.value }] }));
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait']}>
       {/* Modals render outside the app's root, so gestures need their own root view. */}
       <GestureHandlerRootView style={styles.root}>
-        <ScrollView
-          ref={pager}
-          horizontal
-          pagingEnabled
-          scrollEnabled={!zoomed && urls.length > 1}
-          showsHorizontalScrollIndicator={false}
-          contentOffset={{ x: index * width, y: 0 }}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-          scrollEventThrottle={64}>
-          {urls.map((u, i) => (
-            <ZoomableImage key={u + i} uri={u} width={width} height={height} active={i === page} onZoomChange={setZoomed} />
-          ))}
-        </ScrollView>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.black, backdrop]} />
+        <GestureDetector gesture={dismiss}>
+          <Animated.View style={[styles.fill, lift]}>
+            <ScrollView
+              ref={pager}
+              horizontal
+              pagingEnabled
+              scrollEnabled={!zoomed && urls.length > 1}
+              showsHorizontalScrollIndicator={false}
+              contentOffset={{ x: index * width, y: 0 }}
+              onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+              onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+              scrollEventThrottle={64}>
+              {urls.map((u, i) => (
+                <ZoomableImage key={u + i} uri={u} width={width} height={height} active={i === page} onZoomChange={setZoomed} />
+              ))}
+            </ScrollView>
+          </Animated.View>
+        </GestureDetector>
 
         <SafeAreaView edges={['top']} style={styles.top} pointerEvents="box-none">
           <View style={styles.topRow} pointerEvents="box-none">
@@ -193,7 +223,9 @@ function ZoomableImage({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
+  root: { flex: 1 },
+  black: { backgroundColor: '#000' },
+  fill: { flex: 1 },
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
   counter: { color: '#fff' },

@@ -11,6 +11,7 @@ import { ShopLocation } from '@/components/shop-location';
 import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { photoUrl } from '@/lib/listings';
+import { contactSupport } from '@/lib/support';
 import { fetchSellerPage, instagramHandle, instagramUrl, type SellerPage } from '@/lib/shop';
 import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -95,6 +96,17 @@ export default function SellerScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {!page.is_mine ? (
+        // The shop's own number is shown in the order (owner's choice); before ordering questions go to Flava support.
+        <Button
+          title="Задать вопрос о букете"
+          variant="secondary"
+          icon={<Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.text} />}
+          onPress={() => contactSupport(`Вопрос про магазин «${page.name}»`).catch(() => undefined)}
+          style={styles.edit}
+        />
+      ) : null}
 
       {page.is_mine ? (
         <Button title="Редактировать профиль" variant="secondary" onPress={() => router.push('/shop/edit')} style={styles.edit} />

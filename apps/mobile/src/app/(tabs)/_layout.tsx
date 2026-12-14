@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { makeStyles, useColors } from '@/theme/theme';
+import { makeStyles, useColors, useTheme } from '@/theme/theme';
 import { fontFamilyFor } from '@/theme/tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -18,11 +19,16 @@ function icon(outline: IconName, filled: IconName) {
 export default function TabsLayout() {
   const styles = useStyles();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { scheme } = useTheme();
+  // Floating island: lifted off the bottom edge (above the home indicator), rounded, with side margins.
+  const lift = insets.bottom > 0 ? insets.bottom - 6 : 12;
   return (
     <Tabs
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.bar,
+        tabBarStyle: [styles.bar, { marginBottom: lift, backgroundColor: scheme === 'dark' ? colors.surface : colors.bg }],
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: styles.label,
@@ -39,11 +45,16 @@ export default function TabsLayout() {
 
 const useStyles = makeStyles((colors) => ({
   bar: {
-    backgroundColor: colors.bg,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    height: 74,
+    borderTopWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 30,
+    marginHorizontal: 14,
+    marginTop: 6,
+    height: 70,
     paddingTop: 8,
+    paddingBottom: 8,
+    boxShadow: '0 8px 24px rgba(32, 19, 26, 0.10)',
   },
   label: { fontFamily: fontFamilyFor(500), fontSize: 11.5, letterSpacing: -0.2, marginTop: 2 },
 }));

@@ -7,6 +7,8 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -42,6 +44,10 @@ type DeckProps = {
   onPhoto?: (card: ListingCard, index: number) => void;
   /** Share button in the top corner of the card. */
   onShare?: (card: ListingCard) => void;
+  /** «Вернуть предыдущий» button in the top-left corner; hidden when nothing can be undone. */
+  onUndo?: () => void;
+  /** Play the one-time swipe demo on the top card. */
+  hint?: boolean;
 };
 
 /**
@@ -49,7 +55,7 @@ type DeckProps = {
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, onBuy, shown, onPhoto, onShare }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, onBuy, shown, onPhoto, onShare, onUndo, hint }, ref) {
   const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
@@ -85,6 +91,8 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
             photoIndex={shown?.id === card.id ? shown.index : 0}
             onPhoto={onPhoto}
             onShare={onShare}
+            onUndo={onUndo}
+            hint={i === 0 && hint}
           />
         ))
         .reverse()}
@@ -97,7 +105,7 @@ type CardHandle = { fly: (action: DeckAction) => void };
 const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number>; photoIndex: number } & Omit<DeckProps, 'cards' | 'shown'>
->(function DeckCard({ card, depth, drag, onSwiped, onOpen, onBuy, photoIndex, onPhoto, onShare }, ref) {
+>(function DeckCard({ card, depth, drag, onSwiped, onOpen, onBuy, photoIndex, onPhoto, onShare, onUndo, hint }, ref) {
   const styles = useStyles();
   const colors = useColors();
   const { width } = useWindowDimensions();
@@ -134,6 +142,21 @@ const DeckCard = forwardRef<
   }
 
   useImperativeHandle(ref, () => ({ fly: (action) => fly(action) }));
+
+  // One-time demo: the card leans right (heart), then left (cross), then settles.
+  useEffect(() => {
+    if (!hint) return;
+    x.value = withDelay(
+      700,
+      withSequence(
+        withTiming(80, { duration: 520 }),
+        withTiming(80, { duration: 350 }),
+        withTiming(-80, { duration: 700 }),
+        withTiming(-80, { duration: 350 }),
+        withTiming(0, { duration: 480 }),
+      ),
+    );
+  }, [hint, x]);
 
   const pan = usePanGesture({
     enabled: isTop,
@@ -223,8 +246,18 @@ const DeckCard = forwardRef<
                 <Ionicons name="share-outline" size={19} color="#FFFFFF" />
               </Pressable>
             ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={`Открыть: ${card.title}`} onPress={() => tap('open')} style={[styles.glass, styles.more]} hitSlop={6}>
-              <Ionicons name="arrow-up-outline" size={22} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+            {onUndo ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Вернуть предыдущий букет" onPress={onUndo} style={[styles.glass, styles.undo]} hitSlop={6}>
+                <Ionicons name="arrow-undo-outline" size={19} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Заказать: ${card.title}`}
+              onPress={() => (onBuy ? onBuy(card) : tap('open'))}
+              style={[styles.glass, styles.more]}
+              hitSlop={6}>
+              <Ionicons name="bag-handle-outline" size={23} color="#FFFFFF" />
             </Pressable>
             <Animated.View style={[styles.stamp, styles.stampLike, likeStyle]} pointerEvents="none">
               <Ionicons name="heart" size={46} color={colors.brand} />
@@ -284,8 +317,8 @@ function CardFace({ card, photoIndex }: { card: ListingCard; photoIndex: number 
 }
 
 const useStyles = makeStyles((colors) => ({
-  // Design kit: the card sits 14 px from the edges with a 30 px radius; the buttons live under it.
-  deck: { flex: 1, marginHorizontal: 14 },
+  // Full-width card (owner's choice over the kit's 14 px margins and button row): all actions sit on the photo.
+  deck: { flex: 1 },
   card: {
     position: 'absolute',
     top: 0,
@@ -293,7 +326,7 @@ const useStyles = makeStyles((colors) => ({
     right: 0,
     bottom: 0,
     overflow: 'hidden',
-    borderRadius: 30,
+    borderRadius: 28,
     backgroundColor: colors.accentSoft,
     transformOrigin: '50% 83%',
   },
@@ -321,7 +354,7 @@ const useStyles = makeStyles((colors) => ({
   metaText: { flexShrink: 1, fontSize: 14.5, letterSpacing: -0.3 },
   demo: {
     position: 'absolute',
-    top: space.xl,
+    top: 72,
     left: space.lg,
     backgroundColor: colors.warning,
     borderRadius: radius.pill,
@@ -330,7 +363,8 @@ const useStyles = makeStyles((colors) => ({
   },
   glass: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.39)' },
   share: { top: 22, right: 15, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
-  more: { bottom: 22, right: 19, width: 45, height: 45, backgroundColor: 'rgba(255,255,255,0.2)' },
+  undo: { top: 22, left: 15, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
+  more: { bottom: 22, right: 19, width: 52, height: 52, backgroundColor: 'rgba(255,255,255,0.22)' },
   stamp: {
     position: 'absolute',
     top: '22%',

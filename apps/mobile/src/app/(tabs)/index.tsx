@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useSharedValue } from 'react-native-reanimated';
 
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
@@ -15,7 +16,9 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
-import { makeStyles, useColors, useTheme } from '@/theme/theme';
+import { makeStyles, useColors } from '@/theme/theme';
+
+const HINT_KEY = 'reflora.swipeHintSeen';
 
 export default function FeedScreen() {
   const styles = useStyles();
@@ -33,7 +36,8 @@ export default function FeedScreen() {
   /** Photo the opened bouquet is on, so the feed card shows the same one after closing. */
   const [shown, setShown] = useState<{ id: string; index: number } | null>(null);
   const [bodySize, setBodySize] = useState({ w: 0, h: 0 });
-  const actionsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - openProgress.value * 3) }));
+  /** One-time swipe demo instead of like/skip buttons: shown until the first real swipe. */
+  const [hint, setHint] = useState(false);
   const seen = useRef<string[]>([]);
   const deck = useRef<SwipeDeckHandle>(null);
   /** Last swipes of this session, newest last, so a mistaken swipe can be undone. */
@@ -84,6 +88,23 @@ export default function FeedScreen() {
   }, [load]);
 
   useEffect(() => {
+    AsyncStorage.getItem(HINT_KEY)
+      .then((v) => setHint(!v))
+      .catch(() => undefined);
+  }, []);
+
+  const hintSeen = useCallback(() => {
+    setHint(false);
+    AsyncStorage.setItem(HINT_KEY, '1').catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!hint) return;
+    const t = setTimeout(hintSeen, 6000);
+    return () => clearTimeout(t);
+  }, [hint, hintSeen]);
+
+  useEffect(() => {
     setLoading(true);
     setHistory([]);
     load(true);
@@ -92,6 +113,7 @@ export default function FeedScreen() {
 
   const onSwiped = useCallback(
     (card: ListingCard, action: DeckAction) => {
+      hintSeen();
       setCards((prev) => {
         const rest = prev.filter((c) => c.id !== card.id);
         if (rest.length < 4) load();
@@ -107,10 +129,9 @@ export default function FeedScreen() {
         else track('favorite_added', { listing_id: card.id, source: 'swipe' });
       }
     },
-    [load, session],
+    [load, session, hintSeen],
   );
 
-  const top = cards[0];
   const last = history[history.length - 1];
 
   const onUndo = useCallback(() => {
@@ -126,17 +147,13 @@ export default function FeedScreen() {
     }
   }, [last, session]);
 
-  const onBuy = useCallback(() => {
-    if (!top) return;
-    track('listing_opened', { listing_id: top.id, source: 'feed_buy' });
-    setOpened(top);
-  }, [top]);
-  // Swipe up on the card: same as the «Купить» button.
-  const onSwipeBuy = useCallback((card: ListingCard) => {
-    track('swipe', { direction: 'buy', listing_id: card.id });
-    track('listing_opened', { listing_id: card.id, source: 'swipe_up' });
+  // Swipe up on the card or the bag button on the photo: open the bouquet to order it.
+  const onBuy = useCallback((card: ListingCard) => {
+    track('listing_opened', { listing_id: card.id, source: 'feed_buy' });
+    openProgress.value = 0;
+    setShown((s) => (s?.id === card.id ? s : { id: card.id, index: 0 }));
     setOpened(card);
-  }, []);
+  }, [openProgress]);
 
   const onShare = useCallback(async (card: ListingCard) => {
     if (!session) return router.push('/auth');
@@ -170,9 +187,17 @@ export default function FeedScreen() {
           onPress={() => setCityOpen(true)}
           hitSlop={8}
           style={({ pressed }) => [styles.city, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="location-outline" size={23} color={colors.brand} />
+          <Ionicons name="location-outline" size={21} color={colors.brand} />
           <Text style={styles.cityText}>Бишкек</Text>
           <Ionicons name="chevron-down" size={16} color={colors.text} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Уведомления"
+          onPress={() => router.push(session ? '/notifications' : '/auth')}
+          hitSlop={8}
+          style={({ pressed }) => [styles.bell, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="notifications-outline" size={24} color={colors.text} />
         </Pressable>
       </View>
 
@@ -201,24 +226,23 @@ export default function FeedScreen() {
             cards={cards}
             onSwiped={onSwiped}
             onOpen={onOpen}
-            onBuy={onSwipeBuy}
+            onBuy={onBuy}
             onShare={onShare}
+            onUndo={last ? onUndo : undefined}
+            hint={hint && !opened}
             shown={shown}
             onPhoto={(c, index) => setShown({ id: c.id, index })}
           />
         )}
-        {cards.length > 0 && !loading ? (
-          // Design kit: undo · skip · like · order under the card.
-          <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
-            {note ? (
-              <Text variant="caption" tone="muted" style={styles.note}>
-                {note}
-              </Text>
-            ) : null}
-            <RoundButton icon="refresh" label="Вернуть предыдущий букет" small disabled={!last} onPress={onUndo} />
-            <RoundButton icon="close" label="Пропустить" onPress={() => deck.current?.swipe('skip')} />
-            <RoundButton icon="heart" label="В вишлист" primary onPress={() => deck.current?.swipe('like')} />
-            <RoundButton icon="bag-handle-outline" label="Заказать" small onPress={onBuy} />
+        {note ? (
+          <View style={styles.toast} pointerEvents="none">
+            <Text variant="caption" style={styles.toastText}>{note}</Text>
+          </View>
+        ) : null}
+        {hint && !loading && cards.length > 0 && !opened ? (
+          <Animated.View entering={FadeIn.delay(500)} exiting={FadeOut} style={styles.hint} pointerEvents="none">
+            <Ionicons name="hand-left-outline" size={20} color="#FFFFFF" />
+            <Text variant="label" style={styles.toastText}>Вправо в вишлист, влево пропустить</Text>
           </Animated.View>
         ) : null}
         {opened && bodySize.h > 0 ? (
@@ -238,66 +262,29 @@ export default function FeedScreen() {
   );
 }
 
-function RoundButton({
-  icon,
-  label,
-  primary,
-  small,
-  disabled,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  primary?: boolean;
-  small?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  const colors = useColors();
-  const { scheme } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={6}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.round,
-        scheme === 'dark' && styles.roundDark,
-        primary && styles.roundPrimary,
-        small && styles.small,
-        disabled && { opacity: 0.4 },
-        pressed && { transform: [{ scale: 0.94 }] },
-      ]}>
-      <Ionicons name={icon} size={small ? 24 : 32} color={primary ? '#FFFFFF' : colors.text} />
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 62, paddingLeft: 20, paddingRight: 17 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 56, paddingLeft: 16, paddingRight: 10 },
   pad: { paddingHorizontal: 14 },
   city: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 44 },
-  cityText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.6 },
-  body: { flex: 1, overflow: 'hidden' },
+  cityText: { fontSize: 20, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, includeFontPadding: false },
+  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, overflow: 'hidden', paddingBottom: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { zIndex: 2, height: 112, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 17 },
-  note: { position: 'absolute', top: -2, alignSelf: 'center' },
-  round: {
-    width: 69,
-    height: 69,
-    borderRadius: 35,
-    backgroundColor: '#FFFFFF',
+  toast: { position: 'absolute', top: 76, alignSelf: 'center', zIndex: 3, backgroundColor: 'rgba(24,10,16,0.72)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
+  toastText: { color: '#FFFFFF' },
+  hint: {
+    position: 'absolute',
+    top: '42%',
+    alignSelf: 'center',
+    zIndex: 3,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 17px rgba(32, 19, 26, 0.08), 0 0 0 1px rgba(51, 28, 37, 0.03)',
+    gap: 8,
+    backgroundColor: 'rgba(24,10,16,0.72)',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
-  roundDark: { backgroundColor: colors.surfaceRaised },
-  roundPrimary: { backgroundColor: colors.accent, boxShadow: '0 6px 16px rgba(244, 42, 56, 0.23)' },
-  small: { width: 51, height: 51, borderRadius: 26 },
 }));
 
 function shuffle<T>(items: T[]): T[] {
