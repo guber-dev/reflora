@@ -20,16 +20,15 @@ export function Chip({ label, selected, style, ...props }: Omit<PressableProps, 
   );
 }
 
+// Design kit «options»: pale pill, the chosen one turns ink (white in the dark theme).
 const useStyles = makeStyles((colors) => ({
   base: {
     paddingHorizontal: space.lg,
-    paddingVertical: space.sm + 2,
+    paddingVertical: 11,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  selected: { backgroundColor: colors.accent, borderColor: colors.accent },
-  text: { color: colors.text },
-  selectedText: { color: colors.accentText },
+  selected: { backgroundColor: colors.text },
+  text: { color: colors.text, fontWeight: '500', fontSize: 14, opacity: 0.85 },
+  selectedText: { color: colors.bg, fontWeight: '500', fontSize: 14 },
 }));
