@@ -12,7 +12,7 @@ import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
 import { photoUrl } from '@/lib/listings';
 import { open2gis } from '@/lib/maps';
-import { cancelOrder, claimPayment, extendOrderHold, fetchOrder, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
+import { cancelOrder, claimPayment, extendOrderHold, fetchOrder, formatSlot, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
 import { orderPaymentOptions, type PaymentOption, type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -278,6 +278,7 @@ export default function OrderScreen() {
         <Line label="Букет" value={formatMoney(order.item_price_minor)} />
         {order.delivery_price_minor ? <Line label="Доставка" value={formatMoney(order.delivery_price_minor)} /> : null}
         <Line label="Получение" value={order.delivery_type === 'pickup' ? 'Самовывоз' : 'Доставка'} />
+        {order.delivery_at ? <Line label="Когда" value={formatSlot(order.delivery_at)} /> : null}
         {order.card_note ? <Line label="Открытка" value={order.card_note} /> : null}
       </View>
     </Screen>

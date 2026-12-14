@@ -6,7 +6,7 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { Button, Screen, Text } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
-import { type OrderStatus, statusLabel } from '@/lib/orders';
+import { formatSlot, type OrderStatus, statusLabel } from '@/lib/orders';
 import {
   advanceOrder,
   confirmPayment,
@@ -167,6 +167,7 @@ export default function SaleScreen() {
         {s.delivery_price_minor ? <Line label="Доставка" value={formatMoney(s.delivery_price_minor, s.currency)} /> : null}
         <Line label="Итого" value={formatMoney(s.total_minor, s.currency)} />
         <Line label="Получение" value={pickup ? 'Самовывоз' : 'Доставка'} />
+        <Line label="Когда" value={s.delivery_at ? formatSlot(s.delivery_at) : 'Как можно скорее'} />
         {s.card_note ? <Line label="Открытка" value={s.card_note} /> : null}
         {s.comment ? <Line label="Комментарий" value={s.comment} /> : null}
         <Line label="Создан" value={new Date(s.created_at).toLocaleString('ru-RU')} />
