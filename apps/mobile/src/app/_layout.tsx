@@ -96,6 +96,9 @@ function RootStack() {
       <Stack.Screen name="legal/privacy" />
       <Stack.Screen name="legal/delete-account" />
       <Stack.Screen name="link" />
+      <Stack.Screen name="profile-edit" />
+      <Stack.Screen name="wishlists" />
+      <Stack.Screen name="recipients" />
     </Stack>
     <ToastHost />
     {redirecting ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} /> : null}

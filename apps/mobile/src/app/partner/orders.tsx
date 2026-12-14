@@ -14,7 +14,7 @@ import { makeStyles, useColors } from '@/theme/theme';
 
 const PERIODS = [7, 30, 90] as const;
 const active = ['awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
-const deliveryLabel: Record<string, string> = { pickup: 'Самовывоз', delivery_recipient: 'Доставка', delivery_buyer: 'Доставка' };
+const deliveryLabel: Record<string, string> = { pickup: 'Самовывоз', delivery_recipient: 'Доставка', delivery_buyer: 'Доставка', delivery_gift: 'Доставка (подарок)' };
 
 /** Seller's orders: what was bought, when and in which state. */
 export default function SalesScreen() {

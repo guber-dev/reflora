@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
 import type { ListingCard } from '@/lib/listings';
-import { supabase } from '@/lib/supabase';
+import { setGiftContext, sharedWishlist } from '@/lib/gifts';
 import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -15,17 +15,19 @@ export default function WishlistScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { code } = useLocalSearchParams<{ code: string }>();
-  const [data, setData] = useState<{ name: string; cards: ListingCard[] } | null | undefined>(undefined);
+  const [data, setData] = useState<{ name: string; list: string; canDeliver: boolean; address: string | null; cards: ListingCard[] } | null | undefined>(undefined);
 
   useEffect(() => {
     if (!code) return;
-    supabase
-      .rpc('shared_wishlist', { p_code: code })
-      .then(({ data: rows, error }) => {
-        const list = (rows ?? []) as { owner_name: string | null; card: ListingCard }[];
-        if (error || !list.length) return setData(null);
-        setData({ name: list[0].owner_name || 'Друг', cards: list.map((r) => r.card) });
-      });
+    sharedWishlist(code)
+      .then((list) => {
+        if (!list.length) return setData(null);
+        const name = list[0].owner_name || 'Друг';
+        setData({ name, list: list[0].list_name, canDeliver: list[0].can_deliver, address: list[0].address_text, cards: list.map((r) => r.card) });
+        // checkout offers "gift to this person"; their address is copied on the server and never shown
+        setGiftContext(list[0].can_deliver ? { code, ownerName: name } : null);
+      })
+      .catch(() => setData(null));
   }, [code]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -51,8 +53,15 @@ export default function WishlistScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <Button title="Назад" variant="ghost" onPress={back} style={backButtonStyle} />
-      <Text variant="title">Вишлист: {data.name}</Text>
+      <Text variant="title">{data.list}: {data.name}</Text>
       <Text tone="muted" style={styles.sub}>Букеты, которые нравятся. Выберите любой, чтобы подарить.</Text>
+      {data.canDeliver ? (
+        <Text tone="muted" style={styles.sub}>
+          {data.address ? `Адрес доставки: ${data.address}. ` : 'Адрес скрыт, его знает только магазин. '}При оформлении выберите «В подарок», и букет приедет получателю.
+        </Text>
+      ) : (
+        <Text tone="muted" style={styles.sub}>Владелец ещё не указал адрес доставки, но вы можете ввести адрес сами при оформлении.</Text>
+      )}
       {rows.map((r) => (
         <View key={r[0].id} style={styles.row}>
           {r.map((c) => (

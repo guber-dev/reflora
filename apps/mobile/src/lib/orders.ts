@@ -21,7 +21,7 @@ export type Order = {
   id: string;
   number: number;
   status: OrderStatus;
-  delivery_type: 'pickup' | 'delivery_recipient' | 'delivery_buyer';
+  delivery_type: 'pickup' | 'delivery_recipient' | 'delivery_buyer' | 'delivery_gift';
   item_price_minor: number;
   delivery_price_minor: number;
   total_minor: number;
@@ -59,7 +59,7 @@ const orderSelect =
 
 export async function createOrder(input: {
   listing: string;
-  deliveryType: 'pickup' | 'delivery_buyer';
+  deliveryType: 'pickup' | 'delivery_buyer' | 'delivery_gift';
   address?: string | null;
   cardNote?: string;
   comment?: string;

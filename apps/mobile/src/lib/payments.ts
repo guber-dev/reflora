@@ -101,7 +101,7 @@ export type SaleDetail = {
   number: number;
   status: string;
   payment_mode: 'platform' | 'direct';
-  delivery_type: 'pickup' | 'delivery_recipient' | 'delivery_buyer';
+  delivery_type: 'pickup' | 'delivery_recipient' | 'delivery_buyer' | 'delivery_gift';
   item_price_minor: number;
   delivery_price_minor: number;
   total_minor: number;

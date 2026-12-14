@@ -9,6 +9,7 @@ import { Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { photoUrl } from '@/lib/listings';
+import { giftStatusText, type MyGift, myGifts } from '@/lib/gifts';
 import { myOrders, type Order, orderPhoto, statusLabel } from '@/lib/orders';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -20,11 +21,13 @@ export default function OrdersScreen() {
   const colors = useColors();
   const { session } = useAuth();
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [gifts, setGifts] = useState<MyGift[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
       myOrders().then(setOrders).catch(() => setOrders([]));
+      myGifts().then(setGifts).catch(() => undefined);
     }, [session]),
   );
 
@@ -44,11 +47,39 @@ export default function OrdersScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
         </View>
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && gifts.length === 0 ? (
         <EmptyState icon="receipt" title="Пока нет заказов" text="Выберите букет в ленте или каталоге." action={{ title: 'К букетам', href: '/' }} />
       ) : (
         <FlatList
           data={orders}
+          ListHeaderComponent={
+            gifts.length ? (
+              <View style={styles.gifts}>
+                <Text variant="heading">Вам дарят</Text>
+                {gifts.map((g) => (
+                  <View key={g.id} style={[styles.row, g.status === 'in_delivery' && styles.giftLive]}>
+                    {g.photo_path ? (
+                      <Image source={{ uri: photoUrl(g.photo_path) }} style={styles.thumb} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.thumb, styles.thumbEmpty]}>
+                        <Ionicons name={g.surprise ? 'gift' : 'flower'} size={22} color={colors.textMuted} />
+                      </View>
+                    )}
+                    <View style={styles.rowText}>
+                      <Text variant="heading">{giftStatusText(g)}</Text>
+                      <Text variant="caption" tone="muted">
+                        {g.sender_name ? `От: ${g.sender_name}` : 'От кого-то из близких'}
+                        {g.delivery_at ? ` · ${new Date(g.delivery_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}
+                      </Text>
+                      {g.title ? <Text variant="caption" tone="muted" numberOfLines={1}>{g.title}</Text> : null}
+                      {g.card_note && g.status === 'completed' ? <Text variant="caption" numberOfLines={3}>«{g.card_note}»</Text> : null}
+                    </View>
+                  </View>
+                ))}
+                {orders.length ? <Text variant="heading" style={styles.mineTitle}>Мои заказы</Text> : null}
+              </View>
+            ) : undefined
+          }
           keyExtractor={(o) => o.id}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
@@ -87,6 +118,9 @@ export default function OrdersScreen() {
 
 const useStyles = makeStyles((colors) => ({
   title: { marginBottom: space.lg },
+  gifts: { gap: space.sm, marginBottom: space.md },
+  giftLive: { borderWidth: 1, borderColor: colors.accent },
+  mineTitle: { marginTop: space.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { gap: space.sm, paddingBottom: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
