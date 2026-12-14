@@ -28,6 +28,7 @@ export type Order = {
   reserved_until: string | null;
   created_at: string;
   card_note: string | null;
+  delivery_at: string | null;
   listing: { id: string; title: string; listing_photos?: { storage_path: string; position: number }[] } | null;
   seller: {
     name: string | null;
@@ -55,7 +56,7 @@ export type Payment = {
 };
 
 const orderSelect =
-  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, listing:listings(id, title, listing_photos(storage_path, position)), seller:sellers(name, address, map_url, contact_whatsapp, contact_telegram)';
+  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, delivery_at, listing:listings(id, title, listing_photos(storage_path, position)), seller:sellers(name, address, map_url, contact_whatsapp, contact_telegram)';
 
 export async function createOrder(input: {
   listing: string;
@@ -63,6 +64,8 @@ export async function createOrder(input: {
   address?: string | null;
   cardNote?: string;
   comment?: string;
+  /** Delivery time chosen by the buyer; null = as soon as possible. */
+  deliveryAt?: Date | null;
 }): Promise<string> {
   const { data, error } = await supabase.rpc('create_order', {
     p_listing: input.listing,
@@ -70,6 +73,8 @@ export async function createOrder(input: {
     p_address: input.address ?? null,
     p_card_note: input.cardNote || null,
     p_comment: input.comment || null,
+    p_asap: !input.deliveryAt,
+    p_delivery_at: input.deliveryAt ? input.deliveryAt.toISOString() : null,
     p_feed_source: 'general',
   });
   if (error) throw error;
@@ -138,6 +143,29 @@ export async function extendOrderHold(order: string) {
 export async function cancelOrder(order: string, reason?: string) {
   const { error } = await supabase.rpc('cancel_order', { p_order: order, p_reason: reason ?? null });
   if (error) throw error;
+}
+
+/** Delivery slots in Bishkek (UTC+6, no DST): two-hour windows, the start is stored as delivery_at. */
+export const DELIVERY_SLOTS = [9, 11, 13, 15, 17, 19, 21] as const;
+
+/** Date in Bishkek for day offset 0..n, as {y, m, d}. */
+export function bishkekDay(offset: number) {
+  const t = new Date(Date.now() + 6 * 3600_000 + offset * 86400_000);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() };
+}
+
+/** Start of a slot as an absolute time (hour is Bishkek local). */
+export function slotTime(offset: number, hour: number): Date {
+  const { y, m, d } = bishkekDay(offset);
+  return new Date(Date.UTC(y, m, d, hour - 6));
+}
+
+/** «15 декабря, 13:00–15:00» in Bishkek time. */
+export function formatSlot(at: string | Date) {
+  const t = new Date(new Date(at).getTime() + 6 * 3600_000);
+  const day = t.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const h = t.getUTCHours();
+  return `${day}, ${String(h).padStart(2, '0')}:00–${String(h + 2).padStart(2, '0')}:00`;
 }
 
 /** Maps database exceptions from create_order to Russian messages. */

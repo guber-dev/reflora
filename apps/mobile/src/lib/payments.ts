@@ -107,6 +107,7 @@ export type SaleDetail = {
   total_minor: number;
   currency: string;
   card_note: string | null;
+  delivery_at: string | null;
   comment: string | null;
   created_at: string;
   listing: { id: string; title: string } | null;
@@ -117,7 +118,7 @@ export async function fetchSale(id: string): Promise<SaleDetail | null> {
   const { data, error } = await supabase
     .from('orders')
     .select(
-      'id, number, status, payment_mode, delivery_type, item_price_minor, delivery_price_minor, total_minor, currency, card_note, comment, created_at, listing:listings(id, title), payments(status, receipt_path, claimed_at, created_at)',
+      'id, number, status, payment_mode, delivery_type, item_price_minor, delivery_price_minor, total_minor, currency, card_note, delivery_at, comment, created_at, listing:listings(id, title), payments(status, receipt_path, claimed_at, created_at)',
     )
     .eq('id', id)
     .maybeSingle();
