@@ -1,63 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import Constants from 'expo-constants';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { ChoiceRow } from '@/components/choice-row';
 import { EmptyState } from '@/components/empty-state';
-import { ListingTile } from '@/components/listing-tile';
 import { ThemePicker } from '@/components/theme-picker';
-import { Button, Screen, Text } from '@/components/ui';
-import { showToast } from '@/lib/toast';
+import { Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { accountLabel, deleteMyAccount } from '@/lib/account';
+import { accountLabel } from '@/lib/account';
 import { myAdminRole } from '@/lib/admin';
 import { config } from '@/lib/config';
-import { fetchFavorites, type ListingCard } from '@/lib/listings';
+import { countdown, MONTHS_SHORT, mySpecialDates, type SpecialDate, sortUpcoming } from '@/lib/dates';
+import { fetchFavorites } from '@/lib/listings';
 import { mySavedAddresses } from '@/lib/onboarding';
-import { shareLink } from '@/lib/share';
-import { supabase } from '@/lib/supabase';
 import { startAccountLink } from '@/lib/account-link';
 import { APP_STORES, contactSupport, openStore } from '@/lib/support';
 import { isTelegram, openInBrowser } from '@/lib/telegram';
 
 import { radius, space } from '@/theme/tokens';
-import { makeStyles, useColors } from '@/theme/theme';
-
-const FAV_PREVIEW = 4;
+import { makeStyles, type ThemePreference, useColors, useTheme } from '@/theme/theme';
 
 export default function ProfileScreen() {
   const styles = useStyles();
   const colors = useColors();
-  const { session, profile, signOut } = useAuth();
-  const [showAllFav, setShowAllFav] = useState(false);
-  const [prefAddresses, setPrefAddresses] = useState(0);
-  const [favorites, setFavorites] = useState<ListingCard[]>([]);
-  const [shareNote, setShareNote] = useState<string | null>(null);
+  const { session, profile } = useAuth();
+  const { preference } = useTheme();
+  const [addresses, setAddresses] = useState(0);
+  const [wishes, setWishes] = useState(0);
+  const [next, setNext] = useState<(SpecialDate & { next: string; days: number }) | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  async function onDeleteAccount() {
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await deleteMyAccount();
-      setConfirmDelete(false);
-      await signOut();
-    } catch {
-      setDeleteError('Не получилось удалить аккаунт. Попробуйте ещё раз или напишите нам.');
-    } finally {
-      setDeleting(false);
-    }
-  }
 
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
-      fetchFavorites().then(setFavorites).catch(() => undefined);
-      mySavedAddresses().then((a) => setPrefAddresses(a.length)).catch(() => undefined);
+      fetchFavorites().then((f) => setWishes(f.length)).catch(() => undefined);
+      mySavedAddresses().then((a) => setAddresses(a.length)).catch(() => undefined);
+      mySpecialDates()
+        .then((d) => setNext(sortUpcoming(d).find((x) => x.remind && x.days >= 0) ?? null))
+        .catch(() => undefined);
       myAdminRole().then((r) => setIsAdmin(!!r)).catch(() => undefined);
     }, [session]),
   );
@@ -77,155 +60,78 @@ export default function ProfileScreen() {
     );
   }
 
-  const prefParts = [
-    profile?.gender === 'female' ? 'женский' : profile?.gender === 'male' ? 'мужской' : null,
-    profile?.birth_date ? 'день рождения указан' : null,
-    prefAddresses ? `адресов: ${prefAddresses}` : null,
-  ].filter(Boolean);
-  const prefSummary =
-    profile?.onboarding_status === 'completed' || prefParts.length
-      ? `Сохранено: ${prefParts.length ? prefParts.join(', ') : 'предпочтения по цветам'}. Нажмите, чтобы изменить`
-      : 'Ещё не заполнено: цветы, день рождения, адреса';
+  const [, nm, nd] = next ? next.next.split('-').map(Number) : [0, 0, 0];
 
   return (
     <Screen scroll>
+      <View style={styles.top}>
+        <Text variant="title">Профиль</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Настройки" onPress={() => router.push('/settings')} style={styles.round} hitSlop={6}>
+          <Ionicons name="settings-outline" size={21} color={colors.text} />
+        </Pressable>
+      </View>
+
       <Pressable accessibilityRole="button" onPress={() => router.push('/profile-edit')} style={styles.head}>
         <Avatar path={profile?.avatar_path} name={profile?.display_name ?? session.user.email} size={72} />
         <View style={styles.rowText}>
-          <Text variant="title" numberOfLines={1}>{profile?.display_name || 'Профиль'}</Text>
-          <Text tone="muted" numberOfLines={1}>{accountLabel(session.user)}</Text>
-          <Text variant="label" tone="accent">Изменить фото и имя</Text>
+          <Text variant="heading" numberOfLines={1}>{profile?.display_name || accountLabel(session.user)}</Text>
+          <Text variant="caption" tone="muted">Изменить профиль</Text>
         </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>
 
-
-      <View style={styles.favHead}>
-        <Text variant="heading">Вишлист</Text>
-        {favorites.length ? (
-          <Pressable
-            onPress={async () => {
-              const r = await shareLink('favorites', null, 'Мой вишлист во Flava: букеты, которые мне нравятся').catch(() => null);
-              setShareNote(r === 'copied' ? 'Ссылка скопирована' : null);
-              if (r === 'copied') showToast('Ссылка скопирована');
-            }}>
-            <Text variant="label" tone="accent">Поделиться вишлистом</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {shareNote ? <Text variant="caption" tone="muted">{shareNote}</Text> : null}
-      {favorites.length ? (
-        <View style={styles.grid}>
-          {(showAllFav ? favorites : favorites.slice(0, FAV_PREVIEW)).map((f) => (
-            <View key={f.id} style={styles.cell}>
-              <ListingTile card={f} source="favorites" />
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text tone="muted">Смахните букет вправо в ленте, и он появится здесь.</Text>
-      )}
-      {favorites.length > FAV_PREVIEW ? (
-        <Button
-          title={showAllFav ? 'Свернуть' : `Смотреть все (${favorites.length})`}
-          variant="secondary"
-          onPress={() => setShowAllFav((v) => !v)}
-          style={styles.favMore}
-        />
-      ) : null}
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/likes')} style={styles.row}>
-        <Ionicons name="heart-outline" size={20} color={colors.accent} />
-        <View style={styles.rowText}>
-          <Text variant="heading">Мои вишлисты и адреса</Text>
-          <Text variant="caption" tone="muted">Несколько списков, свой адрес для каждого, адрес скрыт от дарителя</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/recipients')} style={styles.row}>
-        <Ionicons name="gift-outline" size={20} color={colors.accent} />
-        <View style={styles.rowText}>
-          <Text variant="heading">Кому дарю</Text>
-          <Text variant="caption" tone="muted">Мама, девушка, друзья: имя, телефон и адрес</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/dates')} style={styles.row}>
-        <Ionicons name="calendar-outline" size={20} color={colors.accent} />
-        <View style={styles.rowText}>
-          <Text variant="heading">Даты и напоминания</Text>
-          <Text variant="caption" tone="muted">Дни рождения и годовщины близких, напомним заранее</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding?edit=1')} style={styles.row}>
-        <Ionicons name="options-outline" size={20} color={colors.accent} />
-        <View style={styles.rowText}>
-          <Text variant="heading">Мои предпочтения и адреса</Text>
-          <Text variant="caption" tone="muted">{prefSummary}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-
-      {isTelegram()
-        ? APP_STORES.map((s) => (
-            <Pressable key={s.label} accessibilityRole="button" onPress={() => openStore(s.url).catch(() => undefined)} style={styles.row}>
-              <Ionicons name={s.icon} size={20} color={colors.accent} />
-              <View style={styles.rowText}>
-                <Text variant="heading">Скачать приложение для {s.label}</Text>
-                <Text variant="caption" tone="muted">Удобнее и быстрее, чем в Telegram</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
-          ))
-        : null}
-
-      {isTelegram() ? (
-        <Pressable accessibilityRole="button" onPress={() => startAccountLink().catch(() => undefined)} style={styles.row}>
-          <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
-          <View style={styles.rowText}>
-            <Text variant="heading">Привязать Google или Apple</Text>
-            <Text variant="caption" tone="muted">Чтобы войти с iPhone или с сайта и увидеть свой магазин и товары</Text>
+      {next ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/dates')} style={styles.upcoming}>
+          <View style={styles.dateCard}>
+            <Text style={styles.dateDay}>{nd}</Text>
+            <Text variant="caption" tone="accent" style={styles.dateMonth}>{MONTHS_SHORT[nm - 1]}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <View style={styles.rowText}>
+            <Text variant="caption" tone="muted">Ближайший повод · {countdown(next.days).toLowerCase()}</Text>
+            <Text variant="label" numberOfLines={1}>{next.name}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={19} color={colors.textMuted} />
         </Pressable>
       ) : null}
 
-      <Pressable accessibilityRole="button" onPress={() => contactSupport().catch(() => undefined)} style={styles.row}>
-        <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.accent} />
-        <View style={styles.rowText}>
-          <Text variant="heading">Поддержка</Text>
-          <Text variant="caption" tone="muted">Напишите нам в Telegram</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
+      <View style={styles.rows}>
+        <ChoiceRow icon="heart-outline" title="Мой вишлист" sub={`${wishes} ${plural(wishes, 'желание', 'желания', 'желаний')}`} chevron onPress={() => router.push('/likes')} />
+        <ChoiceRow icon="people-outline" title="Близкие" sub="Контакты для быстрых заказов" chevron onPress={() => router.push('/recipients')} />
+        <ChoiceRow
+          icon="location-outline"
+          title="Мои адреса и предпочтения"
+          sub={addresses ? `${addresses} ${plural(addresses, 'адрес', 'адреса', 'адресов')} · скрыты от дарителя` : 'Дом, работа, любимые цветы'}
+          chevron
+          onPress={() => router.push('/onboarding?edit=1')}
+        />
+        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
+        <ChoiceRow icon="moon-outline" title="Тема оформления" sub={THEME_LABEL[preference]} chevron onPress={() => router.push('/settings')} />
+        <ChoiceRow icon="chatbubble-ellipses-outline" title="Помощь" sub="Напишите нам в Telegram" chevron onPress={() => contactSupport().catch(() => undefined)} />
+        <ChoiceRow icon="refresh-outline" title="Знакомство с Flava" chevron onPress={() => router.push('/welcome')} />
+        {isTelegram()
+          ? APP_STORES.map((s) => (
+              <ChoiceRow key={s.label} icon={s.icon} title={`Скачать приложение для ${s.label}`} sub="Удобнее и быстрее, чем в Telegram" chevron onPress={() => openStore(s.url).catch(() => undefined)} />
+            ))
+          : null}
+        {isTelegram() ? (
+          <ChoiceRow icon="phone-portrait-outline" title="Привязать Google или Apple" sub="Чтобы войти с iPhone или с сайта" chevron onPress={() => startAccountLink().catch(() => undefined)} />
+        ) : null}
+        {isAdmin ? <ChoiceRow icon="shield-outline" title="Админка" chevron onPress={() => router.push('/admin')} /> : null}
+      </View>
 
-      <ThemePicker />
-
-      {isAdmin ? <Button title="Админка" variant="secondary" onPress={() => router.push('/admin')} style={styles.signOut} /> : null}
-      <Button title="Выйти" variant="secondary" onPress={signOut} style={styles.signOut} />
       <ShopsNote />
-
-      {confirmDelete ? (
-        <View style={styles.deleteBox}>
-          <Text variant="heading">Удалить аккаунт?</Text>
-          <Text tone="muted">
-            Мы удалим профиль, избранное, адреса, контакты и баллы, а ваши букеты снимем с продажи. Вход через
-            Google или Apple будет отвязан. Оплаченные заказы останутся у продавца без ваших данных. Отменить это нельзя.
-          </Text>
-          {deleteError ? <Text tone="accent">{deleteError}</Text> : null}
-          <Button title="Удалить навсегда" loading={deleting} onPress={onDeleteAccount} />
-          <Button title="Отмена" variant="secondary" onPress={() => setConfirmDelete(false)} />
-        </View>
-      ) : (
-        <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={styles.deleteLink}>
-          <Text variant="caption" tone="faint">Удалить аккаунт</Text>
-        </Pressable>
-      )}
+      <Text variant="caption" tone="faint" style={styles.version}>Flava · Версия {Constants.expoConfig?.version ?? ''}</Text>
     </Screen>
   );
+}
+
+const THEME_LABEL: Record<ThemePreference, string> = { system: 'Как в системе', light: 'Светлая', dark: 'Тёмная' };
+
+function plural(n: number, one: string, few: string, many: string) {
+  const m = n % 100;
+  if (m % 10 === 1 && m !== 11) return one;
+  if ([2, 3, 4].includes(m % 10) && (m < 12 || m > 14)) return few;
+  return many;
 }
 
 /** Shops work in a separate web cabinet: a card in the profile style that opens it in the browser. */
@@ -253,15 +159,15 @@ function ShopsNote() {
 
 const useStyles = makeStyles((colors) => ({
   shopsCard: { marginTop: space.xl },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.md },
-  signOut: { marginTop: space.xxl },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.sm },
+  upcoming: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.accentSoft, borderRadius: 20, padding: 12, marginTop: space.md },
+  dateCard: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  dateDay: { fontSize: 19, lineHeight: 22, fontWeight: '700' },
+  dateMonth: { lineHeight: 14 },
+  rows: { marginTop: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
-  deleteLink: { alignSelf: 'center', paddingVertical: space.lg, marginTop: space.md },
-  deleteBox: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md, marginTop: space.xl },
-  favMore: { marginTop: space.md },
-  dark: { color: colors.accentText },
-  favHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xl, marginBottom: space.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  cell: { width: '47%' },
+  version: { textAlign: 'center', marginTop: space.xl },
 }));
