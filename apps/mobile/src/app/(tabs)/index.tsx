@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { BrandLogo } from '@/components/brand-logo';
 import { CitySheet } from '@/components/city-sheet';
 import { EmptyState } from '@/components/empty-state';
 import { HeartBanner } from '@/components/heart-banner';
@@ -16,8 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
-import { space } from '@/theme/tokens';
-import { makeStyles, useColors } from '@/theme/theme';
+import { makeStyles, useColors, useTheme } from '@/theme/theme';
 
 export default function FeedScreen() {
   const styles = useStyles();
@@ -140,16 +138,15 @@ export default function FeedScreen() {
     setOpened(card);
   }, []);
 
-  const onShare = useCallback(async () => {
-    if (!top) return;
+  const onShare = useCallback(async (card: ListingCard) => {
     if (!session) return router.push('/auth');
     try {
-      const r = await shareLink('listing', top.id, `${top.title} — ${formatMoney(top.price_minor)}`);
+      const r = await shareLink('listing', card.id, `${card.title} — ${formatMoney(card.price_minor)}`);
       if (r === 'copied') setNote('Ссылка скопирована');
     } catch {
       setNote('Не получилось создать ссылку');
     }
-  }, [top, session]);
+  }, [session]);
 
   useEffect(() => {
     if (!note) return;
@@ -167,15 +164,15 @@ export default function FeedScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <BrandLogo />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Город: Бишкек"
           onPress={() => setCityOpen(true)}
-          style={({ pressed }) => [styles.city, pressed && { opacity: 0.8 }]}>
-          <Ionicons name="location" size={14} color={colors.text} />
-          <Text variant="label">Бишкек</Text>
-          <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+          hitSlop={8}
+          style={({ pressed }) => [styles.city, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="location-outline" size={23} color={colors.brand} />
+          <Text style={styles.cityText}>Бишкек</Text>
+          <Ionicons name="chevron-down" size={16} color={colors.text} />
         </Pressable>
       </View>
 
@@ -199,25 +196,29 @@ export default function FeedScreen() {
             secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
           />
         ) : (
-          <SwipeDeck ref={deck} cards={cards} onSwiped={onSwiped} onOpen={onOpen} onBuy={onSwipeBuy} shown={shown} onPhoto={(c, index) => setShown({ id: c.id, index })} />
+          <SwipeDeck
+            ref={deck}
+            cards={cards}
+            onSwiped={onSwiped}
+            onOpen={onOpen}
+            onBuy={onSwipeBuy}
+            onShare={onShare}
+            shown={shown}
+            onPhoto={(c, index) => setShown({ id: c.id, index })}
+          />
         )}
         {cards.length > 0 && !loading ? (
+          // Design kit: undo · skip · like · order under the card.
           <Animated.View style={[styles.actions, actionsStyle]} pointerEvents={opened ? 'none' : 'box-none'}>
             {note ? (
               <Text variant="caption" tone="muted" style={styles.note}>
                 {note}
               </Text>
             ) : null}
-            {/* «Вернуть» mirrors the share button so «Купить» stays exactly in the middle. */}
-            {last ? (
-              <RoundButton icon="arrow-undo" label="Вернуть предыдущий букет" small onPress={onUndo} />
-            ) : (
-              <View style={styles.small} />
-            )}
-            <RoundButton icon="close" label="Не нравится" onPress={() => deck.current?.swipe('skip')} />
-            <RoundButton icon="bag-handle" label="Купить" primary onPress={onBuy} />
-            <RoundButton icon="heart" label="Нравится, в избранное" onPress={() => deck.current?.swipe('like')} />
-            <RoundButton icon="share-outline" label="Поделиться" small onPress={onShare} />
+            <RoundButton icon="refresh" label="Вернуть предыдущий букет" small disabled={!last} onPress={onUndo} />
+            <RoundButton icon="close" label="Пропустить" onPress={() => deck.current?.swipe('skip')} />
+            <RoundButton icon="heart" label="В вишлист" primary onPress={() => deck.current?.swipe('like')} />
+            <RoundButton icon="bag-handle-outline" label="Заказать" small onPress={onBuy} />
           </Animated.View>
         ) : null}
         {opened && bodySize.h > 0 ? (
@@ -242,61 +243,61 @@ function RoundButton({
   label,
   primary,
   small,
+  disabled,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   primary?: boolean;
   small?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const { scheme } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [
         styles.round,
+        scheme === 'dark' && styles.roundDark,
         primary && styles.roundPrimary,
         small && styles.small,
+        disabled && { opacity: 0.4 },
         pressed && { transform: [{ scale: 0.94 }] },
       ]}>
-      <Ionicons name={icon} size={small ? 20 : primary ? 30 : 26} color={primary ? colors.accentText : colors.text} />
+      <Ionicons name={icon} size={small ? 24 : 32} color={primary ? '#FFFFFF' : colors.text} />
     </Pressable>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg, paddingHorizontal: space.xl, paddingTop: space.lg },
-  pad: { paddingHorizontal: space.xl },
-  city: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs + 2,
-    borderRadius: 999,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 62, paddingLeft: 20, paddingRight: 17 },
+  pad: { paddingHorizontal: 14 },
+  city: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 44 },
+  cityText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.6 },
   body: { flex: 1, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { zIndex: 2, position: 'absolute', left: 0, right: 0, bottom: space.lg, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg },
-  note: { position: 'absolute', top: -space.xs, alignSelf: 'center' },
+  actions: { zIndex: 2, height: 112, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 17 },
+  note: { position: 'absolute', top: -2, alignSelf: 'center' },
   round: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 69,
+    height: 69,
+    borderRadius: 35,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '0 4px 17px rgba(32, 19, 26, 0.08), 0 0 0 1px rgba(51, 28, 37, 0.03)',
   },
-  roundPrimary: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, borderColor: colors.accent },
-  small: { width: 48, height: 48, borderRadius: 24 },
+  roundDark: { backgroundColor: colors.surfaceRaised },
+  roundPrimary: { backgroundColor: colors.accent, boxShadow: '0 6px 16px rgba(244, 42, 56, 0.23)' },
+  small: { width: 51, height: 51, borderRadius: 26 },
 }));
 
 function shuffle<T>(items: T[]): T[] {

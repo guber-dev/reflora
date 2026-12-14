@@ -1,24 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import type { ColorValue } from 'react-native';
 
 import { makeStyles, useColors } from '@/theme/theme';
+import { fontFamilyFor } from '@/theme/tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
-  const styles = useStyles();
-  const colors = useColors();
-  return (
-    <View style={[styles.icon, focused && styles.iconFocused]}>
-      <Ionicons name={name} size={22} color={focused ? colors.accentText : colors.textMuted} />
-    </View>
-  );
+// Design kit tab bar: equal parts, icon over a small label, the active tab changes colour and fills its icon.
+function icon(outline: IconName, filled: IconName) {
+  return function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
+    return <Ionicons name={focused ? filled : outline} size={24} color={color as string} />;
+  };
 }
 
-const icon = (name: IconName) => ({ focused }: { focused: boolean }) => <TabIcon name={name} focused={focused} />;
-
-/** The buyer app: Главная · Каталог · Заказы · Профиль. Shops work in the separate cabinet (/partner). */
+/** The buyer app: Лента · Каталог · Заказы · Профиль. Shops work in the separate cabinet (/partner). */
 export default function TabsLayout() {
   const styles = useStyles();
   const colors = useColors();
@@ -26,14 +22,16 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
         tabBarStyle: styles.bar,
+        tabBarActiveTintColor: colors.brand,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: styles.label,
         sceneStyle: { backgroundColor: colors.bg },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Главная', tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="catalog" options={{ title: 'Каталог', tabBarIcon: icon('grid') }} />
-      <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('receipt') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person') }} />
+      <Tabs.Screen name="index" options={{ title: 'Лента', tabBarIcon: icon('home-outline', 'home') }} />
+      <Tabs.Screen name="catalog" options={{ title: 'Каталог', tabBarIcon: icon('grid-outline', 'grid') }} />
+      <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('bag-handle-outline', 'bag-handle') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );
 }
@@ -42,9 +40,9 @@ const useStyles = makeStyles((colors) => ({
   bar: {
     backgroundColor: colors.bg,
     borderTopColor: colors.border,
-    height: 72,
-    paddingTop: 10,
+    borderTopWidth: 1,
+    height: 74,
+    paddingTop: 8,
   },
-  icon: { width: 48, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  iconFocused: { backgroundColor: colors.accent },
+  label: { fontFamily: fontFamilyFor(500), fontSize: 11.5, letterSpacing: -0.2, marginTop: 2 },
 }));

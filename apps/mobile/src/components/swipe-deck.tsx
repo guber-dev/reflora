@@ -19,18 +19,16 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
 import type { ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
-import { makeStyles } from '@/theme/theme';
+import { makeStyles, useColors } from '@/theme/theme';
 
 /** What a swipe means: right = like (goes to favorites), left = dislike (skip), up = buy (opens the bouquet, the card stays). */
 export type DeckAction = 'like' | 'skip';
 export type SwipeDeckHandle = { swipe: (action: DeckAction) => void };
 
-const THRESHOLD_X = 110;
+const THRESHOLD_X = 65; // design kit: past 65 px the choice is made
 const THRESHOLD_Y = 100;
 /** Cards kept mounted under the top one, so their photos are decoded before they surface. */
 const STACK = 3;
-/** Bottom strip of the card (action buttons + margin): a tap there never opens the bouquet, so a miss next to a button does nothing. */
-const SAFE_ZONE = 76 + 16 * 2 + 12;
 
 type DeckProps = {
   cards: ListingCard[];
@@ -42,6 +40,8 @@ type DeckProps = {
   shown?: { id: string; index: number } | null;
   /** Tap on the left/right edge of the top card: show another photo. */
   onPhoto?: (card: ListingCard, index: number) => void;
+  /** Share button in the top corner of the card. */
+  onShare?: (card: ListingCard) => void;
 };
 
 /**
@@ -49,7 +49,7 @@ type DeckProps = {
  * Every card is keyed by its id and owns its own position, so when the top card leaves
  * the next one is promoted in place (no remount, no photo reload, no snap-back frame).
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, onBuy, shown, onPhoto }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDeck({ cards, onSwiped, onOpen, onBuy, shown, onPhoto, onShare }, ref) {
   const styles = useStyles();
   // Shared drag progress (0..1) of the top card; the card beneath grows with it.
   const drag = useSharedValue(0);
@@ -84,6 +84,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, DeckProps>(function SwipeDe
             onOpen={onOpen}
             photoIndex={shown?.id === card.id ? shown.index : 0}
             onPhoto={onPhoto}
+            onShare={onShare}
           />
         ))
         .reverse()}
@@ -96,8 +97,9 @@ type CardHandle = { fly: (action: DeckAction) => void };
 const DeckCard = forwardRef<
   CardHandle,
   { card: ListingCard; depth: number; drag: SharedValue<number>; photoIndex: number } & Omit<DeckProps, 'cards' | 'shown'>
->(function DeckCard({ card, depth, drag, onSwiped, onOpen, onBuy, photoIndex, onPhoto }, ref) {
+>(function DeckCard({ card, depth, drag, onSwiped, onOpen, onBuy, photoIndex, onPhoto, onShare }, ref) {
   const styles = useStyles();
+  const colors = useColors();
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -143,7 +145,7 @@ const DeckCard = forwardRef<
       'worklet';
       if (Math.abs(e.translationX) > 8 || Math.abs(e.translationY) > 8) dragged.value = true;
       x.value = e.translationX;
-      y.value = e.translationY * 0.25;
+      y.value = e.translationY * 0.42;
       drag.value = Math.min(1, Math.abs(e.translationX) / THRESHOLD_X);
     },
     onDeactivate: (e) => {
@@ -171,7 +173,7 @@ const DeckCard = forwardRef<
         transform: [
           { translateX: x.value },
           { translateY: y.value },
-          { rotate: `${interpolate(x.value, [-width, 0, width], [-14, 0, 14])}deg` },
+          { rotate: `${x.value * 0.055}deg` },
           { scale: 1 },
         ],
       };
@@ -197,10 +199,9 @@ const DeckCard = forwardRef<
           importantForAccessibility={isTop ? 'auto' : 'no-hide-descendants'}>
           <CardFace card={card} photoIndex={photoIndex} />
           {/* Separate tap zones instead of reading touch coordinates: locationX is relative to the
-              inner element on web/Telegram, which made edge taps open the bouquet. The bottom strip
-              (action buttons) has no zone, so a miss next to a button does nothing. */}
+              inner element on web/Telegram, which made edge taps open the bouquet. */}
           {isTop ? (
-            <View style={[StyleSheet.absoluteFill, { bottom: SAFE_ZONE, flexDirection: 'row' }]}>
+            <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
               <Pressable
                 style={{ flex: 3 }}
                 onPress={() => tap(last > 0 ? 'prev' : 'open')}
@@ -217,11 +218,19 @@ const DeckCard = forwardRef<
         </View>
         {isTop ? (
           <>
+            {onShare ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Поделиться букетом" onPress={() => onShare(card)} style={[styles.glass, styles.share]} hitSlop={6}>
+                <Ionicons name="share-outline" size={19} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Открыть: ${card.title}`} onPress={() => tap('open')} style={[styles.glass, styles.more]} hitSlop={6}>
+              <Ionicons name="arrow-up-outline" size={22} color="#FFFFFF" style={{ transform: [{ rotate: '45deg' }] }} />
+            </Pressable>
             <Animated.View style={[styles.stamp, styles.stampLike, likeStyle]} pointerEvents="none">
-              <Text variant="label" style={styles.stampTextDark}>НРАВИТСЯ ♥</Text>
+              <Ionicons name="heart" size={46} color={colors.brand} />
             </Animated.View>
             <Animated.View style={[styles.stamp, styles.stampSkip, skipStyle]} pointerEvents="none">
-              <Text variant="label">НЕ НРАВИТСЯ</Text>
+              <Ionicons name="close" size={50} color="#191719" />
             </Animated.View>
           </>
         ) : null}
@@ -235,25 +244,24 @@ export function CardInfo({ card }: { card: ListingCard }) {
   const styles = useStyles();
   const discount = card.old_price_minor ? Math.round((1 - card.price_minor / card.old_price_minor) * 100) : 0;
   return (
-    <View style={styles.info}>
+    <View style={styles.info} pointerEvents="none">
+      <View style={styles.meta}>
+        <Text numberOfLines={1} style={[styles.onPhoto, styles.metaText]}>
+          {card.seller_name}
+        </Text>
+        {card.seller_verified ? <VerifiedBadge size={14} /> : null}
+      </View>
+      <Text numberOfLines={2} style={[styles.onPhoto, styles.title]}>{card.title}</Text>
       <View style={styles.priceRow}>
-        <Text variant="title" style={styles.onPhoto}>{formatMoney(card.price_minor)}</Text>
+        <Text style={[styles.onPhoto, styles.price]}>{formatMoney(card.price_minor)}</Text>
         {discount > 0 && card.old_price_minor ? (
-          <Text variant="body" style={[styles.onPhotoSoft, styles.oldPrice]}>{formatMoney(card.old_price_minor)}</Text>
+          <Text style={[styles.onPhotoSoft, styles.oldPrice]}>{formatMoney(card.old_price_minor)}</Text>
         ) : null}
         {discount > 0 ? (
           <View style={styles.discount}>
             <Text variant="caption" style={styles.stampTextDark}>−{discount}%</Text>
           </View>
         ) : null}
-      </View>
-      <Text variant="heading" numberOfLines={1} style={styles.onPhoto}>{card.title}</Text>
-      <View style={styles.meta}>
-        <Ionicons name="storefront-outline" size={14} color="rgba(255,255,255,0.9)" />
-        <Text variant="label" numberOfLines={1} style={[styles.onPhotoSoft, styles.metaText]}>
-          {card.seller_name}
-        </Text>
-        {card.seller_verified ? <VerifiedBadge size={14} /> : null}
       </View>
     </View>
   );
@@ -276,40 +284,65 @@ function CardFace({ card, photoIndex }: { card: ListingCard; photoIndex: number 
 }
 
 const useStyles = makeStyles((colors) => ({
-  deck: { flex: 1 },
-  card: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: colors.surface },
+  // Design kit: the card sits 14 px from the edges with a 30 px radius; the buttons live under it.
+  deck: { flex: 1, marginHorizontal: 14 },
+  card: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+    borderRadius: 30,
+    backgroundColor: colors.accentSoft,
+    transformOrigin: '50% 83%',
+  },
   face: { flex: 1 },
   info: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    padding: space.xl,
-    paddingTop: 110,
-    // Room for the action buttons (76px) that overlay the photo, plus their bottom margin.
-    paddingBottom: 76 + space.lg * 2,
-    gap: space.xs,
-    ...gradient('linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.9))', 'transparent'),
+    paddingLeft: 21,
+    paddingRight: 76,
+    paddingTop: 140,
+    paddingBottom: 22,
+    ...gradient('linear-gradient(to top, rgba(24,10,16,0.77) 0%, rgba(23,9,14,0.56) 36%, rgba(33,9,15,0) 100%)', 'transparent'),
   },
-  // Always light text with a shadow: the card sits on a photo in both themes.
-  onPhoto: { color: '#fff', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
-  onPhotoSoft: { color: 'rgba(255,255,255,0.88)', textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  // Always light text with a soft shadow: the card sits on a photo in both themes.
+  onPhoto: { color: '#fff', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+  onPhotoSoft: { color: 'rgba(255,255,255,0.85)' },
+  title: { fontSize: 28, lineHeight: 33, fontWeight: '600', letterSpacing: -1, marginBottom: 6 },
+  price: { fontSize: 23, lineHeight: 28, fontWeight: '500', letterSpacing: -0.6 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  oldPrice: { textDecorationLine: 'line-through' },
+  oldPrice: { fontSize: 16, textDecorationLine: 'line-through' },
   discount: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { flexShrink: 1 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 7 },
+  metaText: { flexShrink: 1, fontSize: 14.5, letterSpacing: -0.3 },
   demo: {
     position: 'absolute',
-    top: space.lg,
+    top: space.xl,
     left: space.lg,
     backgroundColor: colors.warning,
     borderRadius: radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: 4,
   },
-  stamp: { position: 'absolute', top: space.xxl, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  stampLike: { left: space.xl, backgroundColor: colors.accent, transform: [{ rotate: '-12deg' }] },
-  stampSkip: { right: space.xl, backgroundColor: colors.surfaceRaised, transform: [{ rotate: '12deg' }] },
+  glass: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.39)' },
+  share: { top: 22, right: 15, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
+  more: { bottom: 22, right: 19, width: 45, height: 45, backgroundColor: 'rgba(255,255,255,0.2)' },
+  stamp: {
+    position: 'absolute',
+    top: '22%',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 8px 30px rgba(36, 17, 27, 0.16)',
+  },
+  stampLike: { left: '12%', transform: [{ rotate: '-15deg' }] },
+  stampSkip: { right: '12%', transform: [{ rotate: '15deg' }] },
   stampTextDark: { color: colors.accentText },
 }));
