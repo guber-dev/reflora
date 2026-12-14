@@ -55,28 +55,29 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
+    minHeight: 54,
     borderRadius: radius.pill,
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { fontSize: 16 },
+  label: { fontSize: 16, letterSpacing: -0.3 },
   disabled: { opacity: 0.5 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
 });
 
 const useVariants = makeStyles((colors) => ({
   primaryContainer: { backgroundColor: colors.accent },
   primaryText: { color: colors.accentText },
-  secondaryContainer: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  secondaryContainer: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   secondaryText: { color: colors.text },
   ghostContainer: { backgroundColor: 'transparent' },
   ghostText: { color: colors.textMuted },
   // Over photos and on the light payment sheet; the same in both themes.
-  lightContainer: { backgroundColor: '#FFFFFF' },
-  lightText: { color: colors.paperText },
+  lightContainer: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.border },
+  lightText: { color: '#191719' },
   darkContainer: { backgroundColor: '#000000' },
   darkText: { color: '#FFFFFF' },
 }));

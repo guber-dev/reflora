@@ -1,6 +1,6 @@
 import { TextInput, type TextInputProps, View } from 'react-native';
 
-import { radius, space } from '@/theme/tokens';
+import { font, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 import { Text } from './text';
@@ -44,6 +44,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.lg,
     color: colors.text,
     fontSize: 16,
+    fontFamily: font.family,
   },
   // Single line: centred in the box. Multiline: text starts at the top, with the same padding as the box edge.
   single: { paddingVertical: 0, textAlignVertical: 'center' },
