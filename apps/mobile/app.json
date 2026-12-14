@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flava",
     "slug": "reflora",
-    "version": "1.0.2",
+    "version": "2.0.0",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -10,7 +10,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "reflora",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0B0B0D",
+    "backgroundColor": "#171417",
     "ios": {
       "bundleIdentifier": "me.reflora.app",
       "supportsTablet": false,
@@ -41,8 +41,8 @@
       "name": "Flava",
       "shortName": "Flava",
       "lang": "ru",
-      "themeColor": "#0B0B0D",
-      "backgroundColor": "#0B0B0D",
+      "themeColor": "#171417",
+      "backgroundColor": "#171417",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -50,7 +50,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0B0D",
+          "backgroundColor": "#171417",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

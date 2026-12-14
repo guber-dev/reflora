@@ -1,6 +1,7 @@
 import '@/global.css';
 
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
+import { fontFiles } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -107,6 +109,8 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  // Onest and Caveat (theme/tokens). Not awaited: text shows in the system font for a moment if they are late.
+  useFonts(fontFiles);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
