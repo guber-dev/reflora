@@ -65,7 +65,7 @@ export default function WishlistScreen() {
       {rows.map((r) => (
         <View key={r[0].id} style={styles.row}>
           {r.map((c) => (
-            <ListingTile key={c.id} card={c} source="wishlist" />
+            <ListingTile key={c.id} card={c} source="wishlist" heart={false} />
           ))}
           {r.length === 1 ? <View style={styles.spacer} /> : null}
         </View>
