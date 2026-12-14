@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { SellerContact } from '@/components/seller-contact';
-import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
+import { Button, Screen, Text } from '@/components/ui';
 import { contactSupport } from '@/lib/support';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/format';
@@ -14,7 +14,7 @@ import { photoUrl } from '@/lib/listings';
 import { open2gis } from '@/lib/maps';
 import { cancelOrder, claimPayment, extendOrderHold, fetchOrder, formatSlot, getPayment, type Order, orderPhoto, type Payment, qrUrl, statusLabel } from '@/lib/orders';
 import { orderPaymentOptions, type PaymentOption, type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
-import { radius, space } from '@/theme/tokens';
+import { handwriting, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 function useCountdown(until: string | null) {
@@ -130,10 +130,22 @@ export default function OrderScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Заказы" variant="ghost" onPress={() => router.replace('/orders')} style={backButtonStyle} />
+        <Pressable accessibilityLabel="К заказам" onPress={() => router.replace('/orders')} style={styles.round}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text variant="label" style={styles.topTitle}>Заказ № {order.number}</Text>
+        <Pressable accessibilityLabel="Помощь" onPress={() => contactSupport().catch(() => undefined)} style={styles.round}>
+          <Ionicons name="help-circle-outline" size={22} color={colors.text} />
+        </Pressable>
       </View>
-      <Text variant="caption" tone="muted">Заказ №{order.number}</Text>
-      <Text variant="title">{statusLabel[order.status]}</Text>
+      <View style={styles.statusRow}>
+        <Text variant="title" style={styles.statusText}>{statusLabel[order.status]}</Text>
+        {order.status === 'completed' ? (
+          <Ionicons name="shield-checkmark-outline" size={24} color={colors.text} />
+        ) : TRACK_INDEX[order.status] !== undefined ? (
+          <Ionicons name={order.delivery_type === 'pickup' ? 'storefront-outline' : 'car-outline'} size={24} color={colors.text} />
+        ) : null}
+      </View>
       <View style={styles.bouquet}>
         {orderPhoto(order) ? (
           <Image source={{ uri: photoUrl(orderPhoto(order)!) }} style={styles.bouquetPhoto} contentFit="cover" />
@@ -150,6 +162,12 @@ export default function OrderScreen() {
 
       {order.status === 'created' && !expired ? (
         <View style={styles.payBox}>
+          {timer ? (
+            <View style={styles.payTop}>
+              <Text variant="label" tone="dark">Бронь действует</Text>
+              <Text variant="label" tone="accent">{timer.text}</Text>
+            </View>
+          ) : null}
           <View style={styles.amountRow}>
             <Text variant="heading" tone="dark">К оплате</Text>
             <Text variant="title" tone="dark">{formatMoney(order.total_minor)}</Text>
@@ -192,7 +210,6 @@ export default function OrderScreen() {
           <Text variant="caption" tone="darkMuted" style={styles.centerText}>
             В комментарии к переводу укажите: {payment?.reference ?? `Flava ${order.number}`}
           </Text>
-          {timer ? <Text variant="label" tone="dark" style={styles.centerText}>Бронь действует ещё {timer.text}</Text> : null}
         </View>
       ) : null}
 
@@ -274,14 +291,55 @@ export default function OrderScreen() {
         />
       ) : null}
 
+      {TRACK_INDEX[order.status] !== undefined ? <StatusPath order={order} /> : null}
+
+      {order.card_note ? (
+        <View style={styles.postcard}>
+          <Text style={styles.postcardText}>{order.card_note}</Text>
+        </View>
+      ) : null}
+
       <View style={styles.summary}>
         <Line label="Букет" value={formatMoney(order.item_price_minor)} />
         {order.delivery_price_minor ? <Line label="Доставка" value={formatMoney(order.delivery_price_minor)} /> : null}
         <Line label="Получение" value={order.delivery_type === 'pickup' ? 'Самовывоз' : 'Доставка'} />
         {order.delivery_at ? <Line label="Когда" value={formatSlot(order.delivery_at)} /> : null}
-        {order.card_note ? <Line label="Открытка" value={order.card_note} /> : null}
       </View>
     </Screen>
+  );
+}
+
+const TRACK_INDEX: Partial<Record<Order['status'], number>> = {
+  paid: 0,
+  accepted: 1,
+  in_delivery: 2,
+  ready_for_pickup: 2,
+  completed: 3,
+};
+
+function StatusPath({ order }: { order: Order }) {
+  const styles = useStyles();
+  const at = TRACK_INDEX[order.status] ?? -1;
+  const steps = ['Оплачен', 'Собирают букет', order.delivery_type === 'pickup' ? 'Готов к самовывозу' : 'В пути', 'Получен'];
+  return (
+    <View style={styles.track}>
+      {steps.map((step, i) => {
+        const done = i <= at;
+        return (
+          <View key={step} style={styles.trackStep}>
+            {i < steps.length - 1 ? <View style={[styles.trackLine, i < at && styles.trackLineDone]} /> : null}
+            <View style={[styles.trackDot, done && styles.trackDotDone]}>
+              {done ? (
+                <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+              ) : (
+                <Text variant="caption" tone="faint">{i + 1}</Text>
+              )}
+            </View>
+            <Text tone={done ? undefined : 'faint'} style={styles.trackLabel}>{step}</Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -298,7 +356,21 @@ function Line({ label, value }: { label: string; value: string }) {
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
-  top: { alignItems: 'flex-start', marginBottom: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },
+  topTitle: { flex: 1, textAlign: 'center' },
+  round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  statusText: { flex: 1 },
+  payTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  track: { marginTop: space.xl },
+  trackStep: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 45 },
+  trackLine: { position: 'absolute', left: 13, top: 34, width: 1, height: 24, backgroundColor: colors.border },
+  trackLineDone: { backgroundColor: colors.accent, opacity: 0.5 },
+  trackDot: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  trackDotDone: { backgroundColor: colors.accent },
+  trackLabel: { flex: 1 },
+  postcard: { marginTop: space.lg, paddingVertical: 19, paddingHorizontal: 12, borderRadius: 17, backgroundColor: colors.accentSoft },
+  postcardText: { fontFamily: handwriting, fontSize: 23, lineHeight: 27, textAlign: 'center' },
   sub: { marginTop: space.sm },
   bouquet: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
   bouquetPhoto: { width: 72, height: 72, borderRadius: radius.md, overflow: 'hidden' },
