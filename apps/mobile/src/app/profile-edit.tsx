@@ -1,19 +1,21 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
-import { Button, backButtonStyle, Input, Screen, Text } from '@/components/ui';
+import { Button, Input, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
 import { space } from '@/theme/tokens';
-import { makeStyles } from '@/theme/theme';
+import { makeStyles, useColors } from '@/theme/theme';
 
 /** Profile photo and name. */
 export default function ProfileEditScreen() {
   const styles = useStyles();
+  const colors = useColors();
   const { session, profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.display_name ?? '');
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_path ?? null);
@@ -59,10 +61,15 @@ export default function ProfileEditScreen() {
 
   return (
     <Screen scroll edges={['top', 'bottom']}>
-      <Button title="Назад" variant="ghost" onPress={() => router.back()} style={backButtonStyle} />
-      <Text variant="title">Профиль</Text>
+      <View style={styles.top}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} style={styles.round} hitSlop={6}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text variant="heading" style={styles.topTitle}>Мой профиль</Text>
+        <View style={styles.spacer} />
+      </View>
       <View style={styles.center}>
-        <Avatar path={avatar} name={name} size={112} />
+        <Avatar path={avatar} name={name} size={118} />
         <Button title={avatar ? 'Сменить фото' : 'Добавить фото'} variant="secondary" onPress={pick} loading={busy} />
       </View>
       <Input label="Имя" value={name} onChangeText={setName} maxLength={60} placeholder="Как к вам обращаться" />
@@ -72,7 +79,11 @@ export default function ProfileEditScreen() {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((colors) => ({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  spacer: { width: 42, height: 42 },
   center: { alignItems: 'center', gap: space.md, marginVertical: space.xl },
   gap: { marginTop: space.lg },
 }));
