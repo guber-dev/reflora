@@ -210,30 +210,31 @@ export function ListingDetail({
               <View style={styles.reportedBanner}>
                 <Ionicons name="flag" size={18} color={colors.danger} />
                 <View style={styles.reportedText}>
-                  <Text variant="label" tone="dark">Вы пожаловались на этот букет</Text>
-                  <Text variant="caption" tone="darkMuted">Мы проверим его в течение суток. Пока идёт проверка, купить его или добавить в избранное нельзя.</Text>
+                  <Text variant="label" >Вы пожаловались на этот букет</Text>
+                  <Text variant="caption" tone="muted">Мы проверим его в течение суток. Пока идёт проверка, купить его или добавить в избранное нельзя.</Text>
                 </View>
               </View>
             ) : null}
             {card.seller_is_demo ? (
               <View style={styles.demo}>
-                <Text variant="caption" tone="dark">Тестовый букет: заказ не будет выполнен</Text>
+                <Text variant="caption" >Тестовый букет: заказ не будет выполнен</Text>
               </View>
             ) : null}
-            <View style={styles.priceRow}>
-              <Text variant="title" tone="dark">{formatMoney(card.price_minor)}</Text>
-              {card.old_price_minor ? (
-                <Text tone="darkMuted" style={styles.old}>{formatMoney(card.old_price_minor)}</Text>
-              ) : null}
-            </View>
-            <Text variant="heading" tone="dark">{card.title}</Text>
-            {card.composition ? <Text tone="darkMuted">{card.composition}</Text> : null}
+            <Text variant="title" style={styles.title}>{card.title}</Text>
+            {card.old_price_minor ? (
+              <View style={styles.priceRow}>
+                <Text variant="heading">{formatMoney(card.price_minor)}</Text>
+                <Text tone="muted" style={styles.old}>{formatMoney(card.old_price_minor)}</Text>
+              </View>
+            ) : null}
+            {card.description ? <Text tone="muted" style={styles.desc}>{card.description}</Text> : null}
+            {card.composition ? <Text tone="muted">Состав: {card.composition}</Text> : null}
 
             {tagNames.length ? (
               <View style={styles.tags}>
                 {tagNames.map((n) => (
                   <View key={n} style={styles.tag}>
-                    <Text variant="caption" tone="dark">{n}</Text>
+                    <Text variant="caption" >{n}</Text>
                   </View>
                 ))}
               </View>
@@ -245,20 +246,22 @@ export function ListingDetail({
               ) : (
                 <Pressable
                   accessibilityRole="link"
-                  accessibilityLabel={`Продавец ${card.seller_name}`}
+                  accessibilityLabel={`Магазин ${card.seller_name}`}
                   onPress={() => go(() => router.push({ pathname: '/seller/[id]', params: { id: card.seller_id } }))}
-                  style={styles.fact}>
-                  <Ionicons name="storefront-outline" size={16} color={colors.paperMuted} />
-                  <View style={styles.sellerName}>
-                    <Text tone="dark" style={styles.sellerText} numberOfLines={1}>{card.seller_name}</Text>
-                    {card.seller_verified ? <VerifiedBadge size={16} /> : null}
-                    <Text tone="darkMuted">{card.seller_type === 'shop' ? '· магазин' : ''}</Text>
+                  style={styles.shopLink}>
+                  <View style={styles.mark}>
+                    <Ionicons name="storefront-outline" size={21} color={colors.brand} />
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.paperMuted} />
+                  <View style={styles.sellerName}>
+                    <Text variant="label" style={styles.sellerText} numberOfLines={1}>{card.seller_name}</Text>
+                    {card.seller_verified ? <VerifiedBadge size={16} /> : null}
+                  </View>
+                  <Text variant="caption" tone="muted">Витрина</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                 </Pressable>
               )}
               {shop && (shop.address || shop.map_url) ? (
-                <ShopLocation address={shop.address} mapUrl={shop.map_url} source="listing" onPaper />
+                <ShopLocation address={shop.address} mapUrl={shop.map_url} source="listing" />
               ) : null}
               {card.condition && card.seller_type !== 'shop' && card.condition !== 'new' ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
               <Fact
@@ -271,20 +274,19 @@ export function ListingDetail({
                   .join(' · ')}
               />
             </View>
-            {card.description ? <Text tone="dark" style={styles.desc}>{card.description}</Text> : null}
-            {note ? <Text variant="caption" tone="darkMuted">{note}</Text> : null}
+            {note ? <Text variant="caption" tone="muted">{note}</Text> : null}
             {!card.is_mine ? (
               <View style={styles.report}>
                 {reported ? null : reportOpen ? (
                   <>
-                    <Text variant="label" tone="dark">Что не так с букетом?</Text>
+                    <Text variant="label" >Что не так с букетом?</Text>
                     {reportReasons.map((r) => (
                       <Pressable key={r} accessibilityRole="button" onPress={() => onReport(r)} style={styles.reportReason}>
-                        <Text tone="dark">{r}</Text>
+                        <Text>{r}</Text>
                       </Pressable>
                     ))}
                     <Pressable accessibilityRole="button" onPress={() => setReportOpen(false)}>
-                      <Text variant="caption" tone="darkMuted">Отмена</Text>
+                      <Text variant="caption" tone="muted">Отмена</Text>
                     </Pressable>
                   </>
                 ) : (
@@ -292,8 +294,8 @@ export function ListingDetail({
                     accessibilityRole="button"
                     onPress={() => (session ? setReportOpen(true) : go(() => router.push('/auth')))}
                     style={styles.reportLink}>
-                    <Ionicons name="flag-outline" size={14} color={colors.paperMuted} />
-                    <Text variant="caption" tone="darkMuted">Пожаловаться на объявление</Text>
+                    <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
+                    <Text variant="caption" tone="muted">Пожаловаться на объявление</Text>
                   </Pressable>
                 )}
               </View>
@@ -305,14 +307,30 @@ export function ListingDetail({
       <IconButton icon="chevron-back" label="Назад" onPress={back} />
       <View style={styles.topRight}>
         <IconButton icon="share-outline" label="Поделиться" onPress={onShare} />
-        {reported ? null : <IconButton icon={fav ? 'heart' : 'heart-outline'} label="В избранное" onPress={onFavorite} active={fav} />}
       </View>
     </>
   );
   const buyButton = card.is_mine ? (
-    <Text tone="dark">Это ваш букет</Text>
+    <Text>Это ваш букет</Text>
   ) : (
-    <Button title={reported ? 'Жалоба отправлена' : soldOut ? 'Уже купили' : 'Купить'} disabled={blocked} onPress={onBuy} style={styles.buy} />
+    <View style={styles.footerRow}>
+      {reported ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={fav ? 'Убрать из вишлиста' : 'В вишлист'}
+          accessibilityState={{ selected: fav }}
+          onPress={onFavorite}
+          style={[styles.square, fav && styles.squareTinted]}>
+          <Ionicons name={fav ? 'heart' : 'heart-outline'} size={24} color={fav ? colors.brand : colors.text} />
+        </Pressable>
+      )}
+      <Button
+        title={reported ? 'Жалоба отправлена' : soldOut ? 'Уже купили' : `Заказать · ${formatMoney(card.price_minor)}`}
+        disabled={blocked}
+        onPress={onBuy}
+        style={styles.buy}
+      />
+    </View>
   );
 
   if (inline) {
@@ -382,8 +400,8 @@ function Fact({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
   if (!text) return null;
   return (
     <View style={styles.fact}>
-      <Ionicons name={icon} size={16} color={colors.paperMuted} />
-      <Text tone="dark" style={styles.factText}>{text}</Text>
+      <Ionicons name={icon} size={16} color={colors.textMuted} />
+      <Text style={styles.factText}>{text}</Text>
     </View>
   );
 }
@@ -399,37 +417,43 @@ function IconButton({ icon, label, onPress, active }: { icon: keyof typeof Ionic
 }
 
 const useStyles = makeStyles((colors) => ({
-  reportedBanner: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: '#FDE7E4', borderWidth: 1, borderColor: colors.danger, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
+  reportedBanner: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.danger, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
   reportedText: { flex: 1, gap: 2 },
   report: { marginTop: space.lg, gap: space.sm },
   reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
-  reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.paperMuted },
+  reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.textMuted },
   sheetInline: { marginTop: 0, minHeight: 0 },
   inMedia: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, overflow: 'hidden', backgroundColor: '#000' },
-  inSheet: { position: 'absolute', left: 0, right: 0, zIndex: 3, backgroundColor: colors.paper, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
+  inSheet: { position: 'absolute', left: 0, right: 0, zIndex: 3, backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
   inScroll: { paddingBottom: 110 },
   inHandle: { height: 40, alignItems: 'center', paddingTop: space.sm },
-  inGrip: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.paperMuted, opacity: 0.5 },
-  inBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, backgroundColor: colors.paper },
+  inGrip: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.textMuted, opacity: 0.5 },
+  inBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, backgroundColor: colors.bg },
   inTop: { position: 'absolute', top: 14, left: 0, right: 0, zIndex: 4, flexDirection: 'row', justifyContent: 'space-between', padding: space.lg },
-  root: { flex: 1, backgroundColor: colors.paper },
+  root: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll: { alignItems: 'center', paddingBottom: 140, backgroundColor: colors.paper },
+  scroll: { alignItems: 'center', paddingBottom: 140, backgroundColor: colors.bg },
   column: { maxWidth: layout.maxContentWidth },
   sheet: {
     marginTop: -space.xl,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.bg,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     padding: space.xl,
     gap: space.sm,
     minHeight: 320,
   },
-  demo: { backgroundColor: '#FFE4B8', borderRadius: radius.sm, padding: space.sm, marginBottom: space.xs },
+  demo: { backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: space.sm, marginBottom: space.xs },
+  title: { marginTop: space.xs },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  shopLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  mark: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
+  square: { width: 54, height: 54, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  squareTinted: { backgroundColor: colors.accentSoft },
   old: { textDecorationLine: 'line-through' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
-  tag: { backgroundColor: '#E6E6EB', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
+  tag: { backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
   facts: { gap: space.sm, marginTop: space.md },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   factText: { flex: 1 },
@@ -439,8 +463,8 @@ const useStyles = makeStyles((colors) => ({
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', padding: space.lg, maxWidth: layout.maxContentWidth },
   topRight: { flexDirection: 'row', gap: space.sm },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', backgroundColor: colors.paper },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(37,25,27,0.35)', alignItems: 'center', justifyContent: 'center' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', backgroundColor: colors.bg },
   bottomRow: { padding: space.lg, maxWidth: layout.maxContentWidth, alignItems: 'stretch' },
-  buy: { alignSelf: 'stretch' },
+  buy: { flex: 1 },
 }));
