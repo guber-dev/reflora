@@ -1,192 +1,310 @@
+// First experience (design kit, Guide): three steps shown once per device.
+// 1 «Выбирай сердцем»: a practice deck of three cards; 2 «Что тебе нравится?»: styles, several allowed;
+// 3 «Намекай красиво»: the map with a heart explains that givers see only the city.
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { gradient } from '@/components/bouquet-photo';
 import { BrandLogo } from '@/components/brand-logo';
+import { LoveMap } from '@/components/love-map';
 import { Button, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
-import { useAuth } from '@/lib/auth';
-import { markWelcomeSeen } from '@/lib/onboarding';
-import { radius, space } from '@/theme/tokens';
+import { FLOWER_STYLES, markWelcomeSeen, myStylePrefs, saveStylePrefs } from '@/lib/onboarding';
+import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
-type IconName = keyof typeof Ionicons.glyphMap;
-type Slide = { key: string; icon: IconName; kicker: string; title: string; text: string; points: { icon: IconName; text: string }[] };
-
-const slides: Slide[] = [
-  {
-    key: 'swipes',
-    icon: 'heart',
-    kicker: 'Лента',
-    title: 'Свайпы под вас',
-    text: 'Листайте букеты: вправо — нравится, влево — дальше, вверх — купить. Лента запоминает ваш вкус и с каждым свайпом показывает то, что понравится именно вам.',
-    points: [
-      { icon: 'arrow-forward', text: 'Вправо — в избранное' },
-      { icon: 'arrow-back', text: 'Влево — показать другое' },
-      { icon: 'arrow-up', text: 'Вверх — купить' },
-    ],
-  },
-  {
-    key: 'partner',
-    icon: 'people',
-    kicker: 'Вдвоём',
-    title: 'Делитесь с партнёром',
-    text: 'Собирайте избранное и делитесь им с партнёром одной ссылкой. Он или она точно будет знать, какие цветы вам дарить и куда их привезти.',
-    points: [
-      { icon: 'heart-circle', text: 'Ваш вкус — в одной ссылке' },
-      { icon: 'location', text: 'Адреса дома и работы' },
-    ],
-  },
+const EXAMPLES = [
+  require('@/assets/images/onboarding/0.webp'),
+  require('@/assets/images/onboarding/2.webp'),
+  require('@/assets/images/onboarding/1.webp'),
 ];
+const HEART = require('@/assets/images/onboarding/heart.webp');
+const THRESHOLD = 34;
 
 export default function WelcomeScreen() {
   const styles = useStyles();
-  const { session } = useAuth();
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const width = size.width;
-  const [index, setIndex] = useState(0);
-  const scroller = useRef<ScrollViewInstance>(null);
-  const last = index === slides.length - 1;
+  const colors = useColors();
+  const [step, setStep] = useState(0);
+  const [card, setCard] = useState(0);
+  const [liked, setLiked] = useState(0);
+  const [prefs, setPrefs] = useState<string[]>([]);
+  const deckDone = card >= EXAMPLES.length;
 
   useEffect(() => {
-    markWelcomeSeen();
     track('welcome_opened');
+    myStylePrefs().then(setPrefs);
   }, []);
 
-  function goTo(i: number) {
-    scroller.current?.scrollTo({ x: i * width, animated: true });
-    setIndex(i);
+  function answer(like: boolean) {
+    if (deckDone) return;
+    if (like) setLiked((n) => n + 1);
+    setCard((c) => c + 1);
   }
 
-  function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (!width) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
-    if (i !== index && i >= 0 && i < slides.length) setIndex(i);
+  async function finish(skip: boolean) {
+    track('welcome_finished', { skip, step, styles: prefs.length });
+    if (!(skip && step === 0)) await saveStylePrefs(prefs);
+    await markWelcomeSeen();
+    router.replace('/');
   }
 
-  function finish(signIn: boolean) {
-    track('welcome_finished', { sign_in: signIn, slide: index });
-    if (signIn && !session) router.replace('/auth');
-    else router.replace('/');
+  function next() {
+    if (step === 2) finish(false);
+    else setStep(step + 1);
   }
+
+  const cta = step === 2 ? 'К подаркам' : step === 0 && deckDone ? 'Выбрать интересы' : 'Дальше';
 
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
-      <View style={styles.top}>
-        <BrandLogo height={26} />
-        {!last ? (
-          <Pressable accessibilityRole="button" onPress={() => finish(false)} hitSlop={12}>
-            <Text variant="label" tone="muted">Пропустить</Text>
+      <View style={styles.head}>
+        {step ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={() => setStep(step - 1)} style={styles.round} hitSlop={6}>
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.pager} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-        {width ? (
-          <ScrollView
-            ref={scroller}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onScroll={onScroll}
-            scrollEventThrottle={32}
-            onMomentumScrollEnd={onScroll}>
-            {slides.map((s) => (
-              <View key={s.key} style={[styles.slide, { width, height: size.height }]}>
-                <Visual slide={s} />
-                <Text variant="caption" tone="accent" style={styles.kicker}>
-                  {s.kicker.toUpperCase()}
-                </Text>
-                <Text variant="display">{s.title}</Text>
-                <Text tone="muted" style={styles.text}>
-                  {s.text}
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
-        ) : null}
-      </View>
-
-      <View style={styles.bottom}>
-        <View style={styles.dots}>
-          {slides.map((s, i) => (
-            <Pressable key={s.key} accessibilityLabel={`Слайд ${i + 1}`} onPress={() => goTo(i)} hitSlop={6}>
-              <View style={[styles.dot, i === index && styles.dotActive]} />
-            </Pressable>
-          ))}
-        </View>
-        {last ? (
-          <>
-            <Button title={session ? 'Начать' : 'Войти и начать'} onPress={() => finish(true)} />
-            {!session ? <Button title="Сначала посмотреть букеты" variant="ghost" onPress={() => finish(false)} /> : null}
-          </>
         ) : (
-          <Button title="Далее" onPress={() => goTo(index + 1)} />
+          <BrandLogo height={24} />
         )}
+        <Pressable accessibilityRole="button" onPress={() => finish(true)} hitSlop={12}>
+          <Text variant="label">Пропустить</Text>
+        </Pressable>
+      </View>
+      <View style={styles.progress}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[styles.bar, step >= i && styles.barDone]} />
+        ))}
+      </View>
+
+      <ScrollView key={step} contentContainerStyle={styles.scroller} showsVerticalScrollIndicator={false}>
+        <Animated.View entering={FadeIn.duration(320)} style={styles.inner}>
+          {step === 0 ? (
+            <>
+              {!deckDone ? (
+                <PracticeDeck card={card} onAnswer={answer} />
+              ) : (
+                <View style={[styles.stage, gradient('linear-gradient(135deg, #fff3e9, #ffdbe3)', '#FFE7E4')]}>
+                  <Animated.View entering={ZoomIn.springify().damping(9)} style={styles.bigHeart}>
+                    <Image source={HEART} style={StyleSheet.absoluteFill} contentFit="contain" />
+                  </Animated.View>
+                  <View style={styles.pill}>
+                    <Ionicons name="checkmark" size={18} color="#F32C41" />
+                    <Text style={styles.pillText}>Все три карточки</Text>
+                  </View>
+                </View>
+              )}
+              <Text variant="title" style={styles.center}>{deckDone ? 'Свайпы освоены!' : 'Выбирай сердцем'}</Text>
+              <Text tone="muted" style={styles.lead}>
+                {deckDone
+                  ? liked
+                    ? 'Так букеты попадают в вишлист. Теперь выбери, что показывать в ленте'
+                    : 'Теперь укажи, что тебе нравится, и мы подберём другие букеты'
+                  : 'Смахни вправо, чтобы добавить букет в вишлист, или влево, чтобы пропустить'}
+              </Text>
+              {deckDone ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setCard(0);
+                    setLiked(0);
+                  }}
+                  style={styles.again}
+                  hitSlop={8}>
+                  <Ionicons name="refresh" size={15} color={colors.accent} />
+                  <Text variant="label" tone="accent">Попробовать ещё</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : null}
+
+          {step === 1 ? (
+            <>
+              <Text variant="title" style={styles.center}>Что тебе нравится?</Text>
+              <Text tone="muted" style={styles.lead}>Выбери один или несколько стилей, чтобы мы настроили твою ленту</Text>
+              <View style={styles.grid}>
+                {FLOWER_STYLES.map((s) => {
+                  const on = prefs.includes(s.name);
+                  return (
+                    <Pressable
+                      key={s.name}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`${s.name}. ${s.sub}`}
+                      onPress={() => setPrefs(on ? prefs.filter((p) => p !== s.name) : [...prefs, s.name])}
+                      style={[styles.choice, on && styles.choiceOn]}>
+                      <Image source={s.image} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '36%', left: '50%' }} />
+                      <View style={[StyleSheet.absoluteFill, gradient('linear-gradient(transparent 8%, rgba(36, 11, 18, 0.8) 95%)', 'rgba(36, 11, 18, 0.35)')]} />
+                      <Text style={styles.choiceName}>{s.name}</Text>
+                      <Text style={styles.choiceSub}>{s.sub}</Text>
+                      {on ? (
+                        <View style={styles.check}>
+                          <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <LoveMap style={styles.map} />
+              <Text variant="title" style={styles.center}>Намекай красиво</Text>
+              <Text tone="muted" style={styles.lead}>
+                Сохрани адрес для каждого вишлиста. Близким покажем только город, а точку доставки получит магазин
+              </Text>
+            </>
+          ) : null}
+        </Animated.View>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Button title={cta} onPress={next} icon={<Ionicons name="arrow-forward" size={19} color={colors.accentText} />} iconAfter />
       </View>
     </Screen>
   );
 }
 
-function Visual({ slide }: { slide: Slide }) {
+/** Three practice cards: the top one follows the finger; past 34 px it counts as like or skip. */
+function PracticeDeck({ card, onAnswer }: { card: number; onAnswer: (like: boolean) => void }) {
   const styles = useStyles();
   const colors = useColors();
+  const x = useSharedValue(0);
+
+  useEffect(() => {
+    x.set(0);
+  }, [card, x]);
+
+  function fly(like: boolean) {
+    'worklet';
+    x.set(
+      withTiming(like ? 420 : -420, { duration: 200 }, (done) => {
+        if (done) scheduleOnRN(onAnswer, like);
+      }),
+    );
+  }
+
+  const pan = usePanGesture({
+    onUpdate: (e) => {
+      'worklet';
+      x.set(e.translationX);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (Math.abs(e.translationX) > THRESHOLD) fly(e.translationX > 0);
+      else x.set(withSpring(0));
+    },
+  });
+
+  const top = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { rotate: `${7 + x.value * 0.12}deg` }] }));
+
   return (
-    <View style={styles.visual}>
-      <View style={styles.badge}>
-        <Ionicons name={slide.icon} size={44} color={colors.accentText} />
+    <View style={[styles.stage, gradient('linear-gradient(132deg, #fff2ef, #ffd7e1)', '#FFE7E4')]}>
+      {card < EXAMPLES.length - 1 ? (
+        <View style={[styles.try, styles.tryBehind]}>
+          <Image source={EXAMPLES[card + 1]} style={styles.tryImage} contentFit="cover" />
+        </View>
+      ) : null}
+      <GestureDetector gesture={pan}>
+        <Animated.View key={card} style={[styles.try, top]} accessibilityLabel="Попробуй свайп">
+          <Image source={EXAMPLES[card]} style={styles.tryImage} contentFit="cover" />
+        </Animated.View>
+      </GestureDetector>
+      <View style={[styles.pill, styles.index]}>
+        <Text style={styles.pillText}>{card + 1} / 3</Text>
       </View>
-      <View style={styles.pointList}>
-        {slide.points.map((p) => (
-          <View key={p.text} style={styles.point}>
-            <Ionicons name={p.icon} size={18} color={colors.accent} />
-            <Text variant="label" style={styles.pointText}>
-              {p.text}
-            </Text>
-          </View>
-        ))}
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Попробовать пропустить" onPress={() => fly(false)} style={[styles.tryButton, styles.tryNo]}>
+        <Ionicons name="close" size={27} color="#191719" />
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Попробовать лайк" onPress={() => fly(true)} style={[styles.tryButton, { right: '12%', backgroundColor: colors.brand }]}>
+        <Ionicons name="heart" size={27} color="#FFFFFF" />
+      </Pressable>
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.xl, paddingVertical: space.md },
-  pager: { flex: 1 },
-  slide: { paddingHorizontal: space.xl, justifyContent: 'center' },
-  visual: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.xl,
-    gap: space.xl,
-    marginBottom: space.xxl,
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 9, minHeight: 60 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, marginTop: 4 },
+  bar: { flex: 1, height: 4, borderRadius: 10, backgroundColor: colors.border },
+  barDone: { backgroundColor: colors.brand },
+  scroller: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 26, paddingBottom: space.lg },
+  inner: { alignItems: 'center' },
+  center: { textAlign: 'center' },
+  lead: { textAlign: 'center', fontSize: 16, lineHeight: 23, marginTop: space.sm, maxWidth: 340 },
+  stage: { width: '100%', height: 320, borderRadius: 27, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 27 },
+  try: {
+    position: 'absolute',
+    height: '76%',
+    aspectRatio: 0.74,
+    borderRadius: 21,
+    backgroundColor: '#FFFFFF',
+    padding: 4,
+    boxShadow: '0 9px 19px rgba(99, 36, 51, 0.17)',
   },
-  badge: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.accent,
+  tryBehind: { transform: [{ rotate: '-10deg' }] },
+  tryImage: { flex: 1, borderRadius: 18 },
+  index: { position: 'absolute', top: 15, left: 15 },
+  tryButton: {
+    position: 'absolute',
+    bottom: '12%',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 5px 16px rgba(84, 20, 32, 0.16)',
+  },
+  tryNo: { left: '12%', backgroundColor: '#FFFFFF' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    boxShadow: '0 5px 20px rgba(87, 27, 34, 0.13)',
+    marginTop: 14,
+  },
+  pillText: { color: '#322127', fontSize: 13, fontWeight: '600' },
+  bigHeart: { width: '52%', aspectRatio: 1, transform: [{ rotate: '-9deg' }] },
+  again: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.lg },
+  grid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: space.lg },
+  choice: {
+    width: '47.5%',
+    flexGrow: 1,
+    minHeight: 104,
+    borderRadius: 20,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    padding: 12,
+    backgroundColor: '#A16B68',
+  },
+  choiceOn: { borderWidth: 3, borderColor: colors.brand, padding: 9 },
+  choiceName: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', lineHeight: 19 },
+  choiceSub: { color: '#FFFFFF', fontSize: 11, lineHeight: 13, marginTop: 4, opacity: 0.94 },
+  check: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.brand,
+    borderWidth: 1.8,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pointList: { gap: space.md },
-  point: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: radius.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-  },
-  pointText: { flexShrink: 1 },
-  kicker: { letterSpacing: 1.5, marginBottom: space.sm },
-  text: { marginTop: space.md },
-  bottom: { paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.sm },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, marginBottom: space.md },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
-  dotActive: { width: 24, backgroundColor: colors.accent },
+  map: { marginBottom: 24 },
+  footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },
 }));

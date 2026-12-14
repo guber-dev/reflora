@@ -16,6 +16,7 @@ export function Button({
   variant = 'primary',
   loading,
   icon,
+  iconAfter,
   disabled,
   style,
   ...props
@@ -24,6 +25,8 @@ export function Button({
   variant?: Variant;
   loading?: boolean;
   icon?: ReactNode;
+  /** Put the icon after the title (arrows «Дальше →»). */
+  iconAfter?: boolean;
 }) {
   const variants = useVariants();
   const v = { container: variants[`${variant}Container`], text: variants[`${variant}Text`] };
@@ -42,7 +45,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={v.text.color} />
       ) : (
-        <View style={styles.row}>
+        <View style={[styles.row, iconAfter && styles.rowReverse]}>
           {icon}
           <Text variant="label" style={[styles.label, v.text]}>
             {title}
@@ -63,6 +66,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  rowReverse: { flexDirection: 'row-reverse' },
   label: { fontSize: 16, letterSpacing: -0.3 },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },

@@ -91,3 +91,29 @@ export function parseBirthDate(day: string, month: string, year: string): string
   if (y < 1900 || date > now) return null;
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
+
+// Styles picked in «Что тебе нравится?» (welcome step 2). Kept on the device; the feed reads them.
+const STYLES_KEY = 'reflora.styles';
+export const FLOWER_STYLES = [
+  { name: 'Нежные', sub: 'Светлые и пастельные', image: require('@/assets/images/onboarding/0.webp') },
+  { name: 'Яркие', sub: 'Сочные и контрастные', image: require('@/assets/images/onboarding/16.webp') },
+  { name: 'Полевые', sub: 'Естественные и лёгкие', image: require('@/assets/images/onboarding/5.webp') },
+  { name: 'Авторские', sub: 'Миксы и композиции', image: require('@/assets/images/onboarding/18.webp') },
+  { name: 'Сладости', sub: 'Ягоды и десерты', image: require('@/assets/images/onboarding/9.webp') },
+  { name: 'Подарки', sub: 'Наборы и игрушки', image: require('@/assets/images/onboarding/11.webp') },
+] as const;
+
+export async function myStylePrefs(): Promise<string[]> {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(STYLES_KEY)) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveStylePrefs(names: string[]) {
+  try {
+    await AsyncStorage.setItem(STYLES_KEY, JSON.stringify(names));
+  } catch {}
+}
