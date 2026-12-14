@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, createOrder, myAddresses, orderErrorText } from '@/lib/orders';
+import { getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -23,6 +24,18 @@ export default function CheckoutScreen() {
   const { session, loading: authLoading } = useAuth();
   const [card, setCard] = useState<ListingCard | null>(null);
   const [mode, setMode] = useState<'pickup' | 'delivery_buyer'>('pickup');
+  // Gift: deliver to another person (a saved contact, a new one, or the owner of a shared wishlist whose address stays hidden).
+  const giftCtx = getGiftContext();
+  const [gift, setGift] = useState(!!giftCtx);
+  const [contacts, setContacts] = useState<GiftContact[]>([]);
+  const [contactId, setContactId] = useState<string | null>(null);
+  const [fromWishlist, setFromWishlist] = useState(!!giftCtx);
+  const [gName, setGName] = useState('');
+  const [gPhone, setGPhone] = useState('');
+  const [gAddress, setGAddress] = useState('');
+  const [saveContact, setSaveContact] = useState(true);
+  const [surprise, setSurprise] = useState(false);
+  const [anonymous, setAnonymous] = useState(false);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressId, setAddressId] = useState<string | null>(null);
   const [newLine, setNewLine] = useState('');
@@ -43,6 +56,7 @@ export default function CheckoutScreen() {
       setCard(c);
       if (c && !c.pickup_available && c.delivery_available) setMode('delivery_buyer');
     });
+    myGiftContacts().then(setContacts).catch(() => undefined);
     myAddresses().then((a) => {
       setAddresses(a);
       if (a[0]) setAddressId(a[0].id);
@@ -59,9 +73,9 @@ export default function CheckoutScreen() {
     );
   }
 
-  const delivery = mode === 'delivery_buyer' ? card.delivery_price_minor : 0;
+  const delivery = gift || mode === 'delivery_buyer' ? card.delivery_price_minor : 0;
   const total = card.price_minor + delivery;
-  const needsNewAddress = mode === 'delivery_buyer' && !addressId;
+  const needsNewAddress = !gift && mode === 'delivery_buyer' && !addressId;
 
   async function submit() {
     setError(null);
@@ -69,8 +83,37 @@ export default function CheckoutScreen() {
       setError('Укажите адрес: улица, дом, квартира');
       return;
     }
+    if (gift && !(fromWishlist && giftCtx)) {
+      if (!gName.trim()) return setError('Укажите имя получателя');
+      if (gAddress.trim().length < 5) return setError('Укажите адрес получателя: улица, дом, квартира');
+    }
     setBusy(true);
     try {
+      if (gift) {
+        const order = await createOrder({ listing: card!.id, deliveryType: 'delivery_gift', address: null, cardNote, comment });
+        try {
+          await setOrderGift({
+            order,
+            name: gName.trim(),
+            phone: gPhone.trim(),
+            address: gAddress.trim(),
+            wishlistCode: fromWishlist && giftCtx ? giftCtx.code : null,
+            surprise,
+            anonymous,
+          });
+        } catch (e) {
+          // the bouquet must not stay reserved without an address
+          await supabase.rpc('cancel_order', { p_order: order, p_reason: 'gift recipient failed' });
+          throw e;
+        }
+        if (!(fromWishlist && giftCtx) && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
+          await saveGiftContact({ name: gName, phone: gPhone, address_line: gAddress }).catch(() => undefined);
+        }
+        track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!(fromWishlist && giftCtx) });
+        setGiftContext(null);
+        router.replace({ pathname: '/order/[id]', params: { id: order } });
+        return;
+      }
       let address = mode === 'delivery_buyer' ? addressId : null;
       if (mode === 'delivery_buyer' && !address) address = await addAddress(newLine.trim(), null, null);
       const order = await createOrder({ listing: card!.id, deliveryType: mode, address, cardNote, comment });
@@ -83,7 +126,7 @@ export default function CheckoutScreen() {
         track('order_chat_fallback', { listing_id: card!.id });
         setChatShop({ name: data?.name ?? card!.seller_name, whatsapp: data?.contact_whatsapp ?? null, telegram: data?.contact_telegram ?? null });
       } else {
-        setError(orderErrorText(e));
+        setError(giftErrorText(e) ?? orderErrorText(e));
       }
     } finally {
       setBusy(false);
@@ -107,14 +150,80 @@ export default function CheckoutScreen() {
         </View>
       </View>
 
-      <Text variant="label" tone="muted" style={styles.section}>Как получить</Text>
-      <View style={styles.row}>
+      {card.delivery_available ? (
+        <>
+          <Text variant="label" tone="muted" style={styles.section}>Кому</Text>
+          <View style={styles.row}>
+            <Chip label="Себе" selected={!gift} onPress={() => setGift(false)} />
+            <Chip label="В подарок" selected={gift} onPress={() => setGift(true)} />
+          </View>
+        </>
+      ) : null}
+      {gift ? (
+        <View style={styles.block}>
+          {giftCtx ? (
+            <View style={styles.row}>
+              <Chip label={`${giftCtx.ownerName} (из вишлиста)`} selected={fromWishlist} onPress={() => setFromWishlist(true)} />
+              <Chip label="Другой получатель" selected={!fromWishlist} onPress={() => setFromWishlist(false)} />
+            </View>
+          ) : null}
+          {fromWishlist && giftCtx ? (
+            <Text tone="muted">
+              Доставим {giftCtx.ownerName} по адресу из вишлиста. Адрес вы не увидите: он скрыт и известен только магазину.
+            </Text>
+          ) : (
+            <>
+              {contacts.length ? (
+                <View style={styles.row}>
+                  {contacts.map((c) => (
+                    <Chip
+                      key={c.id}
+                      label={c.name}
+                      selected={contactId === c.id}
+                      onPress={() => {
+                        setContactId(c.id);
+                        setGName(c.name);
+                        setGPhone(c.phone ?? '');
+                        setGAddress(c.address_line ?? '');
+                      }}
+                    />
+                  ))}
+                  <Chip
+                    label="Новый"
+                    selected={!contactId}
+                    onPress={() => {
+                      setContactId(null);
+                      setGName('');
+                      setGPhone('');
+                      setGAddress('');
+                    }}
+                  />
+                </View>
+              ) : null}
+              <Input label="Кому (имя)" value={gName} onChangeText={setGName} placeholder="Мама, Айгерим…" />
+              <Input label="Телефон получателя" value={gPhone} onChangeText={setGPhone} keyboardType="phone-pad" placeholder="курьер позвонит перед доставкой" />
+              <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
+              {!contactId ? <Chip label={saveContact ? '✓ Запомнить получателя' : 'Запомнить получателя'} selected={saveContact} onPress={() => setSaveContact((v) => !v)} /> : null}
+            </>
+          )}
+          <View style={styles.row}>
+            <Chip label={surprise ? '✓ Сюрприз (не говорить, что внутри)' : 'Сюрприз (не говорить, что внутри)'} selected={surprise} onPress={() => setSurprise((v) => !v)} />
+            <Chip label={anonymous ? '✓ Анонимно' : 'Анонимно'} selected={anonymous} onPress={() => setAnonymous((v) => !v)} />
+          </View>
+          <Text variant="caption" tone="faint">
+            Получатель увидит в приложении, когда букет в пути. Если включено «Анонимно», имя дарителя не показываем.
+          </Text>
+        </View>
+      ) : null}
+
+      {gift ? null : <Text variant="label" tone="muted" style={styles.section}>Как получить</Text>}
+      <View style={[styles.row, gift && { display: 'none' }]}>
         {card.pickup_available ? <Chip label="Самовывоз" selected={mode === 'pickup'} onPress={() => setMode('pickup')} /> : null}
         {card.delivery_available ? (
           <Chip label={`Доставка ${delivery || card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : ''}`.trim()} selected={mode === 'delivery_buyer'} onPress={() => setMode('delivery_buyer')} />
         ) : null}
       </View>
-      {mode === 'pickup' ? (
+      {gift ? null : mode === 'pickup' ? (
         <Text tone="muted" style={styles.hint}>
           Адрес самовывоза пришлём после подтверждения оплаты.
         </Text>

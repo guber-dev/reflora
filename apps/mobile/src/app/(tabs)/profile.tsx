@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { ThemePicker } from '@/components/theme-picker';
@@ -88,10 +89,14 @@ export default function ProfileScreen() {
 
   return (
     <Screen scroll>
-      <Text variant="title">{profile?.display_name || 'Профиль'}</Text>
-      <Text tone="muted" style={styles.sub}>
-        {accountLabel(session.user)}
-      </Text>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/profile-edit')} style={styles.head}>
+        <Avatar path={profile?.avatar_path} name={profile?.display_name ?? session.user.email} size={72} />
+        <View style={styles.rowText}>
+          <Text variant="title" numberOfLines={1}>{profile?.display_name || 'Профиль'}</Text>
+          <Text tone="muted" numberOfLines={1}>{accountLabel(session.user)}</Text>
+          <Text variant="label" tone="accent">Изменить фото и имя</Text>
+        </View>
+      </Pressable>
 
 
       <View style={styles.favHead}>
@@ -127,6 +132,24 @@ export default function ProfileScreen() {
           style={styles.favMore}
         />
       ) : null}
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/wishlists')} style={styles.row}>
+        <Ionicons name="heart-outline" size={20} color={colors.accent} />
+        <View style={styles.rowText}>
+          <Text variant="heading">Мои вишлисты и адреса</Text>
+          <Text variant="caption" tone="muted">Несколько списков, свой адрес для каждого, адрес скрыт от дарителя</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/recipients')} style={styles.row}>
+        <Ionicons name="gift-outline" size={20} color={colors.accent} />
+        <View style={styles.rowText}>
+          <Text variant="heading">Кому дарю</Text>
+          <Text variant="caption" tone="muted">Мама, девушка, друзья: имя, телефон и адрес</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding?edit=1')} style={styles.row}>
         <Ionicons name="options-outline" size={20} color={colors.accent} />
@@ -221,7 +244,7 @@ function ShopsNote() {
 
 const useStyles = makeStyles((colors) => ({
   shopsCard: { marginTop: space.xl },
-  sub: { marginTop: space.xs, marginBottom: space.xl },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.md },
   signOut: { marginTop: space.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
