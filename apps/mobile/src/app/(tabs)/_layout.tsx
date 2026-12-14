@@ -14,7 +14,7 @@ function icon(outline: IconName, filled: IconName) {
   };
 }
 
-/** The buyer app: Лента · Каталог · Заказы · Профиль. Shops work in the separate cabinet (/partner). */
+/** The buyer app: Лента · Каталог · Вишлист · Заказы · Профиль. Shops work in the separate cabinet (/partner). */
 export default function TabsLayout() {
   const styles = useStyles();
   const colors = useColors();
@@ -30,6 +30,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Лента', tabBarIcon: icon('home-outline', 'home') }} />
       <Tabs.Screen name="catalog" options={{ title: 'Каталог', tabBarIcon: icon('grid-outline', 'grid') }} />
+      <Tabs.Screen name="likes" options={{ title: 'Вишлист', tabBarIcon: icon('heart-outline', 'heart') }} />
       <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('bag-handle-outline', 'bag-handle') }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>

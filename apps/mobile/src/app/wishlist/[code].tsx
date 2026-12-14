@@ -1,13 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
-import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
+import { Screen, Text } from '@/components/ui';
 import type { ListingCard } from '@/lib/listings';
 import { setGiftContext, sharedWishlist } from '@/lib/gifts';
-import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 /** Public wishlist opened from a shared link: the owner's favourite bouquets. */
@@ -44,39 +44,71 @@ export default function WishlistScreen() {
   if (!data) {
     return (
       <Screen>
-        <EmptyState icon="heart" title="Вишлист пока пуст" text="Здесь появятся букеты, которые понравились владельцу. Загляните позже." action={{ title: 'К букетам', href: '/' }} />
+        <EmptyState icon="heart" title="Вишлист пока пуст" text="Здесь появятся букеты, которые понравились владельцу. Загляни позже" action={{ title: 'К букетам', href: '/' }} />
       </Screen>
     );
   }
   const rows: ListingCard[][] = [];
   for (let i = 0; i < data.cards.length; i += 2) rows.push(data.cards.slice(i, i + 2));
+  // Design kit 12 · partner: whose wishes, the city only, then the wishes. The street is never shown.
   return (
-    <Screen scroll edges={['top', 'bottom']}>
-      <Button title="Назад" variant="ghost" onPress={back} style={backButtonStyle} />
-      <Text variant="title">{data.list}: {data.name}</Text>
-      <Text tone="muted" style={styles.sub}>Букеты, которые нравятся. Выберите любой, чтобы подарить.</Text>
-      {data.canDeliver ? (
-        <Text tone="muted" style={styles.sub}>
-          {data.address ? `Адрес доставки: ${data.address}. ` : 'Адрес скрыт, его знает только магазин. '}При оформлении выберите «В подарок», и букет приедет получателю.
-        </Text>
-      ) : (
-        <Text tone="muted" style={styles.sub}>Владелец ещё не указал адрес доставки, но вы можете ввести адрес сами при оформлении.</Text>
-      )}
-      {rows.map((r) => (
-        <View key={r[0].id} style={styles.row}>
-          {r.map((c) => (
-            <ListingTile key={c.id} card={c} source="wishlist" heart={false} />
-          ))}
-          {r.length === 1 ? <View style={styles.spacer} /> : null}
+    <Screen padded={false} edges={['top', 'bottom']}>
+      <View style={styles.head}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text variant="heading" style={styles.headTitle} numberOfLines={1}>{data.list}</Text>
+        <View style={styles.headSpacer} />
+      </View>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.profile}>
+          <View style={styles.avatar}>
+            <Text style={styles.initial}>{data.name.slice(0, 1).toUpperCase()}</Text>
+          </View>
+          <Text variant="title">{data.name}</Text>
+          <View style={styles.city}>
+            <Ionicons name="location-outline" size={15} color={colors.textMuted} />
+            <Text tone="muted">Бишкек</Text>
+          </View>
         </View>
-      ))}
+        <View style={styles.info}>
+          <Ionicons name={data.canDeliver ? 'lock-closed' : 'gift-outline'} size={17} color={colors.brand} />
+          <Text style={styles.infoText}>
+            {data.canDeliver
+              ? data.address
+                ? `Адрес доставки: ${data.address}. При оформлении выбери «В подарок»`
+                : 'Адрес скрыт. Выбери подарок, и магазин доставит его по сохранённому адресу'
+              : 'Выбери подарок для близкого человека. Адрес можно указать при оформлении'}
+          </Text>
+        </View>
+        <Text variant="heading" style={styles.subtitle}>Желания · {data.cards.length}</Text>
+        {rows.map((r) => (
+          <View key={r[0].id} style={styles.row}>
+            {r.map((c) => (
+              <ListingTile key={c.id} card={c} source="wishlist" heart={false} />
+            ))}
+            {r.length === 1 ? <View style={styles.spacer} /> : null}
+          </View>
+        ))}
+      </ScrollView>
     </Screen>
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sub: { marginTop: space.xs, marginBottom: space.lg },
-  row: { flexDirection: 'row', gap: space.md, marginBottom: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13, minHeight: 61 },
+  headTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },
+  headSpacer: { width: 42, height: 42 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  scroll: { paddingHorizontal: 18, paddingBottom: 32 },
+  profile: { alignItems: 'center', gap: 6, marginTop: 6, marginBottom: 18 },
+  avatar: { width: 79, height: 79, borderRadius: 40, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  initial: { fontSize: 32, fontWeight: '700', color: colors.brand },
+  city: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.accentSoft, borderRadius: 16, padding: 14 },
+  infoText: { flex: 1, fontSize: 14, lineHeight: 19 },
+  subtitle: { marginTop: 20, marginBottom: 13 },
+  row: { flexDirection: 'row', gap: 12, marginBottom: 21 },
   spacer: { flex: 1 },
 }));
