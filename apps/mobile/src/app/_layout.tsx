@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PushBridge } from '@/components/push-bridge';
 import { TelegramBridge } from '@/components/telegram-bridge';
 import { ToastHost } from '@/components/toast-host';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -77,6 +78,7 @@ function RootStack() {
   return (
     <>
     <TelegramBridge />
+    <PushBridge />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />

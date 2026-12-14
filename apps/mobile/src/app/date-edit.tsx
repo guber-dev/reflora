@@ -10,6 +10,7 @@ import { Toggle } from '@/components/toggle';
 import { Button, Chip, Input, Text } from '@/components/ui';
 import { daysInMonth, deleteSpecialDate, LEADS, MONTHS, MONTHS_SHORT, mySpecialDates, saveSpecialDate, type SpecialDate, todayIso } from '@/lib/dates';
 import { type GiftContact, myGiftContacts } from '@/lib/gifts';
+import { ensurePush } from '@/lib/push';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -70,6 +71,7 @@ export default function DateEditScreen() {
       // a yearly date is stored in 2000 (a leap year): only day and month matter
       await saveSpecialDate({ id: old?.id, name, on_date: onDate, yearly, remind, lead_days: lead, contact_id: contactId });
       showToast('Дата сохранена');
+      if (remind) ensurePush(true);
       back();
     } catch {
       showToast('Не получилось сохранить, попробуй ещё раз');

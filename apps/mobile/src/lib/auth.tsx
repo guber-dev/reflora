@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 
 import { track } from './analytics';
 import { attributePendingCode, rememberCode } from './pending-code';
+import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
 import { isTelegram, telegramInitData, telegramStartParam } from './telegram';
 
@@ -182,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await dropPush();
     rememberSession(null);
     await supabase.auth.signOut();
   }, []);

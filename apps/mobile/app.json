@@ -94,7 +94,8 @@
           "photosPermission": "Нужен доступ к фото, чтобы добавить снимки букета."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
