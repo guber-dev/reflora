@@ -151,6 +151,15 @@ export default function ProfileScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
 
+      <Pressable accessibilityRole="button" onPress={() => router.push('/dates')} style={styles.row}>
+        <Ionicons name="calendar-outline" size={20} color={colors.accent} />
+        <View style={styles.rowText}>
+          <Text variant="heading">Даты и напоминания</Text>
+          <Text variant="caption" tone="muted">Дни рождения и годовщины близких, напомним заранее</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+
       <Pressable accessibilityRole="button" onPress={() => router.push('/onboarding?edit=1')} style={styles.row}>
         <Ionicons name="options-outline" size={20} color={colors.accent} />
         <View style={styles.rowText}>
