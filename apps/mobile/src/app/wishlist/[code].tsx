@@ -8,7 +8,8 @@ import { ListingTile } from '@/components/listing-tile';
 import { Screen, Text } from '@/components/ui';
 import type { ListingCard } from '@/lib/listings';
 import { MONTHS, saveSpecialDate } from '@/lib/dates';
-import { setGiftContext, sharedWishlist, type WishlistOwnerContact, wishlistOwnerContact } from '@/lib/gifts';
+import { myGiftContacts, saveGiftContact, setGiftContext, sharedWishlist, type WishlistOwnerContact, wishlistOwnerContact } from '@/lib/gifts';
+import { useAuth } from '@/lib/auth';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -21,6 +22,28 @@ export default function WishlistScreen() {
 
   const [contact, setContact] = useState<WishlistOwnerContact | null>(null);
   const [dateAdded, setDateAdded] = useState(false);
+  const { session } = useAuth();
+  /** Already in «Близкие» (saved from this link), so checkout shows this person with their photo. */
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!code || !session) return;
+    myGiftContacts()
+      .then((list) => setSaved(list.some((c) => c.wishlist_code === code)))
+      .catch(() => undefined);
+  }, [code, session]);
+
+  async function saveToContacts() {
+    if (!data || !code) return;
+    if (!session) return router.push('/auth');
+    try {
+      await saveGiftContact({ name: data.name, phone: contact?.phone ?? null, wishlist_code: code });
+      setSaved(true);
+      showToast('Добавили в «Близкие»');
+    } catch {
+      showToast('Не получилось сохранить');
+    }
+  }
 
   useEffect(() => {
     if (!code) return;
@@ -89,6 +112,19 @@ export default function WishlistScreen() {
             <Ionicons name="location-outline" size={15} color={colors.textMuted} />
             <Text tone="muted">Бишкек</Text>
           </View>
+          {data.canDeliver ? (
+            saved ? (
+              <View style={styles.city}>
+                <Ionicons name="checkmark-circle" size={17} color={colors.brand} />
+                <Text variant="label">В ваших близких</Text>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={saveToContacts} hitSlop={8} style={styles.city}>
+                <Ionicons name="person-add-outline" size={17} color={colors.accent} />
+                <Text variant="label" tone="accent">Сохранить в близкие</Text>
+              </Pressable>
+            )
+          ) : null}
         </View>
         {contact && (contact.phone || contact.birth_month) ? (
           <View style={styles.contact}>
@@ -119,7 +155,7 @@ export default function WishlistScreen() {
           <Text style={styles.infoText}>
             {data.canDeliver
               ? data.address
-                ? `Адрес доставки: ${data.address}. При оформлении выбери «В подарок»`
+                ? `Адрес доставки: ${data.address}. При оформлении выбери этого человека в «Кому доставить?»`
                 : 'Адрес скрыт. Выбери подарок, и магазин доставит его по сохранённому адресу'
               : 'Выбери подарок для близкого человека. Адрес можно указать при оформлении'}
           </Text>

@@ -99,6 +99,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="feed-filters" options={{ presentation: 'modal' }} />
       <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       <Stack.Screen name="s/[code]" />

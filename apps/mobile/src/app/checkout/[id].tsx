@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/avatar';
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { ChoiceRow, placeIcon } from '@/components/choice-row';
 import { PhoneInput, phoneValid, phoneValue } from '@/components/phone-input';
@@ -17,7 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, bishkekDay, createOrder, DELIVERY_SLOTS, myAddresses, orderErrorText, slotTime } from '@/lib/orders';
-import { getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
+import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -27,7 +28,7 @@ export default function CheckoutScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, loading: authLoading } = useAuth();
+  const { session, profile, loading: authLoading } = useAuth();
   const [card, setCard] = useState<ListingCard | null>(null);
   const [mode, setMode] = useState<'pickup' | 'delivery_buyer'>('pickup');
   // Gift: deliver to another person (a saved contact, a new one, or the owner of a shared wishlist whose address stays hidden).
@@ -35,6 +36,7 @@ export default function CheckoutScreen() {
   const [gift, setGift] = useState(!!giftCtx);
   const [contacts, setContacts] = useState<GiftContact[]>([]);
   const [contactId, setContactId] = useState<string | null>(null);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [fromWishlist, setFromWishlist] = useState(!!giftCtx);
   const [gName, setGName] = useState('');
   const [gPhone, setGPhone] = useState('');
@@ -80,6 +82,7 @@ export default function CheckoutScreen() {
       }
     });
     myGiftContacts().then(setContacts).catch(() => undefined);
+    contactAvatars().then(setAvatars).catch(() => undefined);
     myAddresses().then((a) => {
       setAddresses(a);
       if (a[0]) setAddressId(a[0].id);
@@ -96,6 +99,9 @@ export default function CheckoutScreen() {
     );
   }
 
+  const picked = contacts.find((c) => c.id === contactId) ?? null;
+  /** Gift to a wishlist owner: opened from their link, or a contact saved from it. The address stays hidden. */
+  const wishCode = gift ? (fromWishlist && giftCtx ? giftCtx.code : picked?.wishlist_code ?? null) : null;
   const delivery = gift || mode === 'delivery_buyer' ? card.delivery_price_minor : 0;
   const total = card.price_minor + delivery;
   const needsNewAddress = !gift && mode === 'delivery_buyer' && !addressId;
@@ -106,7 +112,7 @@ export default function CheckoutScreen() {
       setError('Укажите адрес: улица, дом, квартира');
       return;
     }
-    if (gift && !(fromWishlist && giftCtx)) {
+    if (gift && !wishCode) {
       if (!gName.trim()) return setError('Укажите имя получателя');
       if (!phoneValid(gPhone)) return setError('Проверьте телефон получателя');
       if (gAddress.trim().length < 5) return setError('Укажите адрес получателя: улица, дом, квартира');
@@ -121,7 +127,7 @@ export default function CheckoutScreen() {
             name: gName.trim(),
             phone: phoneValue(gPhone) ?? '',
             address: gAddress.trim(),
-            wishlistCode: fromWishlist && giftCtx ? giftCtx.code : null,
+            wishlistCode: wishCode,
             surprise,
             anonymous,
           });
@@ -130,10 +136,10 @@ export default function CheckoutScreen() {
           await supabase.rpc('cancel_order', { p_order: order, p_reason: 'gift recipient failed' });
           throw e;
         }
-        if (!(fromWishlist && giftCtx) && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
+        if (!wishCode && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
           await saveGiftContact({ name: gName, phone: phoneValue(gPhone), address_line: gAddress }).catch(() => undefined);
         }
-        track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!(fromWishlist && giftCtx) });
+        track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!wishCode });
         setGiftContext(null);
         router.replace({ pathname: '/order/[id]', params: { id: order } });
         return;
@@ -157,8 +163,30 @@ export default function CheckoutScreen() {
     }
   }
 
-  const needsGiftForm = gift && !(fromWishlist && giftCtx) && !contactId;
-  const pickedContact = contacts.find((c) => c.id === contactId) ?? null;
+  const needsGiftForm = gift && !wishCode && !contactId;
+  const pickedContact = picked;
+  /** One avatar row (design kit 14 · checkout «Кому доставить?»): me, the wishlist owner, saved contacts, a new one. */
+  const chooseSelf = () => {
+    setGift(false);
+    setFromWishlist(false);
+    setContactId(null);
+  };
+  const chooseContact = (c: GiftContact) => {
+    setGift(true);
+    setFromWishlist(false);
+    setContactId(c.id);
+    setGName(c.name);
+    setGPhone(c.phone ?? '');
+    setGAddress(c.address_line ?? '');
+  };
+  const chooseNew = () => {
+    setGift(true);
+    setFromWishlist(false);
+    setContactId(null);
+    setGName('');
+    setGPhone('');
+    setGAddress('');
+  };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
@@ -185,55 +213,45 @@ export default function CheckoutScreen() {
 
           {card.delivery_available ? (
             <>
-              <Text variant="label" tone="muted" style={styles.section}>Кому</Text>
-              <View style={styles.row}>
-                <Chip label="Себе" selected={!gift} onPress={() => setGift(false)} />
-                <Chip label="В подарок" selected={gift} onPress={() => setGift(true)} />
-              </View>
+              <Text variant="label" tone="muted" style={styles.section}>Кому доставить?</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+                <Person label="Мне" active={!gift} onPress={chooseSelf}>
+                  <Avatar path={profile?.avatar_path} name={profile?.display_name} size={54} />
+                </Person>
+                {giftCtx ? (
+                  <Person label={giftCtx.ownerName} active={gift && fromWishlist} onPress={() => { setGift(true); setFromWishlist(true); setContactId(null); }}>
+                    <Avatar name={giftCtx.ownerName} size={54} />
+                  </Person>
+                ) : null}
+                {contacts.map((c) => (
+                  <Person key={c.id} label={c.name} active={gift && !fromWishlist && contactId === c.id} onPress={() => chooseContact(c)}>
+                    <Avatar path={avatars[c.id]} name={c.name} size={54} />
+                  </Person>
+                ))}
+                <Person label="Новый" active={gift && !fromWishlist && !contactId} onPress={chooseNew}>
+                  <View style={styles.plus}>
+                    <Ionicons name="add" size={26} color={colors.accent} />
+                  </View>
+                </Person>
+              </ScrollView>
             </>
           ) : null}
 
           {gift ? (
             <View style={styles.card}>
-              {giftCtx ? (
-                <>
-                  <ChoiceRow icon="heart-outline" title={giftCtx.ownerName} sub="Адрес из вишлиста, он скрыт" active={fromWishlist} onPress={() => setFromWishlist(true)} />
-                  <ChoiceRow icon="person-add-outline" title="Другой получатель" active={!fromWishlist} onPress={() => setFromWishlist(false)} />
-                </>
-              ) : null}
-              {fromWishlist && giftCtx ? (
-                <Text variant="caption" tone="muted">
-                  Доставим {giftCtx.ownerName} по адресу из вишлиста. Адрес вы не увидите: он известен только магазину.
-                </Text>
+              {wishCode ? (
+                <View style={styles.hidden}>
+                  <Ionicons name="lock-closed" size={16} color={colors.brand} />
+                  <Text variant="caption" style={styles.fill}>
+                    Доставим {fromWishlist && giftCtx ? giftCtx.ownerName : pickedContact?.name} по адресу из вишлиста. Адрес вы не увидите: он известен только магазину.
+                  </Text>
+                </View>
               ) : (
                 <>
-                  {contacts.map((c) => (
-                    <ChoiceRow
-                      key={c.id}
-                      icon="person-outline"
-                      title={c.name}
-                      sub={[c.address_line, c.phone].filter(Boolean).join(' · ') || null}
-                      active={contactId === c.id}
-                      onPress={() => {
-                        setContactId(c.id);
-                        setGName(c.name);
-                        setGPhone(c.phone ?? '');
-                        setGAddress(c.address_line ?? '');
-                      }}
-                    />
-                  ))}
-                  {contacts.length ? (
-                    <ChoiceRow
-                      icon="add"
-                      title="Новый получатель"
-                      active={!contactId}
-                      onPress={() => {
-                        setContactId(null);
-                        setGName('');
-                        setGPhone('');
-                        setGAddress('');
-                      }}
-                    />
+                  {pickedContact ? (
+                    <Text variant="caption" tone="muted">
+                      {[pickedContact.address_line, pickedContact.phone].filter(Boolean).join(' · ')}
+                    </Text>
                   ) : null}
                   {pickedContact && !pickedContact.address_line ? (
                     <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
@@ -395,9 +413,30 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
+/** Round avatar with a name under it; the chosen one gets a brand ring. */
+function Person({ label, active, onPress, children }: { label: string; active: boolean; onPress: () => void; children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: active }} accessibilityLabel={label} onPress={onPress} style={styles.person}>
+      <View style={[styles.ring, active && styles.ringOn]}>{children}</View>
+      <Text variant="caption" numberOfLines={1} style={[styles.personName, active && styles.personNameOn]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1 },
+  people: { gap: 12, paddingVertical: 2, paddingRight: 8 },
+  person: { width: 64, alignItems: 'center', gap: 5 },
+  ring: { borderRadius: 32, padding: 2, borderWidth: 2, borderColor: 'transparent' },
+  ringOn: { borderColor: colors.brand },
+  personName: { maxWidth: 64, textAlign: 'center', color: colors.textMuted },
+  personNameOn: { color: colors.text, fontWeight: '600' },
+  plus: { width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  hidden: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: 14, padding: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13, minHeight: 61 },
   headTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },

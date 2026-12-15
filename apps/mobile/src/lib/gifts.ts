@@ -4,19 +4,40 @@ import type { ListingCard } from './listings';
 
 // ---- who the gift is for -------------------------------------------------------------------
 
-export type GiftContact = { id: string; name: string; phone: string | null; address_line: string | null; comment: string | null };
+export type GiftContact = {
+  id: string;
+  name: string;
+  phone: string | null;
+  address_line: string | null;
+  comment: string | null;
+  /** Saved from this person's wishlist link: a gift goes to their hidden wishlist address, their own photo is shown. */
+  wishlist_code?: string | null;
+};
 
 export async function myGiftContacts(): Promise<GiftContact[]> {
   const { data } = await supabase
     .from('gift_contacts')
-    .select('id, name, phone, address_line, comment')
+    .select('*') // wishlist_code exists after migration 20261215120000
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
   return (data ?? []) as GiftContact[];
 }
 
-export async function saveGiftContact(c: { id?: string; name: string; phone?: string | null; address_line?: string | null; comment?: string | null }) {
-  const row = { name: c.name.trim(), phone: c.phone?.trim() || null, address_line: c.address_line?.trim() || null, comment: c.comment?.trim() || null };
+export async function saveGiftContact(c: {
+  id?: string;
+  name: string;
+  phone?: string | null;
+  address_line?: string | null;
+  comment?: string | null;
+  wishlist_code?: string | null;
+}) {
+  const row: Record<string, string | null> = {
+    name: c.name.trim(),
+    phone: c.phone?.trim() || null,
+    address_line: c.address_line?.trim() || null,
+    comment: c.comment?.trim() || null,
+  };
+  if (c.wishlist_code !== undefined) row.wishlist_code = c.wishlist_code;
   if (c.id) {
     const { error } = await supabase.from('gift_contacts').update(row).eq('id', c.id);
     if (error) throw error;
@@ -26,6 +47,13 @@ export async function saveGiftContact(c: { id?: string; name: string; phone?: st
   const { data, error } = await supabase.from('gift_contacts').insert({ ...row, owner_id: u.user!.id }).select('id').single();
   if (error) throw error;
   return data.id as string;
+}
+
+/** Photos of contacts saved from a wishlist (the photo the person set in their own profile): contact id → avatar path. */
+export async function contactAvatars(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.rpc('my_contact_avatars');
+  if (error || !Array.isArray(data)) return {};
+  return Object.fromEntries((data as { contact_id: string; avatar_path: string }[]).map((r) => [r.contact_id, r.avatar_path]));
 }
 
 export async function deleteGiftContact(id: string) {
