@@ -132,14 +132,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (Platform.OS === 'web') {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: webRedirectTo() },
+        options: { redirectTo: webRedirectTo(), queryParams: { prompt: 'select_account' } },
       });
       if (error) throw error;
       return;
     }
+    // select_account: Google always shows the account list, so «Сменить аккаунт» can pick another one.
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo, skipBrowserRedirect: true },
+      options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
     });
     if (error) throw error;
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);

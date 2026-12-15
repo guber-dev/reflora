@@ -7,7 +7,6 @@ import { Linking, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { ChoiceRow } from '@/components/choice-row';
 import { EmptyState } from '@/components/empty-state';
-import { ThemePicker } from '@/components/theme-picker';
 import { Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { accountLabel } from '@/lib/account';
@@ -49,15 +48,17 @@ export default function ProfileScreen() {
 
   if (!session) {
     return (
-      <Screen>
-        <Text variant="title">Профиль</Text>
+      <Screen contentStyle={{ ...TAB_PAD, paddingBottom: barSpace + 16 }}>
+        <View style={styles.top}>
+          <Text variant="title" style={styles.topTitle}>Профиль</Text>
+        </View>
         <EmptyState
           icon="person"
           title="Войдите в Flava"
           text="Сохраняйте избранное, делитесь букетами с близкими."
           action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
+          secondary={{ title: 'Тема оформления', href: '/settings' }}
         />
-        <ThemePicker />
       </Screen>
     );
   }
@@ -65,12 +66,10 @@ export default function ProfileScreen() {
   const [, nm, nd] = next ? next.next.split('-').map(Number) : [0, 0, 0];
 
   return (
-    <Screen scroll contentStyle={{ paddingBottom: barSpace + 16 }}>
+    <Screen scroll contentStyle={{ ...TAB_PAD, paddingBottom: barSpace + 16 }}>
+      {/* Same header as the other tabs. No gear: the card below already opens «Мой профиль», theme lives under «Приложение». */}
       <View style={styles.top}>
-        <Text variant="title">Профиль</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Мой профиль" onPress={() => router.push('/profile-edit')} style={styles.round} hitSlop={6}>
-          <Ionicons name="settings-outline" size={21} color={colors.text} />
-        </Pressable>
+        <Text variant="title" style={styles.topTitle}>Профиль</Text>
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/profile-edit')} style={styles.head}>
@@ -140,6 +139,9 @@ export default function ProfileScreen() {
   );
 }
 
+/** Header and side padding as on the other tabs, so the title does not jump when switching. */
+const TAB_PAD = { paddingHorizontal: 18, paddingTop: 0 };
+
 const THEME_LABEL: Record<ThemePreference, string> = { system: 'Как в системе', light: 'Светлая', dark: 'Тёмная' };
 
 function plural(n: number, one: string, few: string, many: string) {
@@ -174,9 +176,9 @@ function ShopsNote() {
 
 const useStyles = makeStyles((colors) => ({
   shopsCard: { marginTop: space.xl },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
-  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', minHeight: 65, paddingTop: 10, marginBottom: space.sm },
+  topTitle: { fontSize: 30, lineHeight: 36 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md },
   upcoming: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.accentSoft, borderRadius: 20, padding: 12, marginTop: space.md },
   dateCard: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   dateDay: { fontSize: 19, lineHeight: 22, fontWeight: '700' },

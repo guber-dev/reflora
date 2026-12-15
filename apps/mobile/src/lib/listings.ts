@@ -58,10 +58,21 @@ export async function fetchListing(id: string): Promise<ListingCard | null> {
   return (data as ListingCard | null) ?? null;
 }
 
-export async function searchListings(opts: { tags?: string[]; sort?: SortKey; offset?: number }): Promise<ListingCard[]> {
+/** min/max are prices in minor units (null = no bound). The server caps limit at 100. */
+export async function searchListings(opts: {
+  tags?: string[];
+  sort?: SortKey;
+  offset?: number;
+  min?: number | null;
+  max?: number | null;
+  limit?: number;
+}): Promise<ListingCard[]> {
   const { data, error } = await supabase.rpc('search_listings', {
     p_tags: opts.tags?.length ? opts.tags : null,
+    p_min: opts.min ?? null,
+    p_max: opts.max ?? null,
     p_sort: opts.sort ?? 'new',
+    p_limit: opts.limit ?? 40,
     p_offset: opts.offset ?? 0,
   });
   if (error) throw error;

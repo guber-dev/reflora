@@ -6,11 +6,16 @@ import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
+import { RangeSlider } from '@/components/range-slider';
 import { Button, Chip, Screen, Text } from '@/components/ui';
+import { formatMoney } from '@/lib/format';
 import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+
+type Draft = { tags: string[]; sort: SortKey; lo: number | null; hi: number | null };
+const BUDGET_STEP = 50000; // 500 сом in minor units
 
 const sorts: { key: SortKey; label: string }[] = [
   { key: 'new', label: 'Новые' },
@@ -32,7 +37,11 @@ export default function CatalogScreen() {
   const [sort, setSort] = useState<SortKey>('new');
   const [open, setOpen] = useState(false);
   /** Choices inside the open filter sheet; they apply only on «Показать». */
-  const [draft, setDraft] = useState<{ tags: string[]; sort: SortKey }>({ tags: [], sort: 'new' });
+  const [draft, setDraft] = useState<Draft>({ tags: [], sort: 'new', lo: null, hi: null });
+  /** Applied budget in minor units; null = no bound. */
+  const [price, setPrice] = useState<{ lo: number | null; hi: number | null }>({ lo: null, hi: null });
+  /** All active bouquets (up to 300), loaded when the filters open: budget bounds and the live «Показать N» count. */
+  const [pool, setPool] = useState<ListingCard[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
@@ -55,11 +64,33 @@ export default function CatalogScreen() {
   // Keep the current grid on screen while the next one loads, so nothing jumps.
   useEffect(() => {
     setBusy(true);
-    searchListings({ tags: selected, sort })
+    searchListings({ tags: selected, sort, min: price.lo, max: price.hi, limit: 100 })
       .then(setItems)
       .catch(() => setItems([]))
       .finally(() => setBusy(false));
-  }, [selected, sort]);
+  }, [selected, sort, price]);
+
+  useEffect(() => {
+    if (!open || pool) return;
+    (async () => {
+      const all: ListingCard[] = [];
+      for (let offset = 0; offset < 300; offset += 100) {
+        const page = await searchListings({ sort: 'cheap', limit: 100, offset });
+        all.push(...page);
+        if (page.length < 100) break;
+      }
+      setPool(all);
+    })().catch(() => setPool([]));
+  }, [open, pool]);
+
+  // Slider bounds: cheapest and dearest bouquet, rounded out to 500 сом.
+  const bounds = useMemo(() => {
+    if (!pool?.length) return null;
+    const prices = pool.map((c) => c.price_minor);
+    const lo = Math.floor(Math.min(...prices) / BUDGET_STEP) * BUDGET_STEP;
+    const hi = Math.ceil(Math.max(...prices) / BUDGET_STEP) * BUDGET_STEP;
+    return hi > lo ? { lo, hi } : null;
+  }, [pool]);
 
   const groups = useMemo(
     () => [
@@ -71,22 +102,36 @@ export default function CatalogScreen() {
   );
   const toggle = (id: string) => setDraft((d) => ({ ...d, tags: d.tags.includes(id) ? d.tags.filter((x) => x !== id) : [...d.tags, id] }));
   const openFilters = () => {
-    setDraft({ tags: selected, sort });
+    setDraft({ tags: selected, sort, ...price });
     setOpen(true);
   };
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // A bound at the slider's edge means «no bound», so new bouquets outside today's range still show.
+  const draftLo = bounds && draft.lo !== null && draft.lo > bounds.lo ? draft.lo : null;
+  const draftHi = bounds && draft.hi !== null && draft.hi < bounds.hi ? draft.hi : null;
   const apply = () => {
     setSelected(draft.tags);
     setSort(draft.sort);
+    setPrice({ lo: draftLo, hi: draftHi });
     setOpen(false);
   };
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const count = pool
+    ? pool.filter(
+        (c) =>
+          (!draft.tags.length || c.tags.some((t) => draft.tags.includes(t.id))) &&
+          (draftLo === null || c.price_minor >= draftLo) &&
+          (draftHi === null || c.price_minor <= draftHi) &&
+          matches(c, words),
+      ).length
+    : null;
   const found = items ? items.filter((c) => matches(c, words)) : null;
-  const modified = selected.length > 0 || sort !== 'new';
+  const modified = selected.length > 0 || sort !== 'new' || price.lo !== null || price.hi !== null;
   const fresh = !modified && !words.length;
   const reset = () => {
     setQ('');
     setSelected([]);
     setSort('new');
+    setPrice({ lo: null, hi: null });
   };
 
   const header = (
@@ -162,6 +207,24 @@ export default function CatalogScreen() {
                 <Chip key={s.key} label={s.label} selected={draft.sort === s.key} onPress={() => setDraft((d) => ({ ...d, sort: s.key }))} />
               ))}
             </View>
+            {bounds ? (
+              <View style={styles.group}>
+                <View style={styles.budgetHead}>
+                  <Text style={styles.groupTitle}>Бюджет</Text>
+                  <Text variant="label">
+                    {formatMoney(draft.lo ?? bounds.lo)} – {formatMoney(draft.hi ?? bounds.hi)}
+                  </Text>
+                </View>
+                <RangeSlider
+                  min={bounds.lo}
+                  max={bounds.hi}
+                  step={BUDGET_STEP}
+                  low={Math.max(bounds.lo, draft.lo ?? bounds.lo)}
+                  high={Math.min(bounds.hi, draft.hi ?? bounds.hi)}
+                  onChange={(lo, hi) => setDraft((d) => (d.lo === lo && d.hi === hi ? d : { ...d, lo, hi }))}
+                />
+              </View>
+            ) : null}
             {groups.map((g) =>
               g.tags.length ? (
                 <View key={g.title} style={styles.group}>
@@ -176,8 +239,13 @@ export default function CatalogScreen() {
             )}
           </ScrollView>
           <View style={[styles.sheetFooter, { paddingBottom: lift + 8 }]}>
-            <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new' })} style={styles.sheetReset} />
-            <Button title="Применить" onPress={apply} style={styles.sheetApply} />
+            <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new', lo: null, hi: null })} style={styles.sheetReset} />
+            <Button
+              title={count === null ? 'Применить' : count ? `Показать ${count}` : 'Ничего не найдено'}
+              disabled={count === 0}
+              onPress={apply}
+              style={styles.sheetApply}
+            />
           </View>
         </Animated.View>
       ) : null}
@@ -233,6 +301,7 @@ const useStyles = makeStyles((colors) => ({
   sheetApply: { flex: 2 },
   between2: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   group: { gap: 8, marginTop: 4 },
+  budgetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitle: { fontSize: 13, color: colors.textMuted },
   row: { flexDirection: 'row', gap: 7 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
