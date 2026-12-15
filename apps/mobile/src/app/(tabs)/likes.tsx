@@ -97,7 +97,7 @@ export default function LikesScreen() {
       ) : !favorites.length && lists.length < 2 ? (
         <EmptyState icon="heart" title="Чего тебе хочется?" text="Свайпай вправо, чтобы добавить подарок в свой вишлист" action={{ title: 'Выбрать подарок', href: '/' }} />
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 16 }]}>
+        <ScrollView contentContainerStyle={[styles.scroll, styles.grow, { paddingBottom: barSpace + 16 }]}>
           {items.length > 0 ? (
             <Pressable accessibilityRole="button" onPress={share} style={[styles.banner, gradient('linear-gradient(120deg, #fff1ee, #ffd0dc)', '#FFE3E6')]}>
               <View style={styles.bannerText}>
@@ -111,7 +111,7 @@ export default function LikesScreen() {
             </Pressable>
           ) : null}
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.noGrow} contentContainerStyle={styles.chips}>
             <Chip label="Все" selected={!list} onPress={() => setSelected(null)} />
             {lists
               .filter((w) => !w.is_default)
@@ -153,6 +153,7 @@ export default function LikesScreen() {
               ))}
             </View>
           ) : (
+            // The empty state fills what is left under the address row, so it sits mid-screen, not under the header.
             <EmptyState
               icon="gift-outline"
               title="Нет доступных подарков"
@@ -172,6 +173,8 @@ const useStyles = makeStyles((colors) => ({
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingHorizontal: 18 },
+  grow: { flexGrow: 1 },
+  noGrow: { flexGrow: 0 },
   banner: { flexDirection: 'row', alignItems: 'center', borderRadius: 22, minHeight: 105, padding: 19, marginTop: 3, marginBottom: 21, overflow: 'hidden' },
   bannerText: { flex: 1 },
   bannerTitle: { color: '#191719', fontSize: 19, fontWeight: '700', letterSpacing: -0.8 },

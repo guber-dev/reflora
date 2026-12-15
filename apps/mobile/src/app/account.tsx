@@ -25,10 +25,12 @@ export default function AccountScreen() {
     router.replace('/profile');
   }
 
-  /** Another Google or Apple account: sign out and go straight to the sign-in screen. */
-  async function switchAccount() {
-    await signOut();
-    router.replace('/profile');
+  /**
+   * Another Google or Apple account: open the sign-in screen while staying signed in.
+   * A successful sign-in replaces the session (the push token rebinds to the new account);
+   * closing or cancelling it leaves the current account as it was.
+   */
+  function switchAccount() {
     router.push('/auth');
   }
 
