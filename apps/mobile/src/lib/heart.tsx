@@ -1,5 +1,6 @@
 // Flava's heart has a mood: it gets sad if the buyer hasn't given flowers for a long time.
-// The mood drives the header logo, a banner on the feed and (iOS) the home-screen icon.
+// The mood drives a banner on the feed. The home-screen icon no longer changes with it (2.0 gift logo):
+// anyone left on an old mood icon is switched back to the main icon.
 import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from 'expo-alternate-app-icons';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -14,7 +15,6 @@ export const DOWN_AFTER_DAYS = 7;
 export const SAD_AFTER_DAYS = 14;
 export const VERY_SAD_AFTER_DAYS = 30;
 
-const ICON: Record<HeartMood, string | null> = { ok: null, down: 'IconDown', sad: 'IconSad', verysad: 'IconVerySad' };
 const GIFT_STATUSES = ['awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup', 'completed'];
 
 export function moodForDays(days: number | null): HeartMood {
@@ -60,13 +60,12 @@ export function HeartProvider({ children }: { children: ReactNode }) {
 
   const mood = moodForDays(days);
 
-  // iOS only: swap the home-screen icon (iOS shows its own system notice when it changes).
+  // iOS only: bring back the main icon if an old mood icon is still set.
   useEffect(() => {
-    if (Platform.OS !== 'ios' || !supportsAlternateIcons || !userId) return;
-    const want = ICON[mood];
-    if ((getAppIconName() ?? null) === want) return;
-    setAlternateAppIcon(want).catch(() => {});
-  }, [mood, userId]);
+    if (Platform.OS !== 'ios' || !supportsAlternateIcons) return;
+    if ((getAppIconName() ?? null) === null) return;
+    setAlternateAppIcon(null).catch(() => {});
+  }, []);
 
   const value = useMemo(() => ({ mood, daysSinceGift: days, refresh: () => setTick((t) => t + 1) }), [mood, days]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
