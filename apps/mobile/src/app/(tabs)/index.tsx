@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useSharedValue } from 'react-native-reanimated';
@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
+import { setTabBarHidden } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const HINT_KEY = 'reflora.swipeHintSeen';
@@ -86,6 +87,14 @@ export default function FeedScreen() {
     setLoading(true);
     load();
   }, [load]);
+
+  // An opened bouquet takes the whole screen: the bottom menu slides away and comes back on close.
+  useFocusEffect(
+    useCallback(() => {
+      setTabBarHidden('feed', !!opened);
+      return () => setTabBarHidden('feed', false);
+    }, [opened]),
+  );
 
   useEffect(() => {
     AsyncStorage.getItem(HINT_KEY)

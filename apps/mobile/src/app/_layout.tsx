@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PushBridge } from '@/components/push-bridge';
 import { TelegramBridge } from '@/components/telegram-bridge';
 import { ToastHost } from '@/components/toast-host';
+import { trackAppOpened } from '@/lib/analytics';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
@@ -62,6 +63,10 @@ function RootStack() {
   useEffect(() => {
     if (!redirecting) SplashScreen.hideAsync();
   }, [redirecting]);
+  // Launch metric: once the stored session is known, so the event carries the user.
+  useEffect(() => {
+    if (!loading) trackAppOpened();
+  }, [loading]);
   useEffect(() => {
     if (loading || welcomeDone === null) return;
     if (!welcomeDone) {

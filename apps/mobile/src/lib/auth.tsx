@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { track } from './analytics';
+import { track, trackSignIn } from './analytics';
 import { attributePendingCode, rememberCode } from './pending-code';
 import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
@@ -116,7 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // defer DB calls out of the auth callback
       setTimeout(async () => {
         await loadProfile(next?.user.id);
-        if (event === 'SIGNED_IN') {
+        if (event === 'SIGNED_IN' && next) {
+          trackSignIn(next.user.id, (next.user.app_metadata?.provider as string | undefined) ?? null);
           const attributed = await attributePendingCode();
           if (attributed) track('referral_attributed');
         }

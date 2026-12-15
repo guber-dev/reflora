@@ -23,6 +23,10 @@ export type Dashboard = {
   funnel: Record<string, number>;
   swipes: Record<string, number>;
   daily: { day: string; orders: number; visitors: number }[];
+  /** Added 2026-12-15 (migration dashboard_opens); absent until it is applied. */
+  opens?: Record<string, number>;
+  opens_people?: number;
+  sign_ins?: Record<string, number>;
 };
 
 export async function fetchDashboard(days: number): Promise<Dashboard> {

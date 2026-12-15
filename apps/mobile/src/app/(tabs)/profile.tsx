@@ -66,9 +66,6 @@ export default function ProfileScreen() {
     <Screen scroll>
       <View style={styles.top}>
         <Text variant="title">Профиль</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Настройки" onPress={() => router.push('/settings')} style={styles.round} hitSlop={6}>
-          <Ionicons name="settings-outline" size={21} color={colors.text} />
-        </Pressable>
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/profile-edit')} style={styles.head}>
@@ -94,9 +91,16 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
-      <View style={styles.rows}>
+      <Text variant="label" tone="muted" style={styles.section}>Подарки</Text>
+      <View style={styles.group}>
         <ChoiceRow icon="heart-outline" title="Мой вишлист" sub={`${wishes} ${plural(wishes, 'желание', 'желания', 'желаний')}`} chevron onPress={() => router.push('/likes')} />
         <ChoiceRow icon="people-outline" title="Близкие" sub="Контакты для быстрых заказов" chevron onPress={() => router.push('/recipients')} />
+        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
+      </View>
+
+      <Text variant="label" tone="muted" style={styles.section}>Мои данные</Text>
+      <View style={styles.group}>
+        <ChoiceRow icon="person-outline" title="Мой профиль" sub="Имя и фото" chevron onPress={() => router.push('/profile-edit')} />
         <ChoiceRow
           icon="location-outline"
           title="Мои адреса и предпочтения"
@@ -104,8 +108,11 @@ export default function ProfileScreen() {
           chevron
           onPress={() => router.push('/onboarding?edit=1')}
         />
-        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
-        <ChoiceRow icon="moon-outline" title="Тема оформления" sub={THEME_LABEL[preference]} chevron onPress={() => router.push('/settings')} />
+      </View>
+
+      <Text variant="label" tone="muted" style={styles.section}>Приложение</Text>
+      <View style={styles.group}>
+        <ChoiceRow icon="moon-outline" title="Тема оформления" sub={THEME_LABEL[preference]} chevron onPress={() => router.push('/theme')} />
         <ChoiceRow icon="chatbubble-ellipses-outline" title="Помощь" sub="Напишите нам в Telegram" chevron onPress={() => contactSupport().catch(() => undefined)} />
         <ChoiceRow icon="refresh-outline" title="Знакомство с Flava" chevron onPress={() => router.push('/welcome')} />
         {isTelegram()
@@ -120,6 +127,11 @@ export default function ProfileScreen() {
       </View>
 
       <ShopsNote />
+
+      <Text variant="label" tone="muted" style={styles.section}>Аккаунт</Text>
+      <View style={styles.group}>
+        <ChoiceRow icon="swap-horizontal-outline" title="Сменить аккаунт или выйти" sub={accountLabel(session.user)} chevron onPress={() => router.push('/settings')} />
+      </View>
       <Text variant="caption" tone="faint" style={styles.version}>Flava · Версия {Constants.expoConfig?.version ?? ''}</Text>
     </Screen>
   );
@@ -166,7 +178,8 @@ const useStyles = makeStyles((colors) => ({
   dateCard: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   dateDay: { fontSize: 19, lineHeight: 22, fontWeight: '700' },
   dateMonth: { lineHeight: 14 },
-  rows: { marginTop: space.lg },
+  section: { marginTop: space.xl, marginBottom: 4 },
+  group: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
   version: { textAlign: 'center', marginTop: space.xl },

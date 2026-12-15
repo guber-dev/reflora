@@ -1,12 +1,15 @@
 // Catalog (design kit 03 · catalog): search, filters behind the round button, «Для тебя» row, then all bouquets in a 2-column grid.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Button, Chip, Screen, Text } from '@/components/ui';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
+import { setTabBarHidden } from '@/lib/tab-bar';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -32,6 +35,15 @@ export default function CatalogScreen() {
   /** Choices inside the open filter sheet; they apply only on «Показать». */
   const [draft, setDraft] = useState<{ tags: string[]; sort: SortKey }>({ tags: [], sort: 'new' });
   const [busy, setBusy] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  // Open filters take the screen: the bottom menu slides away, «Применить» sits where it was.
+  useFocusEffect(
+    useCallback(() => {
+      setTabBarHidden('catalog', open);
+      return () => setTabBarHidden('catalog', false);
+    }, [open]),
+  );
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
   const [forYou, setForYou] = useState<ListingCard[]>([]);
@@ -164,7 +176,7 @@ export default function CatalogScreen() {
               ) : null,
             )}
           </ScrollView>
-          <View style={styles.sheetFooter}>
+          <View style={[styles.sheetFooter, { paddingBottom: Math.max(12, insets.bottom) }]}>
             <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new' })} style={styles.sheetReset} />
             <Button title="Применить" onPress={apply} style={styles.sheetApply} />
           </View>
