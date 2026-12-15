@@ -88,6 +88,9 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
 .item.on .body{display:block}
 .item .body a{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--red);font-weight:600}
 .item .body a svg{width:17px;height:17px}
+.stores{display:flex;padding:4px;background:#ffffffac;border-radius:50px;border:1px solid #40233514;box-shadow:0 3px 9px #47111c03;backdrop-filter:blur(10px)}.stores a{display:inline-flex;align-items:center;gap:6px;height:39px;padding:0 17px;border-radius:28px;font-weight:550;font-size:15px;letter-spacing:-.035em;transition:background .25s,color .25s}.stores svg{width:18px;height:18px}.stores .ios{background:var(--ink);color:#fff}.stores .android:hover{background:#fae9e6}
+/* partners */
+.partners{padding:40px 0 120px}.partners .wrap{background:var(--ink);color:#fff;border-radius:48px;padding:72px 64px;position:relative;overflow:hidden}.partners .wrap:before{content:"";position:absolute;right:-120px;top:-140px;width:420px;height:420px;background:url(/l/peony.webp) center/contain no-repeat;opacity:.22;pointer-events:none}.p-head{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end;position:relative}.p-head h2{color:#fff;font-size:clamp(38px,4.4vw,62px)}.p-head p{color:#ffffffb3;font-size:17px;line-height:1.55}.tag{display:inline-block;padding:8px 14px;border-radius:99px;background:#ffffff14;color:#FFB3BD;font-size:14px;font-weight:600;margin-bottom:20px}.p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px;position:relative}.p-grid article{background:#ffffff0d;border:1px solid #ffffff14;border-radius:28px;padding:28px 24px}.p-grid .ic{width:46px;height:46px;border-radius:14px;background:var(--red);display:grid;place-items:center;margin-bottom:22px}.p-grid .ic svg{width:22px;height:22px}.p-grid h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;margin-bottom:10px}.p-grid p{color:#ffffffa6;font-size:15px;line-height:1.5}.p-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:44px;position:relative}.p-cta .ghost{background:transparent;color:#fff;box-shadow:0 0 0 1px #ffffff40 inset}.hand{font-family:Caveat,cursive;font-weight:700;font-size:28px;color:#FFB3BD;transform:rotate(-4deg);margin-left:10px}
 /* faq */
 .faq{background:#fff;border-radius:48px 48px 0 0;padding:110px 0 120px}
 .faq .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px}
@@ -119,6 +122,7 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
   .swipe,.p2,.p4{display:none}
   .bloom{width:340px;right:-140px;top:auto;bottom:240px}
   .features .wrap,.faq .wrap{grid-template-columns:1fr;gap:40px}
+  .p-head{grid-template-columns:1fr;gap:20px}.p-grid{grid-template-columns:1fr 1fr}.partners .wrap{padding:56px 32px;border-radius:36px}
   .features,.faq{padding:80px 0}
   .final .bloom3{width:240px;left:-80px;top:auto;bottom:60px;opacity:.85}
   .final .petal5{display:none}
@@ -126,8 +130,8 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
 }
 @media (max-width:520px){
   .topbar{height:76px}
-  .topbar .store span{display:none}
-  .topbar .store{padding:0 14px}
+  .stores a{padding:0 12px;font-size:14px;height:36px}
+  .p-grid{grid-template-columns:1fr}.partners .wrap{padding:44px 22px}.hand{margin-left:0}
   .lead{font-size:17px}
   .pill{height:54px;padding:0 24px}
   .notice{left:14px;right:14px;bottom:16px}
@@ -149,10 +153,14 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
     <a href="#home" class="logo" aria-label="Flava, в начало"><svg viewBox="0 0 46 42" aria-hidden="true"><path fill="currentColor" d="M24.2 40.2C21.5 40.1 1 26 .95 12.6 .8 1.2 14-3.2 22.5 8.2 31.4-2.3 44.9 1.3 45 13c.1 11.7-17.5 27.4-20.8 27.2Z"/></svg>Flava</a>
     <nav>
       <a href="#features">Возможности</a>
+      <a href="#partners">Магазинам</a>
       <a href="#faq">Вопросы</a>
-      <a href="/shops">Для магазинов</a>
     </nav>
-    <a class="pill dark store" href="https://apps.apple.com/app/id6841113547"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 1c.1 1.3-.5 2.7-1.3 3.6-.8.9-2.2 1.6-3.5 1.5-.17-1.2.45-2.7 1.31-3.59C14 1.57 15.4 1 16.6 1Zm4.12 15.99c-.39 1.14-.61 1.65-1.38 2.82-1.05 1.59-2.41 3.55-4.07 3.15-1.46-.35-1.68-.86-3.32-.86-1.68 0-2.2.86-3.57.89-1.61.04-2.86-1.71-3.91-3.31-2.94-4.43-3.28-9.64-1.46-11.66C4.3 6.48 5.86 6.03 7.24 6.03c1.46 0 2.4.78 3.97.78 1.5 0 2.35-.79 4.02-.79 1.64 0 3.26.76 4.31 2.12-3.7 2.3-2.98 7.23 1.18 8.85Z"/></svg><span>App Store</span></a>
+    <div class="stores" aria-label="Скачать Flava">
+<a class="ios" href="https://apps.apple.com/app/id6841113547" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 1c.1 1.3-.5 2.7-1.3 3.6-.8.9-2.2 1.6-3.5 1.5-.17-1.2.45-2.7 1.31-3.59C14 1.57 15.4 1 16.6 1Zm4.12 15.99c-.39 1.14-.61 1.65-1.38 2.82-1.05 1.59-2.41 3.55-4.07 3.15-1.46-.35-1.68-.86-3.32-.86-1.68 0-2.2.86-3.57.89-1.61.04-2.86-1.71-3.91-3.31-2.94-4.43-3.28-9.64-1.46-11.66C4.3 6.48 5.86 6.03 7.24 6.03c1.46 0 2.4.78 3.97.78 1.5 0 2.35-.79 4.02-.79 1.64 0 3.26.76 4.31 2.12-3.7 2.3-2.98 7.23 1.18 8.85Z"/></svg>iOS</a>
+<!-- Android: пока Google Play не опубликован, ведёт на веб-версию; после публикации поставить https://play.google.com/store/apps/details?id=me.reflora.app -->
+<a class="android" href="https://app.flava.world" target="_blank" rel="noopener" title="Скоро в Google Play, пока работает в браузере"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.87 3.23A11.5 11.5 0 0 0 12 8.1c-1.77 0-3.43.38-4.91 1.05L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48C3.4 11.12 1.33 14.16 1 17.7h22c-.33-3.54-2.4-6.58-5.4-8.22ZM7 15.25a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Android</a>
+</div>
   </header>
   <div class="wrap hero">
     <div>
@@ -192,6 +200,29 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
       <div class="list" id="f-list"></div>
     </div>
   </div>
+</section>
+
+<section class="partners" id="partners">
+<div class="wrap">
+<div class="p-head">
+<div>
+<span class="tag">Для магазинов и флористов</span>
+<h2>Продавайте букеты<br>тем, кто их уже хочет</h2>
+</div>
+<p>Flava показывает ваши букеты покупателям Бишкека по их вкусу. Заказы, оплата по QR и статистика в одном кабинете</p>
+</div>
+<div class="p-grid">
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><h3>Ваш букет видят те, кому он нравится</h3><p>Каждый свайп рассказывает Flava о вкусе покупателя. Лента подбирает похожие букеты, и ваши цветы попадают к людям, которые ищут именно такие</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg></span><h3>Вишлисты приводят покупателей снова</h3><p>Покупатели сохраняют ваши букеты в вишлист и делятся им с близкими. Друзья дарят то, что уже выбрано, а напоминания о важных датах возвращают покупателя к вам</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><h3>Точно в желание</h3><p>Даритель не гадает: он видит, какой именно букет хочет человек. Меньше сомнений при заказе, больше радости при вручении, а точный адрес получаете только вы</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><h3>Оплата по QR и статистика</h3><p>Покупатель платит переводом по вашему QR, вы подтверждаете оплату в кабинете. Там же видно просмотры, сердечки и продажи каждого букета</p></article>
+</div>
+<div class="p-cta">
+<a class="pill primary" href="https://partner.flava.world">Подключить магазин <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<a class="pill ghost" href="/shops">Как это работает</a>
+<span class="hand">Регистрация за пару минут</span>
+</div>
+</div>
 </section>
 
 <section class="faq" id="faq">
@@ -248,7 +279,8 @@ h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
     ['Как поделиться своими желаниями?', 'Свайпай вправо или нажимай сердечко в каталоге. Во вкладке «Вишлист» нажми «Намекни о подарке» и отправь ссылку. Адрес доставки при этом останется скрытым'],
     ['Как оплатить и отследить заказ?', 'Оплата идёт напрямую магазину по его QR, после перевода нажми «Я оплатил». Статус заказа во вкладке «Заказы». Если сюрприз готовят для тебя, загляни в «Заказы» → «Мне»'],
     ['Как не забыть про годовщину?', 'В профиле открой «Даты и напоминания». Укажи повод и дату, выбери, за сколько дней напомнить, и включи ежегодный повтор. Flava пришлёт уведомление заранее'],
-    ['Где скачать Flava?', 'Для iPhone есть приложение в <a href="https://apps.apple.com/app/id6841113547">App Store</a>. На Android и компьютере Flava работает в браузере: <a href="https://app.flava.world">app.flava.world</a>']
+    ['У меня цветочный магазин. Как продавать через Flava?', 'Откройте кабинет <a href="https://partner.flava.world">partner.flava.world</a>, войдите через Google или Apple и зарегистрируйте магазин. Добавьте QR для оплаты и загрузите букеты: покупатели увидят их в ленте и каталоге'],
+['Где скачать Flava?', 'Для iPhone есть приложение в <a href="https://apps.apple.com/app/id6841113547">App Store</a>. Версия для Android скоро появится в Google Play, а пока Flava работает в браузере: <a href="https://app.flava.world">app.flava.world</a>']
   ];
   var slide = 0;
   var list = document.getElementById('f-list');
