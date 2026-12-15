@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/format';
 import { giftStatusText, type MyGift, myGifts } from '@/lib/gifts';
 import { photoUrl } from '@/lib/listings';
 import { formatSlot, myOrders, type Order, orderPhoto, statusLabel } from '@/lib/orders';
+import { useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors, useTheme } from '@/theme/theme';
 
 const HEART = require('@/assets/images/onboarding/heart.webp');
@@ -32,6 +33,7 @@ const CHIP = {
 
 export default function OrdersScreen() {
   const styles = useStyles();
+  const barSpace = useTabBarSpace();
   const colors = useColors();
   const { scheme } = useTheme();
   const { session } = useAuth();
@@ -66,7 +68,16 @@ export default function OrdersScreen() {
   const past = (orders ?? []).filter((o) => !activeStatuses.includes(o.status));
   const liveGift = gifts.find((g) => g.status !== 'completed');
 
-  const orderCard = (o: Order) => {
+  // History is grouped by the day the order was placed, newest day first.
+  const pastDays: { day: string; items: Order[] }[] = [];
+  for (const o of past) {
+    const day = dayTitle(o.created_at);
+    const last = pastDays[pastDays.length - 1];
+    if (last && last.day === day) last.items.push(o);
+    else pastDays.push({ day, items: [o] });
+  }
+
+  const orderCard = (o: Order, timeOnly = false) => {
     const [bg, fg] = CHIP[scheme][tone(o.status)];
     const photo = orderPhoto(o);
     return (
@@ -76,7 +87,12 @@ export default function OrdersScreen() {
         onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })}
         style={({ pressed }) => [styles.order, pressed && { opacity: 0.85 }]}>
         <View style={styles.between}>
-          <Text variant="caption" tone="muted">№ {o.number} · {new Date(o.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</Text>
+          <Text variant="caption" tone="muted">
+            № {o.number} ·{' '}
+            {timeOnly
+              ? new Date(o.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+              : new Date(o.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+          </Text>
           <View style={[styles.state, { backgroundColor: bg }]}>
             <Text style={[styles.stateText, { color: fg }]}>{statusLabel[o.status]}</Text>
           </View>
@@ -134,7 +150,7 @@ export default function OrdersScreen() {
           <ActivityIndicator color={colors.accent} />
         </View>
       ) : incoming ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 16 }]}>
           <Text variant="heading" style={styles.subtitle}>Подарки для тебя</Text>
           {gifts.length ? (
             gifts.map(surpriseCard)
@@ -147,21 +163,25 @@ export default function OrdersScreen() {
           </View>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 16 }]}>
           {liveGift ? <Pressable onPress={() => setIncoming(true)}>{surpriseCard(liveGift)}</Pressable> : null}
           {active.length ? (
             <>
               <Text variant="heading" style={styles.subtitle}>Сейчас</Text>
-              {active.map(orderCard)}
+              {active.map((o) => orderCard(o))}
             </>
           ) : null}
-          {past.length ? <Text variant="heading" style={styles.subtitle}>История</Text> : null}
-          {byDay(past).map(([day, list]) => (
-            <View key={day} style={styles.day}>
-              <Text variant="label" tone="muted" style={styles.dayTitle}>{day}</Text>
-              {list.map(orderCard)}
-            </View>
-          ))}
+          {past.length ? (
+            <>
+              <Text variant="heading" style={styles.subtitle}>История</Text>
+              {pastDays.map((g) => (
+                <View key={g.day} style={styles.day}>
+                  <Text variant="caption" tone="muted" style={styles.dayTitle}>{g.day}</Text>
+                  {g.items.map((o) => orderCard(o, true))}
+                </View>
+              ))}
+            </>
+          ) : null}
           {!orders.length ? <EmptyState icon="bag-handle-outline" title="Пока нет заказов" text="Выбери букет в ленте или каталоге" action={{ title: 'Выбрать подарок', href: '/catalog' }} /> : null}
         </ScrollView>
       )}
@@ -169,30 +189,26 @@ export default function OrdersScreen() {
   );
 }
 
-/** History grouped by the day the order was made: «Сегодня», «Вчера», «10 сентября», with the year when it is not this one. */
-function byDay(list: Order[]): [string, Order[]][] {
-  const groups = new Map<string, Order[]>();
-  const fmt = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bishkek' });
+/** «Сегодня», «Вчера», «10 сентября», or with the year when it is not this year. */
+function dayTitle(iso: string) {
+  const d = new Date(iso);
+  const key = (x: Date) => x.toDateString();
   const now = new Date();
-  const today = fmt(now);
-  const yesterday = fmt(new Date(now.getTime() - 86_400_000));
-  const year = String(now.getFullYear());
-  for (const o of list) {
-    const d = fmt(new Date(o.created_at));
-    const label = d === today ? 'Сегодня' : d === yesterday ? 'Вчера' : d.replace(` ${year} г.`, '').replace(` ${year}`, '');
-    groups.set(label, [...(groups.get(label) ?? []), o]);
-  }
-  return [...groups.entries()];
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (key(d) === key(now)) return 'Сегодня';
+  if (key(d) === key(yesterday)) return 'Вчера';
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }
 
 const useStyles = makeStyles((colors) => ({
   day: { gap: 10 },
-  dayTitle: { marginTop: 6 },
+  dayTitle: { marginTop: 6, marginLeft: 4 },
   top: { paddingHorizontal: 18, paddingTop: 10, minHeight: 65, justifyContent: 'center' },
   topTitle: { fontSize: 30, lineHeight: 36 },
   tabs: { flexDirection: 'row', gap: 7, paddingHorizontal: 18, paddingVertical: 3 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll: { paddingHorizontal: 18, paddingBottom: 32, gap: 10 },
+  scroll: { paddingHorizontal: 18, gap: 10 },
   subtitle: { marginTop: 14, marginBottom: 3 },
   order: { borderRadius: 20, backgroundColor: colors.surface, padding: 14, gap: 12 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

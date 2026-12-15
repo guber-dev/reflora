@@ -5,18 +5,19 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PushBridge } from '@/components/push-bridge';
 import { TelegramBridge } from '@/components/telegram-bridge';
 import { ToastHost } from '@/components/toast-host';
-import { trackAppOpened } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
+import { isTelegram } from '@/lib/telegram';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
 import { fontFiles } from '@/theme/tokens';
 
@@ -50,6 +51,21 @@ function RootStack() {
     welcomeSeen().then(setWelcomeDone);
   }, []);
 
+  // Launch metric for the admin («Пользователи» → «Запуски»): once auth is known, and again after 30+ minutes away.
+  useEffect(() => {
+    if (loading) return;
+    let away = 0;
+    track('app_open', { tg: isTelegram() });
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') away = Date.now();
+      else if (s === 'active' && away && Date.now() - away > 30 * 60000) {
+        away = 0;
+        track('app_open', { tg: isTelegram(), resumed: true });
+      }
+    });
+    return () => sub.remove();
+  }, [loading]);
+
   // First launch: benefit slides only. Preferences are filled in the profile.
   // Shared links, sign-in, legal pages and the admin are never interrupted.
   const top = segments[0] as string | undefined;
@@ -63,10 +79,6 @@ function RootStack() {
   useEffect(() => {
     if (!redirecting) SplashScreen.hideAsync();
   }, [redirecting]);
-  // Launch metric: once the stored session is known, so the event carries the user.
-  useEffect(() => {
-    if (!loading) trackAppOpened();
-  }, [loading]);
   useEffect(() => {
     if (loading || welcomeDone === null) return;
     if (!welcomeDone) {
@@ -106,6 +118,7 @@ function RootStack() {
       <Stack.Screen name="legal/delete-account" />
       <Stack.Screen name="link" />
       <Stack.Screen name="profile-edit" />
+      <Stack.Screen name="account" />
       <Stack.Screen name="wishlists" />
       <Stack.Screen name="wishlist-edit" />
       <Stack.Screen name="recipients" />

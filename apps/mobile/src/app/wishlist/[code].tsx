@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Screen, Text } from '@/components/ui';
 import type { ListingCard } from '@/lib/listings';
-import { setGiftContext, sharedWishlist } from '@/lib/gifts';
+import { MONTHS, saveSpecialDate } from '@/lib/dates';
+import { setGiftContext, sharedWishlist, type WishlistOwnerContact, wishlistOwnerContact } from '@/lib/gifts';
+import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
 
 /** Public wishlist opened from a shared link: the owner's favourite bouquets. */
@@ -17,8 +19,12 @@ export default function WishlistScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const [data, setData] = useState<{ name: string; list: string; canDeliver: boolean; address: string | null; cards: ListingCard[] } | null | undefined>(undefined);
 
+  const [contact, setContact] = useState<WishlistOwnerContact | null>(null);
+  const [dateAdded, setDateAdded] = useState(false);
+
   useEffect(() => {
     if (!code) return;
+    wishlistOwnerContact(code).then(setContact).catch(() => undefined);
     sharedWishlist(code)
       .then((list) => {
         if (!list.length) return setData(null);
@@ -29,6 +35,19 @@ export default function WishlistScreen() {
       })
       .catch(() => setData(null));
   }, [code]);
+
+  async function addBirthday() {
+    if (!contact?.birth_month || !contact.birth_day || !data) return;
+    try {
+      const mm = String(contact.birth_month).padStart(2, '0');
+      const dd = String(contact.birth_day).padStart(2, '0');
+      await saveSpecialDate({ name: `День рождения: ${data.name}`, on_date: `2000-${mm}-${dd}`, yearly: true, remind: true, lead_days: 3, contact_id: null });
+      setDateAdded(true);
+      showToast('Добавили в «Даты и напоминания»');
+    } catch {
+      showToast('Не получилось добавить дату');
+    }
+  }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -71,6 +90,30 @@ export default function WishlistScreen() {
             <Text tone="muted">Бишкек</Text>
           </View>
         </View>
+        {contact && (contact.phone || contact.birth_month) ? (
+          <View style={styles.contact}>
+            {contact.birth_month && contact.birth_day ? (
+              <View style={styles.contactRow}>
+                <Ionicons name="gift-outline" size={18} color={colors.brand} />
+                <Text style={styles.infoText}>День рождения {contact.birth_day} {MONTHS[contact.birth_month - 1]}</Text>
+                {dateAdded ? (
+                  <Ionicons name="checkmark-circle" size={20} color={colors.brand} />
+                ) : (
+                  <Pressable accessibilityRole="button" onPress={addBirthday} hitSlop={8}>
+                    <Text variant="label" tone="accent">Напомнить</Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : null}
+            {contact.phone ? (
+              <Pressable accessibilityRole="button" style={styles.contactRow} onPress={() => Linking.openURL(`tel:${contact.phone!.replace(/[^\d+]/g, '')}`).catch(() => undefined)}>
+                <Ionicons name="call-outline" size={18} color={colors.brand} />
+                <Text style={styles.infoText}>{contact.phone}</Text>
+                <Text variant="label" tone="accent">Позвонить</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         <View style={styles.info}>
           <Ionicons name={data.canDeliver ? 'lock-closed' : 'gift-outline'} size={17} color={colors.brand} />
           <Text style={styles.infoText}>
@@ -108,6 +151,8 @@ const useStyles = makeStyles((colors) => ({
   city: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.accentSoft, borderRadius: 16, padding: 14 },
   infoText: { flex: 1, fontSize: 14, lineHeight: 19 },
+  contact: { backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, marginBottom: 10 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   subtitle: { marginTop: 20, marginBottom: 13 },
   row: { flexDirection: 'row', gap: 12, marginBottom: 21 },
   spacer: { flex: 1 },

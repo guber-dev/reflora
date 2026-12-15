@@ -5,13 +5,13 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { AdminShell, Stat, useAdminStyles } from '@/components/admin/shell';
 import { Button, Input, Text } from '@/components/ui';
-import { type AdminUserRow, adminUsersList, adminUsersStats, type UsersStats } from '@/lib/admin';
+import { adminLaunchStats, type AdminUserRow, adminUsersList, adminUsersStats, type LaunchStats, type UsersStats } from '@/lib/admin';
 import { space } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
 const PAGE = 50;
 const providerLabel: Record<string, string> = { google: 'Google', apple: 'Apple', telegram: 'Telegram', email: 'Почта' };
-const platformLabel: Record<string, string> = { web: 'Веб', ios: 'iOS', android: 'Android', unknown: 'Не известно' };
+const platformLabel: Record<string, string> = { web: 'Веб', ios: 'iOS', android: 'Android', telegram: 'Telegram', unknown: 'Не известно' };
 const onboardingLabel: Record<string, string> = { completed: 'Прошли анкету', skipped: 'Пропустили', pending: 'Не дошли' };
 const genderLabel: Record<string, string> = { female: 'Женщины', male: 'Мужчины', other: 'Другое', unknown: 'Не указан' };
 
@@ -48,8 +48,10 @@ export default function AdminUsers() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [launches, setLaunches] = useState<LaunchStats | null>(null);
 
   useEffect(() => {
+    adminLaunchStats().then(setLaunches).catch(() => undefined);
     adminUsersStats().then(setStats).catch((e) => setError((e as Error).message));
   }, []);
 
@@ -67,11 +69,33 @@ export default function AdminUsers() {
     load(query, 0);
   }, [query, load]);
 
+  const maxLaunch = launches ? Math.max(1, ...launches.daily.map((x) => x.n)) : 1;
   const maxDay = stats ? Math.max(1, ...stats.daily_signups.map((x) => x.n)) : 1;
 
   return (
     <AdminShell title="Пользователи">
       {error ? <Text tone="danger">Не удалось загрузить: {error}. Применён ли SQL admin_users?</Text> : null}
+      {launches ? (
+        <>
+          <Text variant="heading" style={adminStyles.section}>Запуски приложения</Text>
+          <Text variant="caption" tone="muted">Считаются с версии 2.0 (iOS) и с обновления сайта: запуск и возврат в приложение после 30+ минут. Устройства считаются и без входа.</Text>
+          <View style={[adminStyles.grid, { marginTop: space.md }]}>
+            <Stat label="Запуски сегодня" value={String(launches.today)} hint={`устройств: ${launches.devicesToday}`} />
+            <Stat label="Запуски за 7 дней" value={String(launches.week)} hint={`устройств: ${launches.devicesWeek} · с входом ${launches.signedInShare}%`} />
+            <Breakdown title="Платформа запусков (7 дней)" data={launches.byPlatform} labels={platformLabel} />
+          </View>
+          <Text variant="heading" style={adminStyles.section}>Запуски за 14 дней</Text>
+          <View style={styles.chart}>
+            {launches.daily.map((x) => (
+              <View key={x.day} style={styles.col}>
+                <Text variant="caption" tone="muted">{x.n || ''}</Text>
+                <View style={[styles.colBar, { height: Math.max(2, (x.n / maxLaunch) * 100) }]} />
+                <Text variant="caption" tone="faint">{x.day.slice(8, 10)}.{x.day.slice(5, 7)}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
       {stats ? (
         <>
           <View style={adminStyles.grid}>

@@ -10,6 +10,7 @@ export const config = {
   partnerUrl: process.env.EXPO_PUBLIC_PARTNER_URL ?? 'https://partner.flava.world',
   // Telegram bot whose main Mini App is the app (BotFather → Bot Settings → Configure Mini App); links add ?startapp=.
   telegramAppUrl: process.env.EXPO_PUBLIC_TELEGRAM_APP_URL ?? 'https://t.me/app_flava_bot',
+  // Flava's own Instagram: news, new shops and cities.
   instagramUrl: 'https://www.instagram.com/flava_app/',
   appScheme: 'reflora',
   defaultCity: 'bishkek',

@@ -147,11 +147,10 @@ export default function OrderScreen() {
         ) : null}
       </View>
       <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={order.listing ? `Открыть букет ${order.listing.title}` : undefined}
-        disabled={!order.listing}
+        accessibilityRole="button"
+        accessibilityLabel="Открыть букет"
         onPress={() => order.listing && router.push({ pathname: '/listing/[id]', params: { id: order.listing.id } })}
-        style={({ pressed }) => [styles.bouquet, pressed && { opacity: 0.8 }]}>
+        style={({ pressed }) => [styles.bouquet, pressed && { opacity: 0.85 }]}>
         {orderPhoto(order) ? (
           <Image source={{ uri: photoUrl(orderPhoto(order)!) }} style={styles.bouquetPhoto} contentFit="cover" />
         ) : (
@@ -161,21 +160,26 @@ export default function OrderScreen() {
         )}
         <View style={styles.receiptText}>
           <Text variant="heading" numberOfLines={2}>{order.listing?.title}</Text>
-          <Text tone="muted">
-            {formatMoney(order.total_minor)} · {new Date(order.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Asia/Bishkek' })}
+          <Text tone="muted">{formatMoney(order.total_minor)}</Text>
+          <Text variant="caption" tone="faint">
+            Оформлен {new Date(order.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} в{' '}
+            {new Date(order.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
           </Text>
         </View>
-        {order.listing ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Pressable>
       {order.seller?.name ? (
-        // The shop is always named, also for cancelled orders, so it is clear where the order was.
+        // Which shop the order was from, even for cancelled ones; opens its storefront.
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Магазин ${order.seller.name}`}
           onPress={() => router.push({ pathname: '/seller/[id]', params: { id: order.seller!.id } })}
-          style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.8 }]}>
-          <Ionicons name="storefront-outline" size={18} color={colors.brand} />
-          <Text variant="label" style={styles.shopRowText} numberOfLines={1}>{order.seller.name}</Text>
+          style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.85 }]}>
+          <Ionicons name="storefront-outline" size={20} color={colors.brand} />
+          <View style={styles.receiptText}>
+            <Text variant="caption" tone="muted">Магазин</Text>
+            <Text variant="label" numberOfLines={1}>{order.seller.name}</Text>
+          </View>
           <Text variant="caption" tone="muted">Витрина</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
@@ -278,6 +282,12 @@ export default function OrderScreen() {
       {order.seller && !['created', 'awaiting_confirmation', 'cancelled', 'refunded'].includes(order.status) ? (
         <View style={styles.shop}>
           <Text variant="heading">{order.delivery_type === 'pickup' ? 'Где забрать' : 'Продавец'}</Text>
+          {order.seller.name ? (
+            <View style={styles.shopLine}>
+              <Ionicons name="storefront-outline" size={18} color={colors.textMuted} />
+              <Text style={styles.shopText}>{order.seller.name}</Text>
+            </View>
+          ) : null}
           {order.seller.address ? (
             <Pressable style={styles.shopLine} onPress={() => open2gis(order.seller!.address, order.seller!.map_url)}>
               <Ionicons name="location-outline" size={18} color={colors.textMuted} />
@@ -369,8 +379,7 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 10, borderRadius: 16, backgroundColor: colors.surface },
-  shopRowText: { flex: 1 },
+  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },
