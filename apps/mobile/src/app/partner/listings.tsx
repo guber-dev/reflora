@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
+import { OfficeHeading, OfficePage } from '@/components/office/kit';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { useAuth } from '@/lib/auth';
@@ -125,30 +126,22 @@ export default function SellScreen() {
   }
 
   return (
-    <Screen scroll>
-      <Text variant="title">Мои товары</Text>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
-        <Text tone="muted" numberOfLines={1} style={styles.sellerName}>{seller.name}</Text>
-        {seller.verified_at ? <VerifiedBadge size={16} /> : null}
-        <Text variant="caption" tone="accent">Профиль</Text>
-      </Pressable>
-      <ShopBanner seller={seller} />
-      {plansEnabled && plan ? <PlanBanner plan={plan} /> : null}
-      <Button
-        title="Добавить товар"
-        icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-        onPress={() => {
-          setEditId(null);
-          setMode('form');
-        }}
-        disabled={plansEnabled && !!plan && plan.remaining < 1}
+    <OfficePage>
+      <OfficeHeading
+        title="Товары"
+        count={listings.length}
+        right={
+          <Button
+            title="Добавить товар"
+            icon={<Ionicons name="add" size={20} color={colors.accentText} />}
+            onPress={() => {
+              setEditId(null);
+              setMode('form');
+            }}
+          />
+        }
       />
-      {plansEnabled && plan && plan.remaining < 1 ? (
-        <Text variant="caption" tone="muted" style={styles.limitNote}>
-          {plan.next_slot_at ? `Следующий букет можно добавить ${formatDay(plan.next_slot_at)}. ` : ''}
-          Чтобы публиковать больше, выберите другой тариф.
-        </Text>
-      ) : null}
+      <ShopBanner seller={seller} />
       {listError ? <Text tone="danger" style={styles.limitNote}>{listError}</Text> : null}
       <View style={styles.list}>
         {listings.length === 0 ? (
@@ -213,7 +206,7 @@ export default function SellScreen() {
           ))
         )}
       </View>
-    </Screen>
+    </OfficePage>
   );
 }
 
@@ -229,29 +222,6 @@ function ShopBanner({ seller }: { seller: MySeller }) {
         <Text variant="caption" tone="muted">Галочка видна на странице магазина и на всех ваших букетах</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
-  );
-}
-
-function PlanBanner({ plan }: { plan: MyPlanStatus }) {
-  const styles = useStyles();
-  const p = plan.plan;
-  return (
-    <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.plan}>
-      <View style={styles.planText}>
-        <Text variant="label">
-          Тариф «{p.name}»{plan.active_until ? ` до ${formatDay(plan.active_until)}` : ''}
-        </Text>
-        <Text variant="caption" tone="muted">
-          Лимит: {listingsQuotaText(p)}, осталось {plan.remaining} · до {p.max_photos} фото{p.video_allowed ? ' · видео' : ''}
-        </Text>
-        {plan.pending && plansPurchasable ? (
-          <Text variant="caption" tone="accent">
-            {plan.pending.status === 'awaiting_confirmation' ? 'Проверяем оплату тарифа' : 'Тариф ждёт оплаты'}
-          </Text>
-        ) : null}
-      </View>
-      {plansPurchasable ? <Text variant="label" tone="accent">Тарифы</Text> : null}
     </Pressable>
   );
 }
@@ -357,7 +327,7 @@ function ListingForm({
   }
 
   async function pickVideo() {
-    if (!videoAllowed) return plansPurchasable ? router.push('/plans') : setError('Видео недоступно на вашем тарифе.');
+    if (!videoAllowed) return plansPurchasable ? router.push('/plans') : setError('Видео пока недоступно.');
     setError(null);
     const r = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
@@ -481,9 +451,9 @@ function ListingForm({
           <Pressable
             style={[styles.photo, styles.addPhoto, !videoAllowed && styles.locked]}
             onPress={pickVideo}
-            accessibilityLabel={videoAllowed ? 'Добавить видео' : 'Видео доступно на тарифе Про'}>
+            accessibilityLabel={videoAllowed ? 'Добавить видео' : 'Видео пока недоступно'}>
             <Ionicons name={videoAllowed ? 'videocam' : 'lock-closed'} size={24} color={videoAllowed ? colors.accent : colors.textMuted} />
-            <Text variant="caption" tone="muted" style={styles.tileText}>{videoAllowed ? `Видео до ${maxVideoSeconds} сек` : 'Видео в «Про»'}</Text>
+            <Text variant="caption" tone="muted" style={styles.tileText}>{videoAllowed ? `Видео до ${maxVideoSeconds} сек` : 'Видео скоро'}</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -538,10 +508,9 @@ function ListingForm({
 
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
   sellerName: { flexShrink: 1 },
-  list: { marginTop: space.xl, gap: space.sm },
-  item: { gap: space.xs },
+  list: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  item: { gap: space.xs, flexGrow: 1, flexBasis: 320, maxWidth: '100%' },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   rowText: { flex: 1, gap: 2 },
