@@ -1,4 +1,6 @@
 // Design kit «Контакт» / «Новый контакт»: name, phone, address in Bishkek; shortcuts to a gift and an important date.
+// A contact saved from a wishlist link: the name is only my label for them (they never see it), their Flava name
+// and photo are shown under it, and their wishlist opens from here.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -9,7 +11,7 @@ import { Avatar } from '@/components/avatar';
 import { ChoiceRow } from '@/components/choice-row';
 import { PhoneInput, phoneValid, phoneValue } from '@/components/phone-input';
 import { Button, Input, Text } from '@/components/ui';
-import { deleteGiftContact, type GiftContact, myGiftContacts, saveGiftContact } from '@/lib/gifts';
+import { deleteGiftContact, type GiftContact, myGiftContacts, myReceivedWishlists, type ReceivedPerson, saveGiftContact } from '@/lib/gifts';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -25,6 +27,7 @@ export default function RecipientEditScreen() {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [person, setPerson] = useState<ReceivedPerson | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -41,7 +44,12 @@ export default function RecipientEditScreen() {
       })
       .catch(() => undefined)
       .finally(() => setReady(true));
+    myReceivedWishlists()
+      .then((all) => setPerson(all.find((p) => p.contact_id === id) ?? null))
+      .catch(() => undefined);
   }, [id]);
+  const wishlist = person?.lists[0] ?? null;
+  const openWishlist = () => wishlist && router.push({ pathname: '/wishlist/[code]', params: { code: wishlist.code } });
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/recipients'));
   const phoneOk = phoneValid(phone);
@@ -84,22 +92,34 @@ export default function RecipientEditScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.avatar}>
-            <Avatar name={name || '?'} size={72} />
+            <Avatar path={person?.avatar_path} name={name || '?'} size={72} />
           </View>
           {old ? (
             <Button
               title="Выбрать подарок"
               variant="secondary"
               icon={<Ionicons name="gift-outline" size={19} color={colors.text} />}
-              onPress={() => router.push('/catalog')}
+              onPress={() => (wishlist ? openWishlist() : router.push('/catalog'))}
             />
           ) : null}
-          <Input label="Имя" placeholder="Как зовут близкого?" maxLength={30} value={name} onChangeText={setName} />
+          <Input label={person ? 'Как ты его зовёшь' : 'Имя'} placeholder="Как зовут близкого?" maxLength={30} value={name} onChangeText={setName} />
+          {person?.owner_name ? (
+            <Text variant="caption" tone="muted" style={styles.flavaName}>Во Flava: {person.owner_name}. Твою подпись видишь только ты</Text>
+          ) : null}
           <PhoneInput label="Номер телефона" value={phone} onChange={setPhone} />
           <Input label="Адрес в Бишкеке" placeholder="Улица, дом, квартира" maxLength={120} value={address} onChangeText={setAddress} />
           <Input label="Подсказка курьеру" placeholder="Домофон, этаж" maxLength={120} value={comment} onChangeText={setComment} />
           {old ? (
             <>
+              {wishlist && person ? (
+                <ChoiceRow
+                  icon="heart-outline"
+                  title={`Вишлист · ${person.items}`}
+                  sub={person.lists.map((l) => l.list_name).join(', ')}
+                  chevron
+                  onPress={openWishlist}
+                />
+              ) : null}
               <ChoiceRow icon="calendar-outline" title="Добавить важную дату" chevron onPress={() => router.push({ pathname: '/date-edit', params: { contact: old.id } })} />
               <Pressable accessibilityRole="button" onPress={remove} style={styles.remove} hitSlop={6}>
                 <Ionicons name="trash-outline" size={17} color={colors.danger} />
@@ -117,6 +137,7 @@ export default function RecipientEditScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
+  flavaName: { marginTop: -6, marginBottom: 10, marginLeft: 4 },
   root: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13, minHeight: 61 },
   headTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },

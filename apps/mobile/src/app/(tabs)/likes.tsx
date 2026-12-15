@@ -1,18 +1,30 @@
-// Вишлист (design kit 08 · likes): «Намекни о подарке», lists as chips, hidden delivery address, the wishes grid.
+// Вишлист (design kit 08 · likes): «Мои» / «Близких» like «Заказы». Мои: «Намекни о подарке», lists as chips, hidden
+// delivery address, the wishes grid. Близких: people whose wishlist links I opened, nearest birthday first.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { gradient } from '@/components/bouquet-photo';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Chip, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
-import { fetchCardsByIds, myWishlists, type Wishlist, wishlistListingIds, wishlistUrl } from '@/lib/gifts';
-import { fetchFavorites, type ListingCard } from '@/lib/listings';
+import {
+  fetchCardsByIds,
+  forgetReceivedWishlists,
+  myReceivedWishlists,
+  myWishlists,
+  type ReceivedPerson,
+  saveReceivedWishlist,
+  type Wishlist,
+  wishlistListingIds,
+  wishlistUrl,
+} from '@/lib/gifts';
+import { fetchFavorites, type ListingCard, photoUrl } from '@/lib/listings';
 import { mySavedAddresses, type SavedAddress } from '@/lib/onboarding';
 import { shareLink, shareUrl } from '@/lib/share';
 import { showToast } from '@/lib/toast';
@@ -31,13 +43,29 @@ export default function LikesScreen() {
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [items, setItems] = useState<ListingCard[]>([]);
+  const [people, setPeople] = useState<ReceivedPerson[]>([]);
+  const [theirs, setTheirs] = useState(false);
+  // the catalog tile «Вишлисты близких» opens this tab on «Близких»
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  useEffect(() => {
+    if (tab === 'theirs') {
+      setTheirs(true);
+      router.setParams({ tab: undefined });
+    }
+  }, [tab]);
 
   const load = useCallback(async () => {
     if (!session) return;
-    const [l, f, a] = await Promise.all([myWishlists(), fetchFavorites().catch(() => []), mySavedAddresses()]);
+    const [l, f, a, p] = await Promise.all([
+      myWishlists(),
+      fetchFavorites().catch(() => []),
+      mySavedAddresses(),
+      myReceivedWishlists().catch(() => [] as ReceivedPerson[]),
+    ]);
     setLists(l);
-    setFavorites(f);
+    setFavorites(sortAvailable(f));
     setAddresses(a);
+    setPeople(p);
   }, [session]);
 
   useFocusEffect(
@@ -56,7 +84,7 @@ export default function LikesScreen() {
       let alive = true;
       wishlistListingIds(list, [])
         .then(fetchCardsByIds)
-        .then((c) => alive && setItems(c))
+        .then((c) => alive && setItems(sortAvailable(c)))
         .catch(() => alive && setItems([]));
       return () => {
         alive = false;
@@ -74,6 +102,25 @@ export default function LikesScreen() {
     if (r === 'copied') showToast('Ссылка скопирована');
   }
 
+  function remove(p: ReceivedPerson) {
+    setPeople((list) => list.filter((x) => x.contact_id !== p.contact_id));
+    forgetReceivedWishlists(p.contact_id)
+      .then(() =>
+        showToast(`${p.name}: убрали из «Близких»`, {
+          label: 'Отменить',
+          onPress: () => {
+            Promise.all([...p.lists].reverse().map((l) => saveReceivedWishlist(l.code)))
+              .then(() => load())
+              .catch(() => undefined);
+          },
+        }),
+      )
+      .catch(() => {
+        showToast('Не получилось убрать');
+        load().catch(() => undefined);
+      });
+  }
+
   const addr = addresses.find((a) => a.id === current?.address_id);
   const edit = (id?: string) => router.push(id ? { pathname: '/wishlist-edit', params: { id } } : '/wishlist-edit');
 
@@ -88,8 +135,31 @@ export default function LikesScreen() {
         ) : null}
       </View>
 
+      {session ? (
+        <View style={styles.tabs}>
+          <Chip label="Мои" selected={!theirs} onPress={() => setTheirs(false)} />
+          <Chip label={`Близких${people.length ? ` · ${people.length}` : ''}`} selected={theirs} onPress={() => setTheirs(true)} />
+        </View>
+      ) : null}
       {!session ? (
         <EmptyState icon="heart" title="Чего тебе хочется?" text="Войди, чтобы собирать вишлист и делиться им с близкими" action={{ title: 'Войти', href: '/auth' }} />
+      ) : theirs ? (
+        <ScrollView contentContainerStyle={[styles.scroll, styles.grow, { paddingBottom: barSpace + 16 }]}>
+          {people.length ? (
+            <>
+              {people.map((p) => (
+                <PersonRow key={p.contact_id} person={p} onRemove={() => remove(p)} />
+              ))}
+              <Text variant="caption" tone="muted" style={styles.hint}>Удерживай карточку, чтобы убрать человека из этого списка</Text>
+            </>
+          ) : (
+            <EmptyState
+              icon="people-outline"
+              title="Здесь будут вишлисты близких"
+              text="Открой ссылку на вишлист, которую тебе прислали, и он сохранится здесь"
+            />
+          )}
+        </ScrollView>
       ) : lists === null ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
@@ -167,7 +237,69 @@ export default function LikesScreen() {
   );
 }
 
+const sortAvailable = (cards: ListingCard[]) =>
+  [...cards].sort((a, b) => Number(a.status !== 'active' || a.available_qty < 1) - Number(b.status !== 'active' || b.available_qty < 1));
+
+const plural = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+};
+
+function birthdayText(days: number | null) {
+  if (days === null || days > 30) return null;
+  if (days === 0) return 'ДР сегодня';
+  if (days === 1) return 'ДР завтра';
+  return `ДР через ${days} ${plural(days, 'день', 'дня', 'дней')}`;
+}
+
+/** One person in «Близких»: my name for them, their lists, the nearest birthday, three bouquets. Opens their newest list. */
+function PersonRow({ person, onRemove }: { person: ReceivedPerson; onRemove: () => void }) {
+  const styles = useStyles();
+  const latest = person.lists[0];
+  const what =
+    person.lists.length > 1
+      ? `${person.lists.length} ${plural(person.lists.length, 'список', 'списка', 'списков')} · ${person.items} ${plural(person.items, 'желание', 'желания', 'желаний')}`
+      : `${latest.list_name} · ${person.items} ${plural(person.items, 'желание', 'желания', 'желаний')}`;
+  const bday = birthdayText(person.days_to_birthday);
+  const photos = person.lists.flatMap((l) => l.photos).slice(0, 3);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Вишлист: ${person.name}`}
+      onPress={() => router.push({ pathname: '/wishlist/[code]', params: { code: latest.code } })}
+      onLongPress={onRemove}
+      style={({ pressed }) => [styles.person, pressed && { opacity: 0.8 }]}>
+      <Avatar path={person.avatar_path} name={person.name} size={46} />
+      <View style={styles.personText}>
+        <Text variant="label" numberOfLines={1}>{person.name}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>{what}</Text>
+        {bday ? (
+          <View style={styles.bday}>
+            <Text variant="caption" tone="accent" style={styles.bdayText}>{bday}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.thumbs}>
+        {photos.map((p, i) => (
+          <Image key={`${p}-${i}`} source={{ uri: photoUrl(p) }} style={styles.thumb} contentFit="cover" />
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  tabs: { flexDirection: 'row', gap: 7, paddingHorizontal: 18, paddingTop: 2, paddingBottom: 12 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 18, padding: 12, marginBottom: 10 },
+  personText: { flex: 1, gap: 2 },
+  bday: { alignSelf: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, marginTop: 4 },
+  bdayText: { fontWeight: '700' },
+  thumbs: { flexDirection: 'row', gap: 4 },
+  thumb: { width: 34, height: 42, borderRadius: 8, backgroundColor: colors.surfaceRaised },
+  hint: { textAlign: 'center', marginTop: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 10, minHeight: 65 },
   topTitle: { fontSize: 30, lineHeight: 36 },
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
