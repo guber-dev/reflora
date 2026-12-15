@@ -146,7 +146,12 @@ export default function OrderScreen() {
           <Ionicons name={order.delivery_type === 'pickup' ? 'storefront-outline' : 'car-outline'} size={24} color={colors.text} />
         ) : null}
       </View>
-      <View style={styles.bouquet}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={order.listing ? `Открыть букет ${order.listing.title}` : undefined}
+        disabled={!order.listing}
+        onPress={() => order.listing && router.push({ pathname: '/listing/[id]', params: { id: order.listing.id } })}
+        style={({ pressed }) => [styles.bouquet, pressed && { opacity: 0.8 }]}>
         {orderPhoto(order) ? (
           <Image source={{ uri: photoUrl(orderPhoto(order)!) }} style={styles.bouquetPhoto} contentFit="cover" />
         ) : (
@@ -156,9 +161,25 @@ export default function OrderScreen() {
         )}
         <View style={styles.receiptText}>
           <Text variant="heading" numberOfLines={2}>{order.listing?.title}</Text>
-          <Text tone="muted">{formatMoney(order.total_minor)}</Text>
+          <Text tone="muted">
+            {formatMoney(order.total_minor)} · {new Date(order.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Asia/Bishkek' })}
+          </Text>
         </View>
-      </View>
+        {order.listing ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+      </Pressable>
+      {order.seller?.name ? (
+        // The shop is always named, also for cancelled orders, so it is clear where the order was.
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Магазин ${order.seller.name}`}
+          onPress={() => router.push({ pathname: '/seller/[id]', params: { id: order.seller!.id } })}
+          style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.8 }]}>
+          <Ionicons name="storefront-outline" size={18} color={colors.brand} />
+          <Text variant="label" style={styles.shopRowText} numberOfLines={1}>{order.seller.name}</Text>
+          <Text variant="caption" tone="muted">Витрина</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       {order.status === 'created' && !expired ? (
         <View style={styles.payBox}>
@@ -257,12 +278,6 @@ export default function OrderScreen() {
       {order.seller && !['created', 'awaiting_confirmation', 'cancelled', 'refunded'].includes(order.status) ? (
         <View style={styles.shop}>
           <Text variant="heading">{order.delivery_type === 'pickup' ? 'Где забрать' : 'Продавец'}</Text>
-          {order.seller.name ? (
-            <View style={styles.shopLine}>
-              <Ionicons name="storefront-outline" size={18} color={colors.textMuted} />
-              <Text style={styles.shopText}>{order.seller.name}</Text>
-            </View>
-          ) : null}
           {order.seller.address ? (
             <Pressable style={styles.shopLine} onPress={() => open2gis(order.seller!.address, order.seller!.map_url)}>
               <Ionicons name="location-outline" size={18} color={colors.textMuted} />
@@ -354,6 +369,8 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 const useStyles = makeStyles((colors) => ({
+  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 10, borderRadius: 16, backgroundColor: colors.surface },
+  shopRowText: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },

@@ -1,7 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { BottomTabBar, type BottomTabBarProps } from 'expo-router/tabs';
+import { useEffect, useState } from 'react';
 import type { ColorValue } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTabBarHidden } from '@/lib/tab-bar';
 
 import { makeStyles, useColors, useTheme } from '@/theme/theme';
 import { fontFamilyFor } from '@/theme/tokens';
@@ -26,6 +31,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
+      tabBar={(props) => <SlidingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarStyle: [styles.bar, { marginBottom: lift, backgroundColor: scheme === 'dark' ? colors.surface : colors.bg }],
@@ -40,6 +46,29 @@ export default function TabsLayout() {
       <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('bag-handle-outline', 'bag-handle') }} />
       <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
+  );
+}
+
+/**
+ * The menu slides down out of sight while a screen asks for it (an opened bouquet, catalog filters)
+ * and its space goes to the screen; it slides back up when the screen lets go.
+ */
+function SlidingTabBar(props: BottomTabBarProps) {
+  const hidden = useTabBarHidden();
+  const [full, setFull] = useState(0);
+  const shown = useSharedValue(hidden ? 0 : 1);
+  useEffect(() => {
+    shown.value = withTiming(hidden ? 0 : 1, { duration: 280, easing: Easing.out(Easing.cubic) });
+  }, [hidden, shown]);
+  const style = useAnimatedStyle(() =>
+    full ? { height: full * shown.value, transform: [{ translateY: full * (1 - shown.value) }] } : {},
+  );
+  return (
+    <Animated.View style={style} pointerEvents={hidden ? 'none' : 'auto'}>
+      <Animated.View onLayout={(e) => setFull((f) => f || e.nativeEvent.layout.height)}>
+        <BottomTabBar {...props} />
+      </Animated.View>
+    </Animated.View>
   );
 }
 

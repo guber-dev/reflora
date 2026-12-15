@@ -8,6 +8,9 @@ import { formatMoney, formatPoints } from '@/lib/format';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
+const SOURCES = ['ios', 'telegram', 'web'] as const;
+const SOURCE_LABEL: Record<(typeof SOURCES)[number], string> = { ios: 'iPhone', telegram: 'Telegram', web: 'сайт' };
+
 const funnelSteps: { key: string; label: string }[] = [
   { key: 'swipe', label: 'Смотрели ленту' },
   { key: 'listing_opened', label: 'Открыли букет' },
@@ -63,6 +66,24 @@ export default function AdminHome() {
               hint={`← ${d.swipes.left ?? 0} · ↑ ${d.swipes.up ?? 0} · → ${d.swipes.right ?? 0}`}
             />
           </View>
+
+          {d.opens ? (
+            <>
+              <Text variant="heading" style={adminStyles.section}>Запуски и входы</Text>
+              <View style={adminStyles.grid}>
+                <Stat
+                  label="Запуски"
+                  value={String(Object.values(d.opens).reduce((a, b) => a + b, 0))}
+                  hint={`${d.opens_people ?? 0} чел. · ${SOURCES.map((k) => `${SOURCE_LABEL[k]} ${d.opens?.[k] ?? 0}`).join(' · ')}`}
+                />
+                <Stat
+                  label="Входы в аккаунт"
+                  value={String(Object.values(d.sign_ins ?? {}).reduce((a, b) => a + b, 0))}
+                  hint={Object.entries(d.sign_ins ?? {}).map(([k, n]) => `${k} ${n}`).join(' · ') || 'пока нет'}
+                />
+              </View>
+            </>
+          ) : null}
 
           <Text variant="heading" style={adminStyles.section}>Воронка (уникальные люди)</Text>
           <View style={adminStyles.card}>

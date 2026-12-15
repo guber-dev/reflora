@@ -155,12 +155,13 @@ export default function OrdersScreen() {
               {active.map(orderCard)}
             </>
           ) : null}
-          {past.length ? (
-            <>
-              <Text variant="heading" style={styles.subtitle}>История</Text>
-              {past.map(orderCard)}
-            </>
-          ) : null}
+          {past.length ? <Text variant="heading" style={styles.subtitle}>История</Text> : null}
+          {byDay(past).map(([day, list]) => (
+            <View key={day} style={styles.day}>
+              <Text variant="label" tone="muted" style={styles.dayTitle}>{day}</Text>
+              {list.map(orderCard)}
+            </View>
+          ))}
           {!orders.length ? <EmptyState icon="bag-handle-outline" title="Пока нет заказов" text="Выбери букет в ленте или каталоге" action={{ title: 'Выбрать подарок', href: '/catalog' }} /> : null}
         </ScrollView>
       )}
@@ -168,7 +169,25 @@ export default function OrdersScreen() {
   );
 }
 
+/** History grouped by the day the order was made: «Сегодня», «Вчера», «10 сентября», with the year when it is not this one. */
+function byDay(list: Order[]): [string, Order[]][] {
+  const groups = new Map<string, Order[]>();
+  const fmt = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bishkek' });
+  const now = new Date();
+  const today = fmt(now);
+  const yesterday = fmt(new Date(now.getTime() - 86_400_000));
+  const year = String(now.getFullYear());
+  for (const o of list) {
+    const d = fmt(new Date(o.created_at));
+    const label = d === today ? 'Сегодня' : d === yesterday ? 'Вчера' : d.replace(` ${year} г.`, '').replace(` ${year}`, '');
+    groups.set(label, [...(groups.get(label) ?? []), o]);
+  }
+  return [...groups.entries()];
+}
+
 const useStyles = makeStyles((colors) => ({
+  day: { gap: 10 },
+  dayTitle: { marginTop: 6 },
   top: { paddingHorizontal: 18, paddingTop: 10, minHeight: 65, justifyContent: 'center' },
   topTitle: { fontSize: 30, lineHeight: 36 },
   tabs: { flexDirection: 'row', gap: 7, paddingHorizontal: 18, paddingVertical: 3 },

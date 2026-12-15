@@ -1,11 +1,10 @@
-// Design kit «Настройки»: theme, sign out, delete the account.
+// «Аккаунт»: who is signed in, switch account (sign out) and delete the account. Theme lives in /theme.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemePicker } from '@/components/theme-picker';
 import { Button, Text } from '@/components/ui';
 import { accountLabel, deleteMyAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
@@ -46,15 +45,15 @@ export default function SettingsScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Настройки</Text>
+        <Text variant="heading" style={styles.headTitle}>Аккаунт</Text>
         <View style={styles.headSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <ThemePicker />
         {session ? (
           <>
             <Text variant="caption" tone="muted" style={styles.account}>Вы вошли как {accountLabel(session.user)}</Text>
-            <Button title="Выйти" variant="secondary" onPress={leave} />
+            <Text variant="caption" tone="muted">Чтобы войти в другой аккаунт Google или Apple, сначала выйдите из этого.</Text>
+            <Button title="Выйти из аккаунта" variant="secondary" icon={<Ionicons name="log-out-outline" size={19} color={colors.text} />} onPress={leave} />
             {confirmDelete ? (
               <View style={styles.deleteBox}>
                 <Text variant="heading">Удалить аккаунт?</Text>

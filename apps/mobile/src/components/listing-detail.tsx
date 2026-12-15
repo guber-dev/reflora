@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, interpolate, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -59,6 +59,7 @@ export function ListingDetail({
   const [id, setId] = useState(firstId);
   const scroller = useRef<ScrollViewInstance>(null);
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [card, setCard] = useState<ListingCard | null>(initial ?? null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>(initial ? 'ready' : 'loading');
   const [fav, setFav] = useState(!!initial?.is_favorite);
@@ -69,15 +70,16 @@ export function ListingDetail({
   const [shop, setShop] = useState<{ address: string | null; map_url: string | null } | null>(null);
   const photoW = inline ? inline.width : Math.min(width, layout.maxContentWidth);
 
-  // In-place opening (inline): the media goes from the full card to ~half the height.
+  // In-place opening (inline): the photo stays as it is and the details rise from the bottom edge
+  // over its lower part (the bottom menu hides at the same time, so the sheet starts at the very bottom).
   const idle = useSharedValue(0);
   const p = inline?.progress ?? idle;
   const H = inline?.height ?? 0;
-  const mediaOpen = Math.round(H * 0.5);
+  const sheetH = Math.round(H * 0.56);
   // The first frames fade in over the identical feed card, so a not yet painted image never shows as a flash.
-  const mediaStyle = useAnimatedStyle(() => ({ height: interpolate(p.value, [0, 1], [H, mediaOpen]), opacity: Math.min(1, 0.4 + p.value * 30) }));
+  const mediaStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, 0.4 + p.value * 30) }));
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(p.value, [0, 1], [H - (mediaOpen - radius.xl), 0]) }],
+    transform: [{ translateY: interpolate(p.value, [0, 1], [sheetH + 40, 0]) }],
   }));
   const infoStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 4) }));
   const topStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, p.value * 2 - 1) }));
@@ -89,7 +91,7 @@ export function ListingDetail({
   // Pull the top of the sheet down to close: the media grows back to the full card as you drag.
   function pullUpdate(e: { translationY: number }) {
     'worklet';
-    p.value = Math.max(0, Math.min(1, 1 - Math.max(0, e.translationY) / Math.max(1, H - mediaOpen)));
+    p.value = Math.max(0, Math.min(1, 1 - Math.max(0, e.translationY) / Math.max(1, sheetH)));
   }
   function pullEnd(e: { translationY: number; velocityY: number }) {
     'worklet';
@@ -345,7 +347,7 @@ export function ListingDetail({
             </Animated.View>
           </Animated.View>
         </GestureDetector>
-        <Animated.View style={[styles.inSheet, { top: mediaOpen - radius.xl, height: H - mediaOpen + radius.xl }, sheetStyle]}>
+        <Animated.View style={[styles.inSheet, { height: sheetH }, sheetStyle]}>
           <GestureDetector gesture={pull}>
             <View style={styles.inHandle} accessibilityLabel="Потяните вниз, чтобы закрыть">
               <View style={styles.inGrip} />
@@ -354,7 +356,7 @@ export function ListingDetail({
           <ScrollView ref={scroller} contentContainerStyle={styles.inScroll}>
             {content}
           </ScrollView>
-          <View style={styles.inBottom}>{buyButton}</View>
+          <View style={[styles.inBottom, { paddingBottom: Math.max(space.lg, insets.bottom) }]}>{buyButton}</View>
         </Animated.View>
         <Animated.View style={[styles.inTop, topStyle]} pointerEvents="box-none">
           {topButtons}
@@ -426,9 +428,9 @@ const useStyles = makeStyles((colors) => ({
   reportLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: space.xs },
   reportReason: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.textMuted },
   sheetInline: { marginTop: 0, minHeight: 0 },
-  inMedia: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, overflow: 'hidden', backgroundColor: '#000' },
-  inSheet: { position: 'absolute', left: 0, right: 0, zIndex: 3, backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
-  inScroll: { paddingBottom: 110 },
+  inMedia: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1, overflow: 'hidden', borderRadius: 28, backgroundColor: '#000' },
+  inSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, boxShadow: '0 -8px 30px rgba(20, 10, 15, 0.18)', backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: 'hidden' },
+  inScroll: { paddingBottom: 130 },
   inHandle: { height: 40, alignItems: 'center', paddingTop: space.sm },
   inGrip: { width: 40, height: 5, borderRadius: 3, backgroundColor: colors.textMuted, opacity: 0.5 },
   inBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, backgroundColor: colors.bg },
