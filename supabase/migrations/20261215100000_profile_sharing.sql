@@ -15,6 +15,8 @@ language plpgsql stable security definer set search_path = public as $$
 declare r record;
 begin
   if auth.uid() is null then return; end if;
+  -- a blocked visitor with a still-valid token sees nothing
+  if exists (select 1 from public.profiles where id = auth.uid() and status <> 'active') then return; end if;
   select * into r from public._resolve_wishlist(p_code);
   if r.owner is null or r.owner = auth.uid() then return; end if;
   if public.is_blocked_between(r.owner, auth.uid()) then return; end if;
