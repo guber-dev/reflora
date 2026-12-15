@@ -176,7 +176,7 @@ export async function fetchCardsByIds(ids: string[]): Promise<ListingCard[]> {
   return ids.map((id) => cards.find((c) => c.id === id)).filter(Boolean) as ListingCard[];
 }
 
-/** What the wishlist owner chose to show (migration 20261215090000): phone and birthday without the year. */
+/** What the wishlist owner chose to show (migration 20261215100000): phone and birthday without the year. */
 export type WishlistOwnerContact = { owner_name: string | null; phone: string | null; birth_month: number | null; birth_day: number | null };
 
 export async function wishlistOwnerContact(code: string): Promise<WishlistOwnerContact | null> {
