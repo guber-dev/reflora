@@ -1,9 +1,8 @@
 // Two-thumb price slider (design kit 04 · filters, «Бюджет»). Values snap to `step`; onChange fires while dragging.
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+// The whole track takes the touch (plain responder, no gesture handler): the finger moves the nearest thumb,
+// both ways, and a tap on the track jumps the nearest thumb there. Positions come from the props only.
+import { useRef, useState } from 'react';
+import { type GestureResponderEvent, View, type ViewInstance } from 'react-native';
 
 import { makeStyles } from '@/theme/theme';
 
@@ -21,89 +20,85 @@ type Props = {
 export function RangeSlider({ min, max, step, low, high, onChange }: Props) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
-  const track = useSharedValue(0);
-  const lo = useSharedValue(0);
-  const hi = useSharedValue(0);
-  const start = useSharedValue(0);
-  const dragging = useSharedValue(false);
+  const box = useRef<ViewInstance>(null);
+  const originX = useRef(0);
+  /** Which thumb the finger holds; 'either' while both sit on the same spot and the direction is unknown. */
+  const held = useRef<'lo' | 'hi' | 'either' | null>(null);
+  const startX = useRef(0);
 
-  // Follow outside changes (reset, new bounds) unless a thumb is under the finger.
-  useEffect(() => {
-    const w = Math.max(0, width - THUMB);
-    track.value = w;
-    if (dragging.value || max <= min) return;
-    lo.value = ((low - min) / (max - min)) * w;
-    hi.value = ((high - min) / (max - min)) * w;
-  }, [width, low, high, min, max, track, lo, hi, dragging]);
-
-  const valueAt = (px: number) => {
-    'worklet';
-    if (track.value <= 0) return min;
-    const raw = min + (px / track.value) * (max - min);
+  const track = Math.max(0, width - THUMB);
+  const span = Math.max(1, max - min);
+  const toPx = (v: number) => ((Math.min(max, Math.max(min, v)) - min) / span) * track;
+  const toValue = (px: number) => {
+    const raw = min + (Math.min(track, Math.max(0, px)) / Math.max(1, track)) * span;
     return Math.min(max, Math.max(min, Math.round(raw / step) * step));
   };
-  const report = () => {
-    'worklet';
-    scheduleOnRN(onChange, valueAt(lo.value), valueAt(hi.value));
+  const loPx = toPx(low);
+  const hiPx = toPx(high);
+
+  const fingerPx = (e: GestureResponderEvent) => e.nativeEvent.pageX - originX.current - THUMB / 2;
+
+  const move = (px: number) => {
+    const v = toValue(px);
+    if (held.current === 'lo') onChange(Math.min(v, high), high);
+    else if (held.current === 'hi') onChange(low, Math.max(v, low));
   };
 
-  const lowPan = usePanGesture({
-    hitSlop: { top: 14, bottom: 14, left: 10, right: 10 },
-    onActivate: () => {
-      'worklet';
-      dragging.value = true;
-      start.value = lo.value;
-    },
-    onUpdate: (e) => {
-      'worklet';
-      lo.value = Math.min(hi.value, Math.max(0, start.value + e.translationX));
-      report();
-    },
-    onDeactivate: () => {
-      'worklet';
-      dragging.value = false;
-      report();
-    },
-  });
-  const highPan = usePanGesture({
-    hitSlop: { top: 14, bottom: 14, left: 10, right: 10 },
-    onActivate: () => {
-      'worklet';
-      dragging.value = true;
-      start.value = hi.value;
-    },
-    onUpdate: (e) => {
-      'worklet';
-      hi.value = Math.max(lo.value, Math.min(track.value, start.value + e.translationX));
-      report();
-    },
-    onDeactivate: () => {
-      'worklet';
-      dragging.value = false;
-      report();
-    },
-  });
-
-  const fill = useAnimatedStyle(() => ({ left: lo.value + THUMB / 2, width: Math.max(0, hi.value - lo.value) }));
-  const lowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: lo.value }] }));
-  const highStyle = useAnimatedStyle(() => ({ transform: [{ translateX: hi.value }] }));
+  const grant = (pageX: number) => {
+    const px = pageX - originX.current - THUMB / 2;
+    startX.current = pageX;
+    if (Math.abs(loPx - hiPx) < 2) held.current = px < loPx - 4 ? 'lo' : px > hiPx + 4 ? 'hi' : 'either';
+    else held.current = Math.abs(px - loPx) <= Math.abs(px - hiPx) ? 'lo' : 'hi';
+    if (held.current !== 'either') move(px);
+  };
 
   return (
-    <View style={styles.root} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={styles.rail} />
-      <Animated.View style={[styles.fill, fill]} />
-      <GestureDetector gesture={lowPan}>
-        <Animated.View style={[styles.thumb, lowStyle]} accessibilityRole="adjustable" accessibilityLabel="Бюджет от" />
-      </GestureDetector>
-      <GestureDetector gesture={highPan}>
-        <Animated.View style={[styles.thumb, highStyle]} accessibilityRole="adjustable" accessibilityLabel="Бюджет до" />
-      </GestureDetector>
+    <View
+      ref={box}
+      style={styles.root}
+      onLayout={(e) => {
+        setWidth(e.nativeEvent.layout.width);
+        box.current?.measureInWindow((x) => {
+          originX.current = x;
+        });
+      }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
+      onResponderGrant={(e) => {
+        // the sheet may have scrolled or slid in since layout: measure again before using pageX
+        const pageX = e.nativeEvent.pageX;
+        box.current?.measureInWindow((x) => {
+          originX.current = x;
+          grant(pageX);
+        });
+      }}
+      onResponderMove={(e) => {
+        if (held.current === 'either') {
+          const dx = e.nativeEvent.pageX - startX.current;
+          if (Math.abs(dx) < 3) return;
+          held.current = dx > 0 ? 'hi' : 'lo';
+        }
+        move(fingerPx(e));
+      }}
+      onResponderRelease={() => {
+        held.current = null;
+      }}
+      onResponderTerminate={() => {
+        held.current = null;
+      }}
+      accessibilityRole="adjustable"
+      accessibilityLabel="Бюджет">
+      <View style={styles.rail} pointerEvents="none" />
+      <View style={[styles.fill, { left: loPx + THUMB / 2, width: Math.max(0, hiPx - loPx) }]} pointerEvents="none" />
+      <View style={[styles.thumb, { transform: [{ translateX: loPx }] }]} pointerEvents="none" />
+      <View style={[styles.thumb, { transform: [{ translateX: hiPx }] }]} pointerEvents="none" />
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  root: { height: THUMB + 8, justifyContent: 'center' },
+  root: { height: THUMB + 16, justifyContent: 'center' },
   rail: { position: 'absolute', left: THUMB / 2, right: THUMB / 2, height: 4, borderRadius: 2, backgroundColor: colors.border },
   fill: { position: 'absolute', height: 4, borderRadius: 2, backgroundColor: colors.brand },
   thumb: {
