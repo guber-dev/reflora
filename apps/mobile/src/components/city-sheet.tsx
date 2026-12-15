@@ -9,7 +9,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
-/** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow us for news. */
+/** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow our Instagram for news. */
 export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const styles = useStyles();
   const colors = useColors();
@@ -26,7 +26,7 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
             Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.
           </Text>
           <Text tone="muted">
-            Новости и новые магазины публикуем в Instagram{' '}
+            Новости, новые магазины и города мы показываем в Instagram{' '}
             <Text tone="accent">@flava_app</Text>.
           </Text>
           <Button

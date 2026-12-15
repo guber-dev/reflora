@@ -4,12 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
-import { isTelegram } from './telegram';
 
 export type EventName =
+  | 'app_open'
   | 'signup_completed'
-  | 'app_opened'
-  | 'sign_in'
   | 'welcome_opened'
   | 'welcome_finished'
   | 'onboarding_completed'
@@ -69,30 +67,4 @@ export async function track(name: EventName, props: Record<string, string | numb
   } catch {
     // analytics must never break the app
   }
-}
-
-/** Where the app runs: the iOS app, the Telegram mini app or a browser. */
-export function appSource(): 'ios' | 'android' | 'telegram' | 'web' {
-  if (Platform.OS !== 'web') return Platform.OS === 'ios' ? 'ios' : 'android';
-  return isTelegram() ? 'telegram' : 'web';
-}
-
-let opened = false;
-/** One «app_opened» per cold start (launch metric for the admin dashboard). */
-export function trackAppOpened() {
-  if (opened) return;
-  opened = true;
-  track('app_opened', { source: appSource() });
-}
-
-const SIGNED_KEY = 'reflora.signedInAs';
-/** «sign_in» once per account and device (Supabase repeats SIGNED_IN on refresh), with the provider used. */
-export async function trackSignIn(userId: string, provider: string | null) {
-  try {
-    if ((await AsyncStorage.getItem(SIGNED_KEY)) === userId) return;
-    await AsyncStorage.setItem(SIGNED_KEY, userId);
-  } catch {
-    // ignore
-  }
-  track('sign_in', { source: appSource(), provider });
 }

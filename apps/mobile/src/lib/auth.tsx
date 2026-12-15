@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { track, trackSignIn } from './analytics';
+import { track } from './analytics';
 import { attributePendingCode, rememberCode } from './pending-code';
 import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
@@ -25,6 +25,9 @@ export type Profile = {
   referral_code: string;
   onboarding_status: 'pending' | 'completed' | 'skipped';
   accept_gifts: boolean;
+  /** Wishlist link shows the phone / birthday (migration 20261215090000; undefined before it). */
+  share_phone?: boolean;
+  share_birthday?: boolean;
   status: 'active' | 'blocked';
   created_at: string;
 };
@@ -116,8 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // defer DB calls out of the auth callback
       setTimeout(async () => {
         await loadProfile(next?.user.id);
-        if (event === 'SIGNED_IN' && next) {
-          trackSignIn(next.user.id, (next.user.app_metadata?.provider as string | undefined) ?? null);
+        if (event === 'SIGNED_IN') {
           const attributed = await attributePendingCode();
           if (attributed) track('referral_attributed');
         }

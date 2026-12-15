@@ -74,7 +74,8 @@ export default function SignInScreen() {
             onPress={() => run('apple', signInWithApple)}
           />
         )}
-        {/* Telegram Login widget on the website is off for now (owner, 2026-12-15): Apple and Google bring the traffic. */}
+        {/* The Telegram login widget on the web (partner.flava.world) is switched off (2026-12-15): it showed
+            «Bot domain invalid», and shops come with Google or Apple. Inside the Telegram mini app the button above stays. */}
         {inTelegram ? null : (
           <Button
             title="Войти с Google"

@@ -16,12 +16,14 @@ import { fetchFavorites, type ListingCard } from '@/lib/listings';
 import { mySavedAddresses, type SavedAddress } from '@/lib/onboarding';
 import { shareLink, shareUrl } from '@/lib/share';
 import { showToast } from '@/lib/toast';
+import { useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const HEART = require('@/assets/images/onboarding/heart.webp');
 
 export default function LikesScreen() {
   const styles = useStyles();
+  const barSpace = useTabBarSpace();
   const colors = useColors();
   const { session } = useAuth();
   const [lists, setLists] = useState<Wishlist[] | null>(null);
@@ -95,7 +97,7 @@ export default function LikesScreen() {
       ) : !favorites.length && lists.length < 2 ? (
         <EmptyState icon="heart" title="Чего тебе хочется?" text="Свайпай вправо, чтобы добавить подарок в свой вишлист" action={{ title: 'Выбрать подарок', href: '/' }} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 16 }]}>
           {items.length > 0 ? (
             <Pressable accessibilityRole="button" onPress={share} style={[styles.banner, gradient('linear-gradient(120deg, #fff1ee, #ffd0dc)', '#FFE3E6')]}>
               <View style={styles.bannerText}>
@@ -169,7 +171,7 @@ const useStyles = makeStyles((colors) => ({
   topTitle: { fontSize: 30, lineHeight: 36 },
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll: { paddingHorizontal: 18, paddingBottom: 32 },
+  scroll: { paddingHorizontal: 18 },
   banner: { flexDirection: 'row', alignItems: 'center', borderRadius: 22, minHeight: 105, padding: 19, marginTop: 3, marginBottom: 21, overflow: 'hidden' },
   bannerText: { flex: 1 },
   bannerTitle: { color: '#191719', fontSize: 19, fontWeight: '700', letterSpacing: -0.8 },

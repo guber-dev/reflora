@@ -77,7 +77,7 @@ function PartnerSignIn() {
           Кабинет цветочного магазина: букеты, заказы, оплата по вашему QR и статистика. Регистрация бесплатная, комиссия 0%.
         </Text>
         <Button title="Войти" onPress={() => router.push({ pathname: '/auth', params: { next: '/partner' } })} />
-        <Text variant="caption" tone="faint">Вход через Google, Apple или Telegram. Если магазина ещё нет, после входа зарегистрируете его.</Text>
+        <Text variant="caption" tone="faint">Вход через Google или Apple. Если магазина ещё нет, после входа зарегистрируете его.</Text>
       </View>
     </Screen>
   );
