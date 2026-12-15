@@ -327,3 +327,57 @@ export async function adminUsersList(search: string, offset = 0, limit = 50): Pr
   if (error) throw error;
   return data as { total: number; rows: AdminUserRow[] };
 }
+
+/** App launches (event `app_open`, sent on start and on return after 30+ minutes), last 14 days. Admins read events directly. */
+export type LaunchStats = {
+  today: number;
+  week: number;
+  devicesToday: number;
+  devicesWeek: number;
+  signedInShare: number;
+  byPlatform: Record<string, number>;
+  daily: { day: string; n: number; devices: number }[];
+};
+
+export async function adminLaunchStats(): Promise<LaunchStats> {
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  const { data, error } = await supabase
+    .from('events')
+    .select('created_at, anon_id, user_id, platform, props')
+    .eq('name', 'app_open')
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(20000);
+  if (error) throw error;
+  type Row = { created_at: string; anon_id: string | null; user_id: string | null; platform: string | null; props: { tg?: boolean } | null };
+  const rows = (data ?? []) as Row[];
+  const dayKey = (iso: string) => new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(0, 10); // Bishkek UTC+6
+  const today = dayKey(new Date().toISOString());
+  const weekAgo = Date.now() - 7 * 86400000;
+  const device = (r: Row) => r.anon_id ?? r.user_id ?? 'unknown';
+  const week = rows.filter((r) => new Date(r.created_at).getTime() >= weekAgo);
+  const todays = rows.filter((r) => dayKey(r.created_at) === today);
+  const byPlatform: Record<string, number> = {};
+  for (const r of week) {
+    const k = r.props?.tg ? 'telegram' : r.platform ?? 'unknown';
+    byPlatform[k] = (byPlatform[k] ?? 0) + 1;
+  }
+  const days = new Map<string, { n: number; devices: Set<string> }>();
+  for (let i = 13; i >= 0; i--) days.set(dayKey(new Date(Date.now() - i * 86400000).toISOString()), { n: 0, devices: new Set() });
+  for (const r of rows) {
+    const d = days.get(dayKey(r.created_at));
+    if (d) {
+      d.n += 1;
+      d.devices.add(device(r));
+    }
+  }
+  return {
+    today: todays.length,
+    week: week.length,
+    devicesToday: new Set(todays.map(device)).size,
+    devicesWeek: new Set(week.map(device)).size,
+    signedInShare: week.length ? Math.round((week.filter((r) => r.user_id).length / week.length) * 100) : 0,
+    byPlatform,
+    daily: [...days.entries()].map(([day, v]) => ({ day, n: v.n, devices: v.devices.size })),
+  };
+}

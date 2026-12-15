@@ -25,6 +25,9 @@ export type Profile = {
   referral_code: string;
   onboarding_status: 'pending' | 'completed' | 'skipped';
   accept_gifts: boolean;
+  /** Wishlist link shows the phone / birthday (migration 20261215090000; undefined before it). */
+  share_phone?: boolean;
+  share_birthday?: boolean;
   status: 'active' | 'blocked';
   created_at: string;
 };

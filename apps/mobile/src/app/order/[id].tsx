@@ -146,7 +146,11 @@ export default function OrderScreen() {
           <Ionicons name={order.delivery_type === 'pickup' ? 'storefront-outline' : 'car-outline'} size={24} color={colors.text} />
         ) : null}
       </View>
-      <View style={styles.bouquet}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Открыть букет"
+        onPress={() => order.listing && router.push({ pathname: '/listing/[id]', params: { id: order.listing.id } })}
+        style={({ pressed }) => [styles.bouquet, pressed && { opacity: 0.85 }]}>
         {orderPhoto(order) ? (
           <Image source={{ uri: photoUrl(orderPhoto(order)!) }} style={styles.bouquetPhoto} contentFit="cover" />
         ) : (
@@ -157,8 +161,29 @@ export default function OrderScreen() {
         <View style={styles.receiptText}>
           <Text variant="heading" numberOfLines={2}>{order.listing?.title}</Text>
           <Text tone="muted">{formatMoney(order.total_minor)}</Text>
+          <Text variant="caption" tone="faint">
+            Оформлен {new Date(order.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} в{' '}
+            {new Date(order.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+          </Text>
         </View>
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+      {order.seller?.name ? (
+        // Which shop the order was from, even for cancelled ones; opens its storefront.
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Магазин ${order.seller.name}`}
+          onPress={() => router.push({ pathname: '/seller/[id]', params: { id: order.seller!.id } })}
+          style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.85 }]}>
+          <Ionicons name="storefront-outline" size={20} color={colors.brand} />
+          <View style={styles.receiptText}>
+            <Text variant="caption" tone="muted">Магазин</Text>
+            <Text variant="label" numberOfLines={1}>{order.seller.name}</Text>
+          </View>
+          <Text variant="caption" tone="muted">Витрина</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
 
       {order.status === 'created' && !expired ? (
         <View style={styles.payBox}>
@@ -354,6 +379,7 @@ function Line({ label, value }: { label: string; value: string }) {
 }
 
 const useStyles = makeStyles((colors) => ({
+  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg },

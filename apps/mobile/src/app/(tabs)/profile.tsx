@@ -19,6 +19,7 @@ import { mySavedAddresses } from '@/lib/onboarding';
 import { startAccountLink } from '@/lib/account-link';
 import { APP_STORES, contactSupport, openStore } from '@/lib/support';
 import { isTelegram, openInBrowser } from '@/lib/telegram';
+import { useTabBarSpace } from '@/lib/tab-bar';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, type ThemePreference, useColors, useTheme } from '@/theme/theme';
@@ -28,6 +29,7 @@ export default function ProfileScreen() {
   const colors = useColors();
   const { session, profile } = useAuth();
   const { preference } = useTheme();
+  const barSpace = useTabBarSpace();
   const [addresses, setAddresses] = useState(0);
   const [wishes, setWishes] = useState(0);
   const [next, setNext] = useState<(SpecialDate & { next: string; days: number }) | null>(null);
@@ -63,10 +65,10 @@ export default function ProfileScreen() {
   const [, nm, nd] = next ? next.next.split('-').map(Number) : [0, 0, 0];
 
   return (
-    <Screen scroll>
+    <Screen scroll contentStyle={{ paddingBottom: barSpace + 16 }}>
       <View style={styles.top}>
         <Text variant="title">Профиль</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Настройки" onPress={() => router.push('/settings')} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Мой профиль" onPress={() => router.push('/profile-edit')} style={styles.round} hitSlop={6}>
           <Ionicons name="settings-outline" size={21} color={colors.text} />
         </Pressable>
       </View>
@@ -94,9 +96,16 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
-      <View style={styles.rows}>
+      <Text variant="caption" tone="muted" style={styles.section}>Подарки и близкие</Text>
+      <View>
         <ChoiceRow icon="heart-outline" title="Мой вишлист" sub={`${wishes} ${plural(wishes, 'желание', 'желания', 'желаний')}`} chevron onPress={() => router.push('/likes')} />
         <ChoiceRow icon="people-outline" title="Близкие" sub="Контакты для быстрых заказов" chevron onPress={() => router.push('/recipients')} />
+        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
+      </View>
+
+      <Text variant="caption" tone="muted" style={styles.section}>Мои данные</Text>
+      <View>
+        <ChoiceRow icon="person-outline" title="Мой профиль" sub="Имя, телефон, день рождения" chevron onPress={() => router.push('/profile-edit')} />
         <ChoiceRow
           icon="location-outline"
           title="Мои адреса и предпочтения"
@@ -104,7 +113,10 @@ export default function ProfileScreen() {
           chevron
           onPress={() => router.push('/onboarding?edit=1')}
         />
-        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
+      </View>
+
+      <Text variant="caption" tone="muted" style={styles.section}>Приложение</Text>
+      <View>
         <ChoiceRow icon="moon-outline" title="Тема оформления" sub={THEME_LABEL[preference]} chevron onPress={() => router.push('/settings')} />
         <ChoiceRow icon="chatbubble-ellipses-outline" title="Помощь" sub="Напишите нам в Telegram" chevron onPress={() => contactSupport().catch(() => undefined)} />
         <ChoiceRow icon="refresh-outline" title="Знакомство с Flava" chevron onPress={() => router.push('/welcome')} />
@@ -120,6 +132,9 @@ export default function ProfileScreen() {
       </View>
 
       <ShopsNote />
+
+      <Text variant="caption" tone="muted" style={styles.section}>Аккаунт</Text>
+      <ChoiceRow icon="log-out-outline" title="Аккаунт" sub={`${accountLabel(session.user)} · сменить или выйти`} chevron onPress={() => router.push('/account')} />
       <Text variant="caption" tone="faint" style={styles.version}>Flava · Версия {Constants.expoConfig?.version ?? ''}</Text>
     </Screen>
   );
@@ -166,7 +181,7 @@ const useStyles = makeStyles((colors) => ({
   dateCard: { width: 48, height: 52, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   dateDay: { fontSize: 19, lineHeight: 22, fontWeight: '700' },
   dateMonth: { lineHeight: 14 },
-  rows: { marginTop: space.lg },
+  section: { marginTop: space.xl, marginBottom: space.xs, marginLeft: space.xs, textTransform: 'uppercase', letterSpacing: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, marginTop: space.xl },
   rowText: { flex: 1, gap: 2 },
   version: { textAlign: 'center', marginTop: space.xl },

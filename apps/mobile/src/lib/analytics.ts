@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
 export type EventName =
+  | 'app_open'
   | 'signup_completed'
   | 'welcome_opened'
   | 'welcome_finished'

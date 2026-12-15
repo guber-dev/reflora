@@ -31,6 +31,7 @@ export type Order = {
   delivery_at: string | null;
   listing: { id: string; title: string; listing_photos?: { storage_path: string; position: number }[] } | null;
   seller: {
+    id: string;
     name: string | null;
     address: string | null;
     map_url: string | null;
@@ -56,7 +57,7 @@ export type Payment = {
 };
 
 const orderSelect =
-  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, delivery_at, listing:listings(id, title, listing_photos(storage_path, position)), seller:sellers(name, address, map_url, contact_whatsapp, contact_telegram)';
+  'id, number, status, delivery_type, item_price_minor, delivery_price_minor, total_minor, reserved_until, created_at, card_note, delivery_at, listing:listings(id, title, listing_photos(storage_path, position)), seller:sellers(id, name, address, map_url, contact_whatsapp, contact_telegram)';
 
 export async function createOrder(input: {
   listing: string;

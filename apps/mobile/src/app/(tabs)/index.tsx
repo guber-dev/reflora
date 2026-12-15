@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
+import { useTabBar, useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const HINT_KEY = 'reflora.swipeHintSeen';
@@ -24,6 +25,8 @@ export default function FeedScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile } = useAuth();
+  const tabBar = useTabBar();
+  const barSpace = useTabBarSpace();
   const [cards, setCards] = useState<ListingCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -165,6 +168,14 @@ export default function FeedScreen() {
     }
   }, [session]);
 
+  // The open bouquet takes the whole screen down to the bottom edge: the tab bar slides away
+  // and its «Заказать» button sits where the bar was. Closing the bouquet brings the bar back.
+  const { setHidden } = tabBar;
+  useEffect(() => {
+    setHidden(!!opened);
+  }, [opened, setHidden]);
+  useEffect(() => () => setHidden(false), [setHidden]);
+
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(null), 2500);
@@ -205,7 +216,7 @@ export default function FeedScreen() {
         <HeartBanner />
       </View>
 
-      <View style={styles.body} onLayout={(e) => setBodySize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <View style={[styles.body, { paddingBottom: barSpace + 8 }]} onLayout={(e) => setBodySize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.accent} />
@@ -253,7 +264,8 @@ export default function FeedScreen() {
             photoIndex={shown?.id === opened.id ? shown.index : 0}
             onPhotoIndex={(index) => setShown({ id: opened.id, index })}
             onClose={() => setOpened(null)}
-            inline={{ progress: openProgress, width: bodySize.w, height: bodySize.h }}
+            onClosing={() => setHidden(false)}
+            inline={{ progress: openProgress, width: bodySize.w, height: bodySize.h, cardHeight: bodySize.h - barSpace - 8 }}
           />
         ) : null}
       </View>
@@ -268,7 +280,7 @@ const useStyles = makeStyles((colors) => ({
   city: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 44 },
   cityText: { fontSize: 20, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, includeFontPadding: false },
   bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, overflow: 'hidden', paddingBottom: 8 },
+  body: { flex: 1, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', top: 76, alignSelf: 'center', zIndex: 3, backgroundColor: 'rgba(24,10,16,0.72)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
   toastText: { color: '#FFFFFF' },

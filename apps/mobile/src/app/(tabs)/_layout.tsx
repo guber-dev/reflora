@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomTabBar, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { StyleSheet, type ColorValue } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
+import { TAB_BAR_HEIGHT, TabBarProvider, useTabBar, useTabBarLift } from '@/lib/tab-bar';
 import { makeStyles, useColors, useTheme } from '@/theme/theme';
 import { fontFamilyFor } from '@/theme/tokens';
 
@@ -15,17 +17,43 @@ function icon(outline: IconName, filled: IconName) {
   };
 }
 
+/**
+ * The bar floats over the screens (they run to the bottom edge and leave `useTabBarSpace()` free).
+ * A screen can hide it with `useTabBar().setHidden(true)`: it slides down off the screen and back up.
+ */
+function FloatingTabBar(props: BottomTabBarProps) {
+  const { hidden, isHidden } = useTabBar();
+  const lift = useTabBarLift();
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: (hidden?.value ?? 0) * (TAB_BAR_HEIGHT + lift + 30) }],
+  }));
+  return (
+    <Animated.View style={[floating.wrap, style]} pointerEvents={isHidden ? 'none' : 'box-none'}>
+      <BottomTabBar {...props} />
+    </Animated.View>
+  );
+}
+
+const floating = StyleSheet.create({ wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 } });
+
 /** The buyer app: Лента · Каталог · Вишлист · Заказы · Профиль. Shops work in the separate cabinet (/partner). */
 export default function TabsLayout() {
+  return (
+    <TabBarProvider>
+      <TabsNavigator />
+    </TabBarProvider>
+  );
+}
+
+function TabsNavigator() {
   const styles = useStyles();
   const colors = useColors();
-  const insets = useSafeAreaInsets();
+  const lift = useTabBarLift();
   const { scheme } = useTheme();
-  // Floating island: lifted off the bottom edge (above the home indicator), rounded, with side margins.
-  const lift = insets.bottom > 0 ? insets.bottom - 6 : 12;
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarStyle: [styles.bar, { marginBottom: lift, backgroundColor: scheme === 'dark' ? colors.surface : colors.bg }],
@@ -51,7 +79,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 30,
     marginHorizontal: 14,
     marginTop: 6,
-    height: 70,
+    height: TAB_BAR_HEIGHT,
     paddingTop: 8,
     paddingBottom: 8,
     boxShadow: '0 8px 24px rgba(32, 19, 26, 0.10)',

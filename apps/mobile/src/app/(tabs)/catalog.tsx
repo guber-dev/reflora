@@ -2,10 +2,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { Button, Chip, Screen, Text } from '@/components/ui';
+import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -35,6 +37,15 @@ export default function CatalogScreen() {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
   const [forYou, setForYou] = useState<ListingCard[]>([]);
+  const { setHidden } = useTabBar();
+  const barSpace = useTabBarSpace();
+  const lift = useTabBarLift();
+
+  // Open filters take the screen to the bottom edge: the tab bar slides down and comes back on close.
+  useEffect(() => {
+    setHidden(open);
+  }, [open, setHidden]);
+  useEffect(() => () => setHidden(false), [setHidden]);
 
   useEffect(() => {
     fetchTaxonomy().then(setTags).catch(() => undefined);
@@ -143,7 +154,7 @@ export default function CatalogScreen() {
       <View style={styles.body}>
       {open ? (
         // Filters cover the catalog instead of opening at the top of a scrolled list.
-        <View style={styles.sheet}>
+        <Animated.View style={styles.sheet} entering={SlideInDown.duration(300)} exiting={SlideOutDown.duration(240)}>
           <ScrollView contentContainerStyle={styles.sheetScroll}>
             <Text style={styles.groupTitle}>Сортировка</Text>
             <View style={styles.wrap}>
@@ -164,11 +175,11 @@ export default function CatalogScreen() {
               ) : null,
             )}
           </ScrollView>
-          <View style={styles.sheetFooter}>
+          <View style={[styles.sheetFooter, { paddingBottom: lift + 8 }]}>
             <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new' })} style={styles.sheetReset} />
             <Button title="Применить" onPress={apply} style={styles.sheetApply} />
           </View>
-        </View>
+        </Animated.View>
       ) : null}
       {found === null ? (
         <>
@@ -186,7 +197,7 @@ export default function CatalogScreen() {
           ListHeaderComponent={header}
           ListEmptyComponent={<EmptyState icon="search" title="Ничего не нашлось" text="Попробуй другой запрос или убери часть фильтров" />}
           columnWrapperStyle={styles.gridRow}
-          contentContainerStyle={styles.grid}
+          contentContainerStyle={[styles.grid, { paddingBottom: barSpace + 16 }]}
           renderItem={({ item }) => <ListingTile card={item} source="catalog" />}
         />
       )}
@@ -230,6 +241,6 @@ const useStyles = makeStyles((colors) => ({
   forYou: { gap: 12, paddingRight: 18 },
   narrow: { width: 133 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  grid: { paddingHorizontal: 18, paddingBottom: 32 },
+  grid: { paddingHorizontal: 18 },
   gridRow: { gap: 12, marginBottom: 21 },
 }));
