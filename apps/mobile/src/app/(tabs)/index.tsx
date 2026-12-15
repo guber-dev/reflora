@@ -13,8 +13,9 @@ import { type DeckAction, SwipeDeck, type SwipeDeckHandle } from '@/components/s
 import { Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
+import { activePool, filtersActive, matchesFilters, useFeedFilters } from '@/lib/feed-filters';
 import { formatMoney } from '@/lib/format';
-import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite } from '@/lib/listings';
+import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorite, withStats } from '@/lib/listings';
 import { shareLink } from '@/lib/share';
 import { useTabBar, useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -51,6 +52,12 @@ export default function FeedScreen() {
    */
   const replay = useRef<{ offset: number; done: boolean } | null>(null);
   const loadingMore = useRef(false);
+  const filters = useFeedFilters();
+  const filtered = filtersActive(filters);
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   const load = useCallback(async (reset = false) => {
     if (reset) {
@@ -62,7 +69,12 @@ export default function FeedScreen() {
     setError(false);
     try {
       let more: ListingCard[];
-      if (replay.current) {
+      const f = filtersRef.current;
+      if (filtersActive(f)) {
+        // Filtered feed: matching bouquets from the whole catalogue, in a fresh random order.
+        const all = await activePool(reset);
+        more = shuffle(all.filter((c) => matchesFilters(c, f) && !seen.current.includes(c.id))).slice(0, 20);
+      } else if (replay.current) {
         if (replay.current.done) return;
         const page = await searchListings({ sort: 'new', offset: replay.current.offset });
         replay.current.offset += page.length;
@@ -73,6 +85,13 @@ export default function FeedScreen() {
       }
       more.forEach((c) => seen.current.push(c.id));
       setCards((prev) => (reset ? more : [...prev, ...more.filter((c) => !prev.some((p) => p.id === c.id))]));
+      // Seen / liked counters arrive a moment later and are merged into the cards already shown.
+      withStats(more)
+        .then((withCounts) => {
+          const by = new Map(withCounts.map((c) => [c.id, c]));
+          setCards((prev) => prev.map((c) => (by.has(c.id) && c.views == null ? { ...c, ...pick(by.get(c.id)!) } : c)));
+        })
+        .catch(() => undefined);
     } catch {
       setError(true);
     } finally {
@@ -112,7 +131,7 @@ export default function FeedScreen() {
     setHistory([]);
     load(true);
     // reload after sign-in and after the questionnaire, which seeds the feed preferences
-  }, [load, session?.user.id, profile?.onboarding_status]);
+  }, [load, session?.user.id, profile?.onboarding_status, filters]);
 
   const onSwiped = useCallback(
     (card: ListingCard, action: DeckAction) => {
@@ -202,6 +221,15 @@ export default function FeedScreen() {
           <Text style={styles.cityText}>Бишкек</Text>
           <Ionicons name="chevron-down" size={16} color={colors.text} />
         </Pressable>
+        <View style={styles.tools}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Фильтры ленты"
+          onPress={() => router.push('/feed-filters')}
+          hitSlop={8}
+          style={({ pressed }) => [styles.bell, filtered && styles.tinted, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="options-outline" size={23} color={filtered ? colors.brand : colors.text} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Уведомления"
@@ -210,6 +238,7 @@ export default function FeedScreen() {
           style={({ pressed }) => [styles.bell, pressed && { opacity: 0.7 }]}>
           <Ionicons name="notifications-outline" size={24} color={colors.text} />
         </Pressable>
+        </View>
       </View>
 
       <View style={styles.pad}>
@@ -223,6 +252,14 @@ export default function FeedScreen() {
           </View>
         ) : error ? (
           <EmptyState icon="cloud-offline" title="Не удалось загрузить" text="Проверьте интернет и попробуйте ещё раз." />
+        ) : cards.length === 0 && filtered ? (
+          <EmptyState
+            icon="options-outline"
+            title={history.length ? 'Подходящие букеты закончились' : 'Нет подходящих подарков'}
+            text="Попробуйте изменить бюджет, магазин или состав"
+            action={{ title: 'Открыть фильтры', href: '/feed-filters' }}
+            secondary={history.length ? { title: 'Смотреть заново', onPress: () => { setLoading(true); load(true); } } : undefined}
+          />
         ) : cards.length === 0 ? (
           <EmptyState
             icon="flower"
@@ -279,7 +316,9 @@ const useStyles = makeStyles((colors) => ({
   pad: { paddingHorizontal: 14 },
   city: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 44 },
   cityText: { fontSize: 20, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, includeFontPadding: false },
-  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  tinted: { backgroundColor: colors.accentSoft },
   body: { flex: 1, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', top: 76, alignSelf: 'center', zIndex: 3, backgroundColor: 'rgba(24,10,16,0.72)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 },
@@ -306,4 +345,8 @@ function shuffle<T>(items: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+function pick(c: ListingCard) {
+  return { views: c.views, likes: c.likes };
 }

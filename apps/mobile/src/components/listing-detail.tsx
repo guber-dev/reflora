@@ -18,7 +18,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
-import { fetchListing, type ListingCard, photoUrl, toggleFavorite } from '@/lib/listings';
+import { compactCount, fetchListing, type ListingCard, photoUrl, toggleFavorite, withStats } from '@/lib/listings';
 import { hasReportedListing, reportListing, reportReasons } from '@/lib/account';
 import { shareLink } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
@@ -129,6 +129,7 @@ export function ListingDetail({
     setReportOpen(false);
     setNote(null);
     fetchListing(id)
+      .then((c) => (c ? withStats([c]).then(([x]) => x) : c))
       .then((c) => {
         setCard(c);
         setFav(!!c?.is_favorite);
@@ -230,6 +231,15 @@ export function ListingDetail({
             {card.seller_is_demo ? (
               <View style={styles.demo}>
                 <Text variant="caption" >Тестовый букет: заказ не будет выполнен</Text>
+              </View>
+            ) : null}
+            {card.views != null ? (
+              // design kit 05 · product: seen / liked counters above the title
+              <View style={styles.stats}>
+                <Ionicons name="eye-outline" size={16} color={colors.textMuted} />
+                <Text variant="caption" tone="muted">{compactCount(card.views)}</Text>
+                <Ionicons name="heart" size={14} color={colors.textMuted} style={styles.statGap} />
+                <Text variant="caption" tone="muted">{compactCount(card.likes ?? 0)}</Text>
               </View>
             ) : null}
             <Text variant="title" style={styles.title}>{card.title}</Text>
@@ -459,6 +469,8 @@ const useStyles = makeStyles((colors) => ({
   },
   demo: { backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: space.sm, marginBottom: space.xs },
   title: { marginTop: space.xs },
+  stats: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: space.xs },
+  statGap: { marginLeft: 8 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   shopLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   mark: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

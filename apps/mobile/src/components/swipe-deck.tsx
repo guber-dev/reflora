@@ -19,7 +19,7 @@ import { StoryBars } from '@/components/story-media';
 import { Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { formatMoney } from '@/lib/format';
-import type { ListingCard } from '@/lib/listings';
+import { compactCount, type ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -246,6 +246,14 @@ const DeckCard = forwardRef<
                 <Ionicons name="share-outline" size={19} color="#FFFFFF" />
               </Pressable>
             ) : null}
+            {card.views != null ? (
+              <View style={[styles.glass, styles.stats]} pointerEvents="none">
+                <Ionicons name="eye-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.statText}>{compactCount(card.views)}</Text>
+                <Ionicons name="heart" size={14} color="#FFFFFF" style={styles.statGap} />
+                <Text style={styles.statText}>{compactCount(card.likes ?? 0)}</Text>
+              </View>
+            ) : null}
             {onUndo ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Вернуть предыдущий букет" onPress={onUndo} style={[styles.glass, styles.undo]} hitSlop={6}>
                 <Ionicons name="arrow-undo-outline" size={19} color="#FFFFFF" />
@@ -363,7 +371,11 @@ const useStyles = makeStyles((colors) => ({
   },
   glass: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 50, borderWidth: 1, borderColor: 'rgba(255,255,255,0.39)' },
   share: { top: 22, right: 15, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
-  undo: { top: 22, left: 15, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
+  // Counters take the top-left corner (design kit), so «вернуть» sits next to «поделиться».
+  undo: { top: 22, right: 63, width: 40, height: 40, backgroundColor: 'rgba(37,25,27,0.26)' },
+  stats: { top: 25, left: 15, height: 34, flexDirection: 'row', gap: 5, paddingHorizontal: 13, backgroundColor: 'rgba(23,7,9,0.33)' },
+  statText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
+  statGap: { marginLeft: 8 },
   more: { bottom: 22, right: 19, width: 52, height: 52, backgroundColor: 'rgba(255,255,255,0.22)' },
   stamp: {
     position: 'absolute',
