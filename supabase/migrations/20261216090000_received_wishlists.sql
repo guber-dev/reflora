@@ -203,7 +203,8 @@ begin
       perform public.push_to_user(
         u.user_id,
         case when u.cnt = 1 then 'Букета «' || left(u.title, 40) || '» больше нет в наличии'
-             else u.cnt || ' букета из твоего вишлиста больше нет в наличии' end,
+             else u.cnt || case when u.cnt % 10 between 2 and 4 and u.cnt % 100 not between 12 and 14 then ' букета' else ' букетов' end
+                  || ' из твоего вишлиста больше нет в наличии' end,
         case when u.cnt = 1 then 'Его купил другой покупатель или магазин снял его с продажи. Посмотри похожие'
              else 'Их купили другие покупатели или магазины сняли их с продажи. Посмотри похожие' end,
         '/likes'
