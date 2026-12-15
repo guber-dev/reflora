@@ -1,152 +1,146 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { EmptyState } from '@/components/empty-state';
-import { Button, Screen, Text } from '@/components/ui';
+import {
+  OfficeHeading,
+  OfficeMetric,
+  OfficeMetrics,
+  OfficeNote,
+  OfficePage,
+  OfficeTag,
+  OfficeTitle,
+  OfficeWelcome,
+  useOfficeStyles,
+} from '@/components/office/kit';
+import { Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
-import { useAuth } from '@/lib/auth';
-import { contactSupport } from '@/lib/support';
-import { formatDay, listingsQuotaText, myPlanStatus, type MyPlanStatus, plansEnabled, plansPurchasable } from '@/lib/plans';
+import { formatMoney } from '@/lib/format';
+import { type OrderStatus, statusLabel } from '@/lib/orders';
+import { myPaymentDetails } from '@/lib/payments';
 import { useSellerMode } from '@/lib/seller-mode';
-import { myListings, type MyListing } from '@/lib/selling';
-import { radius, space } from '@/theme/tokens';
-import { makeStyles, useColors } from '@/theme/theme';
+import { type MyListing, type Sale, type SellerStats, myListings, mySales, mySellerStats } from '@/lib/selling';
+import { contactSupport } from '@/lib/support';
+import { space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
-/** Seller home: the main action is uploading bouquets; numbers live in «Продажи и аналитика». */
+/** Cabinet home: shop name, three numbers, what needs attention now, and the first step for a new shop. */
 export default function SellerHomeScreen() {
+  const office = useOfficeStyles();
   const styles = useStyles();
-  const colors = useColors();
-  const { session } = useAuth();
   const { seller } = useSellerMode();
-  const [plan, setPlan] = useState<MyPlanStatus | null>(null);
   const [listings, setListings] = useState<MyListing[] | null>(null);
+  const [sales, setSales] = useState<Sale[] | null>(null);
+  const [stats, setStats] = useState<SellerStats | null>(null);
+  const [hasPayment, setHasPayment] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       if (!seller) return;
-      myPlanStatus().then(setPlan).catch(() => setPlan(null));
       myListings(seller.id).then(setListings).catch(() => setListings([]));
+      mySales().then(setSales).catch(() => setSales([]));
+      mySellerStats(30).then(setStats).catch(() => setStats(null));
+      myPaymentDetails(seller.id).then((d) => setHasPayment(d.length > 0)).catch(() => {});
     }, [seller]),
   );
 
-  if (!session || seller === null) {
-    return (
-      <Screen>
-        <Text variant="title">Главная</Text>
-        <EmptyState icon="storefront" title="Зарегистрируйте магазин" text="Загружайте букеты и получайте заказы после регистрации магазина." action={{ title: 'Зарегистрировать магазин', href: '/partner' }} />
-      </Screen>
-    );
-  }
-  if (seller === undefined) {
-    return (
-      <Screen>
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
-        </View>
-      </Screen>
-    );
-  }
+  if (!seller) return null;
 
-  const pending = (listings ?? []).filter((l) => l.status === 'pending_review').length;
-  const rejected = (listings ?? []).filter((l) => l.status === 'rejected');
   const active = (listings ?? []).filter((l) => l.status === 'active').length;
-  const limitReached = plansEnabled && !!plan && plan.remaining < 1;
+  const pending = (listings ?? []).filter((l) => l.status === 'pending_review').length;
+  const rejected = (listings ?? []).filter((l) => l.status === 'rejected').length;
+  const checking = (sales ?? []).filter((s) => s.status === 'awaiting_confirmation');
+  const recent = (sales ?? []).slice(0, 4);
 
   return (
-    <Screen scroll>
-      <View style={styles.head}>
-        <Text variant="title">Главная</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Помощь" onPress={() => router.push('/seller-help')} style={styles.help}>
-          <Ionicons name="help-circle-outline" size={20} color={colors.accent} />
-          <Text variant="label" tone="accent">Помощь</Text>
-        </Pressable>
-      </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/shop/edit')} style={styles.sellerRow}>
-        <Text tone="muted" numberOfLines={1} style={styles.flexShrink}>{seller.name}</Text>
-        {seller.verified_at ? <VerifiedBadge size={16} /> : null}
-        <Text variant="caption" tone="accent">Профиль магазина</Text>
-      </Pressable>
+    <OfficePage>
+      <OfficeTitle
+        title={seller.name}
+        after={seller.verified_at ? <VerifiedBadge size={26} /> : null}
+        right={
+          seller.verified_at
+            ? <OfficeTag icon="shield-checkmark-outline" label="Проверенный магазин" />
+            : <OfficeTag icon="shield-checkmark-outline" label="Получить галочку" onPress={() => router.push('/shop/verify')} />
+        }
+      />
+      <OfficeMetrics>
+        <OfficeMetric icon="cube-outline" label="В ленте" value={listings === null ? '…' : active} onPress={() => router.navigate('/partner/listings')} />
+        <OfficeMetric icon="bag-handle-outline" label="Заказы за 30 дней" value={stats ? stats.totals.orders : '…'} hint={stats?.totals.revenue_minor ? formatMoney(stats.totals.revenue_minor) : undefined} onPress={() => router.navigate('/partner/orders')} />
+        <OfficeMetric icon="eye-outline" label="Просмотры за 30 дней" value={stats ? stats.totals.views : '…'} hint={stats ? `${stats.totals.favorites.toLocaleString('ru-RU')} в вишлистах` : undefined} onPress={() => router.navigate('/partner/stats')} />
+      </OfficeMetrics>
 
-      <View style={styles.hero}>
-        <Ionicons name="camera" size={34} color={colors.accent} />
-        <Text variant="heading" style={styles.center2}>Загрузите новый товар</Text>
-        <Text variant="caption" tone="muted" style={styles.center2}>
-          {limitReached
-            ? `${plan?.next_slot_at ? `Следующий можно добавить ${formatDay(plan.next_slot_at)}.` : 'Лимит тарифа исчерпан.'}${plansPurchasable ? ' Чтобы публиковать больше, выберите другой тариф.' : ''}`
-            : 'Фото, цена и описание: после проверки товар появится в ленте.'}
-        </Text>
-        <Button
-          title="Добавить товар"
-          icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-          onPress={() => router.push({ pathname: '/partner/listings', params: { new: '1' } })}
-          disabled={limitReached}
-          style={styles.fullWidth}
+      {!hasPayment ? (
+        <OfficeNote tone="accent" icon="qr-code-outline" text="Добавьте QR для оплаты: без него покупатели не смогут оформить заказ" onPress={() => router.navigate('/partner/payment')} />
+      ) : null}
+      {checking.length ? (
+        <OfficeNote icon="bag-handle-outline" text={`Проверьте оплату по заказу №${checking[0].number}${checking.length > 1 ? ` и ещё ${checking.length - 1}` : ''}`} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: checking[0].id } })} />
+      ) : null}
+      {rejected ? (
+        <OfficeNote tone="danger" icon="alert-circle-outline" text={`Отклонено товаров: ${rejected}. Исправьте и отправьте на проверку снова`} onPress={() => router.navigate('/partner/listings')} />
+      ) : null}
+      {pending ? <OfficeNote icon="time-outline" text={`На проверке: ${pending}`} /> : null}
+
+      {sales !== null && !sales.length ? (
+        <OfficeWelcome
+          tag="Приём заказов открыт"
+          title={active ? 'Пора собрать первый заказ' : 'Загрузите первый букет'}
+          text={active
+            ? 'Покупатели уже видят ваши букеты в ленте. Когда кто-то оформит заказ, он появится здесь'
+            : 'Фото, цена и состав: после проверки букет появится в ленте у покупателей, которым нравятся такие цветы'}
+          action={!hasPayment
+            ? { title: 'Настроить оплату', onPress: () => router.navigate('/partner/payment') }
+            : { title: 'Добавить товар', onPress: () => router.navigate({ pathname: '/partner/listings', params: { new: '1' } }) }}
         />
-        <Pressable accessibilityRole="button" onPress={() => router.push('/seller-help')}>
-          <Text variant="caption" tone="accent">Как добавить товар</Text>
-        </Pressable>
-      </View>
-
-      {plansEnabled && plan ? (
-        <Pressable accessibilityRole="button" disabled={!plansPurchasable} onPress={() => router.push('/plans')} style={styles.card}>
-          <View style={styles.flex}>
-            <Text variant="label">
-              Тариф «{plan.plan.name}»{plan.active_until ? ` до ${formatDay(plan.active_until)}` : ''}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {listingsQuotaText(plan.plan)}, осталось {plan.remaining}
-            </Text>
+      ) : recent.length ? (
+        <>
+          <OfficeHeading
+            title="Последние заказы"
+            right={
+              <Pressable accessibilityRole="link" onPress={() => router.navigate('/partner/orders')}>
+                <Text variant="label" tone="accent">Все заказы</Text>
+              </Pressable>
+            }
+          />
+          <View style={styles.list}>
+            {recent.map((s) => (
+              <Pressable key={s.id} style={office.row} onPress={() => router.push({ pathname: '/sale/[id]', params: { id: s.id } })}>
+                <View style={office.rowText}>
+                  <Text variant="label" numberOfLines={1}>{s.listing_title}</Text>
+                  <Text variant="caption" tone="muted">№{s.number} · {statusLabel[s.status as OrderStatus] ?? s.status}</Text>
+                </View>
+                <Text variant="label">{formatMoney(s.total_minor, s.currency)}</Text>
+              </Pressable>
+            ))}
           </View>
-          {plansPurchasable ? <Text variant="label" tone="accent">Тарифы</Text> : null}
-        </Pressable>
+        </>
       ) : null}
 
-      {rejected.length ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/partner/listings')} style={styles.alert}>
-          <Text variant="label" tone="danger">Отклонено: {rejected.length}</Text>
-          <Text variant="caption" tone="muted">Исправьте и отправьте на проверку снова в разделе «Товары»</Text>
-        </Pressable>
-      ) : null}
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/partner/listings')} style={styles.card}>
-        <View style={styles.flex}>
-          <Text variant="label">Мои товары</Text>
-          <Text variant="caption" tone="muted">
-            {listings === null ? 'Загрузка…' : `В ленте: ${active}${pending ? ` · на проверке: ${pending}` : ''}`}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/partner/orders')} style={styles.card}>
-        <View style={styles.flex}>
-          <Text variant="label">Продажи и аналитика</Text>
-          <Text variant="caption" tone="muted">Заказы, просмотры, избранное</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => contactSupport().catch(() => undefined)} style={styles.card}>
-        <View style={styles.flex}>
-          <Text variant="label">Поддержка</Text>
-          <Text variant="caption" tone="muted">Вопрос или проблема: напишите нам в Telegram</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </Pressable>
-    </Screen>
+      <OfficeHeading title="Быстрые действия" />
+      <View style={styles.actions}>
+        <Action title="Добавить товар" text="Фото, цена и состав" onPress={() => router.navigate({ pathname: '/partner/listings', params: { new: '1' } })} />
+        <Action title="Моя витрина" text="Как магазин видят покупатели" onPress={() => router.push({ pathname: '/seller/[id]', params: { id: seller.id } })} />
+        <Action title="Как добавить товар" text="Короткая инструкция" onPress={() => router.push('/seller-help')} />
+        <Action title="Поддержка" text="Ответим в Telegram" onPress={() => { contactSupport().catch(() => undefined); }} />
+      </View>
+    </OfficePage>
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  center2: { textAlign: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space.xs },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, marginBottom: space.lg },
-  flexShrink: { flexShrink: 1 },
-  flex: { flex: 1 },
-  fullWidth: { alignSelf: 'stretch' },
-  hero: { alignItems: 'center', gap: space.sm, padding: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, marginBottom: space.md },
-  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, marginBottom: space.md },
-  alert: { padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: 2, marginBottom: space.md, borderWidth: 1, borderColor: colors.danger },
+function Action({ title, text, onPress }: { title: string; text: string; onPress: () => void }) {
+  const office = useOfficeStyles();
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[office.row, styles.action]}>
+      <View style={office.rowText}>
+        <Text variant="label">{title}</Text>
+        <Text variant="caption" tone="muted">{text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles(() => ({
+  list: { gap: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1, flexBasis: 220 },
 }));
