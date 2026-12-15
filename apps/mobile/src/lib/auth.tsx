@@ -7,6 +7,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { Platform } from 'react-native';
 
 import { track } from './analytics';
+import { savePendingWishlist } from './gifts';
 import { attributePendingCode, rememberCode } from './pending-code';
 import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
@@ -122,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (event === 'SIGNED_IN') {
           const attributed = await attributePendingCode();
           if (attributed) track('referral_attributed');
+          await savePendingWishlist();
         }
       }, 0);
     });

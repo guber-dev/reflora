@@ -1,14 +1,19 @@
 // Catalog (design kit 03 · catalog): search, filters behind the round button, «Для тебя» row, then all bouquets in a 2-column grid.
+// The «Для тебя» row starts with one «Вишлисты близких» tile when someone's wishlist is saved: all people equal, no extra row.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
+import { Avatar } from '@/components/avatar';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { RangeSlider } from '@/components/range-slider';
 import { Button, Chip, Screen, Text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
+import { myReceivedWishlists, type ReceivedPerson } from '@/lib/gifts';
 import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
@@ -46,6 +51,14 @@ export default function CatalogScreen() {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
   const [forYou, setForYou] = useState<ListingCard[]>([]);
+  const { session } = useAuth();
+  const [people, setPeople] = useState<ReceivedPerson[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return setPeople([]);
+      myReceivedWishlists().then(setPeople).catch(() => undefined);
+    }, [session]),
+  );
   const { setHidden } = useTabBar();
   const barSpace = useTabBarSpace();
   const lift = useTabBarLift();
@@ -143,6 +156,28 @@ export default function CatalogScreen() {
             <Ionicons name="sparkles" size={18} color={colors.brand} />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.forYou}>
+            {people.length ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Вишлисты близких"
+                onPress={() => router.push({ pathname: '/likes', params: { tab: 'theirs' } })}
+                style={({ pressed }) => [styles.narrow, pressed && { opacity: 0.85 }]}>
+                <View style={styles.wishTile}>
+                  <View style={styles.stack}>
+                    {people.slice(0, 3).map((p, i) => (
+                      <View key={p.contact_id} style={[styles.stackItem, i > 0 && styles.stackShift]}>
+                        <Avatar path={p.avatar_path} name={p.name} size={38} />
+                      </View>
+                    ))}
+                  </View>
+                  <Text variant="label" style={styles.wishTitle}>Вишлисты{'\n'}близких · {people.length}</Text>
+                </View>
+                <View style={styles.wishLink}>
+                  <Text variant="label" tone="accent">Открыть</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+                </View>
+              </Pressable>
+            ) : null}
             {forYou.map((c) => (
               <View key={c.id} style={styles.narrow}>
                 <ListingTile card={c} source="catalog_for_you" compact />
@@ -309,6 +344,12 @@ const useStyles = makeStyles((colors) => ({
   between: { justifyContent: 'space-between' },
   forYou: { gap: 12, paddingRight: 18 },
   narrow: { width: 133 },
+  wishTile: { width: '100%', aspectRatio: 0.89, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 5 },
+  stack: { flexDirection: 'row' },
+  stackItem: { borderRadius: 21, borderWidth: 2, borderColor: colors.accentSoft },
+  stackShift: { marginLeft: -12 },
+  wishTitle: { textAlign: 'center' },
+  wishLink: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { paddingHorizontal: 18 },
   gridRow: { gap: 12, marginBottom: 21 },

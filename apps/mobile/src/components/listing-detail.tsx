@@ -347,7 +347,7 @@ export function ListingDetail({
         </Pressable>
       )}
       <Button
-        title={reported ? 'Жалоба отправлена' : soldOut ? 'Уже купили' : `Заказать · ${formatMoney(card.price_minor)}`}
+        title={reported ? 'Жалоба отправлена' : soldOut ? 'Нет в наличии' : `Заказать · ${formatMoney(card.price_minor)}`}
         disabled={blocked}
         onPress={onBuy}
         style={styles.buy}
