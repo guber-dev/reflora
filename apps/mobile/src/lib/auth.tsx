@@ -7,7 +7,9 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { Platform } from 'react-native';
 
 import { track } from './analytics';
+import { savePendingWishlist } from './gifts';
 import { attributePendingCode, rememberCode } from './pending-code';
+import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
 import { isTelegram, telegramInitData, telegramStartParam } from './telegram';
 
@@ -24,6 +26,9 @@ export type Profile = {
   referral_code: string;
   onboarding_status: 'pending' | 'completed' | 'skipped';
   accept_gifts: boolean;
+  /** Wishlist link shows the phone / birthday (migration 20261215090000; undefined before it). */
+  share_phone?: boolean;
+  share_birthday?: boolean;
   status: 'active' | 'blocked';
   created_at: string;
 };
@@ -118,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (event === 'SIGNED_IN') {
           const attributed = await attributePendingCode();
           if (attributed) track('referral_attributed');
+          await savePendingWishlist();
         }
       }, 0);
     });
@@ -128,14 +134,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (Platform.OS === 'web') {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: webRedirectTo() },
+        options: { redirectTo: webRedirectTo(), queryParams: { prompt: 'select_account' } },
       });
       if (error) throw error;
       return;
     }
+    // select_account: Google always shows the account list, so «Сменить аккаунт» can pick another one.
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo, skipBrowserRedirect: true },
+      options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
     });
     if (error) throw error;
     const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
@@ -182,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await dropPush();
     rememberSession(null);
     await supabase.auth.signOut();
   }, []);

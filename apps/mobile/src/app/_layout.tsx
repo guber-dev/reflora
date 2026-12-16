@@ -1,20 +1,25 @@
 import '@/global.css';
 
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PushBridge } from '@/components/push-bridge';
 import { TelegramBridge } from '@/components/telegram-bridge';
 import { ToastHost } from '@/components/toast-host';
+import { track } from '@/lib/analytics';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { HeartProvider } from '@/lib/heart';
 import { welcomeSeen } from '@/lib/onboarding';
 import { SellerModeProvider } from '@/lib/seller-mode';
+import { isTelegram } from '@/lib/telegram';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
+import { fontFiles } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -46,6 +51,21 @@ function RootStack() {
     welcomeSeen().then(setWelcomeDone);
   }, []);
 
+  // Launch metric for the admin («Пользователи» → «Запуски»): once auth is known, and again after 30+ minutes away.
+  useEffect(() => {
+    if (loading) return;
+    let away = 0;
+    track('app_open', { tg: isTelegram() });
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') away = Date.now();
+      else if (s === 'active' && away && Date.now() - away > 30 * 60000) {
+        away = 0;
+        track('app_open', { tg: isTelegram(), resumed: true });
+      }
+    });
+    return () => sub.remove();
+  }, [loading]);
+
   // First launch: benefit slides only. Preferences are filled in the profile.
   // Shared links, sign-in, legal pages and the admin are never interrupted.
   const top = segments[0] as string | undefined;
@@ -75,9 +95,11 @@ function RootStack() {
   return (
     <>
     <TelegramBridge />
+    <PushBridge />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="feed-filters" options={{ presentation: 'modal' }} />
       <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       <Stack.Screen name="s/[code]" />
@@ -97,7 +119,9 @@ function RootStack() {
       <Stack.Screen name="legal/delete-account" />
       <Stack.Screen name="link" />
       <Stack.Screen name="profile-edit" />
+      <Stack.Screen name="account" />
       <Stack.Screen name="wishlists" />
+      <Stack.Screen name="wishlist-edit" />
       <Stack.Screen name="recipients" />
     </Stack>
     <ToastHost />
@@ -107,6 +131,8 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  // Onest and Caveat (theme/tokens). Not awaited: text shows in the system font for a moment if they are late.
+  useFonts(fontFiles);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>

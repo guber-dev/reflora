@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -19,6 +19,8 @@ export default function ShopPaymentScreen() {
   const colors = useColors();
   const { seller } = useSellerMode();
   const { session, loading: authLoading } = useAuth();
+  // Inside the cabinet (/partner/payment) the sidebar is the way back.
+  const inCabinet = usePathname().startsWith('/partner');
   const [loaded, setLoaded] = useState(false);
   const [items, setItems] = useState<PaymentDetails[]>([]);
   const [previews, setPreviews] = useState<Record<string, string | null>>({});
@@ -130,11 +132,11 @@ export default function ShopPaymentScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={back} />
+        {inCabinet ? null : <Button title="Назад" variant="ghost" onPress={back} />}
       </View>
       <Text variant="title">Оплата от покупателей</Text>
       <Text tone="muted" style={styles.lead}>
-        Покупатель переводит деньги сразу вам по этому QR, без посредников и комиссии Flava. Потом прикладывает чек, а вы подтверждаете заказ в «Продажах».
+        Покупатель переводит деньги сразу вам по этому QR, без посредников и комиссии Flava. Потом прикладывает чек, а вы подтверждаете заказ в разделе «Заказы».
       </Text>
 
       {!editing ? (

@@ -3,352 +3,322 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flava для цветочных магазинов</title>
-<meta name="description" content="Flava: приложение, где покупатели в Бишкеке выбирают букеты и подарки свайпом. Загрузите свои букеты, получайте заказы и смотрите статистику. Комиссия с заказов 0%.">
-<meta name="theme-color" content="#0B0B0D">
+<title>Flava · цветы и подарки в Бишкеке</title>
+<meta name="description" content="Свайпай букеты, собирай вишлист и радуй близких с доставкой по Бишкеку. Адрес в вишлисте скрыт от дарителя, напоминания о важных датах.">
+<meta name="theme-color" content="#FFF1F3">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://flava.world/">
-<meta property="og:title" content="Flava для цветочных магазинов">
-<meta property="og:description" content="Покупатели свайпают букеты и подарки и покупают ваши. Комиссия с заказов 0%.">
+<meta property="og:title" content="Flava · цветы и подарки в Бишкеке">
+<meta property="og:description" content="Свайпай букеты, собирай вишлист и радуй близких с доставкой по городу.">
 <meta property="og:image" content="https://flava.world/l/icon.png">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/l/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0B0B0D;
-    --surface: #17171A;
-    --raised: #222226;
-    --border: #2D2D32;
-    --text: #FFFFFF;
-    --muted: #A1A1AA;
-    --faint: #6B6B74;
-    --accent: #FF2E63;
-    --accent-deep: #E8194F;
-    --wa: #25D366;
-    --radius: 24px;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-  a { color: inherit; }
-  img { display: block; max-width: 100%; }
-  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-  h1, h2, h3 { margin: 0; line-height: 1.12; letter-spacing: -0.02em; }
-  h1 { font-size: clamp(36px, 6.2vw, 64px); font-weight: 800; }
-  h2 { font-size: clamp(28px, 4.2vw, 44px); font-weight: 800; }
-  h3 { font-size: 20px; font-weight: 700; }
-  p { margin: 0; }
-  .accent { color: var(--accent); }
-  .muted { color: var(--muted); }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 14px; font-weight: 600; color: var(--muted);
-    padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
-  }
-  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: block; }
-
-  /* Header */
-  header { position: sticky; top: 0; z-index: 20; background: rgba(11,11,13,.82); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); border-bottom: 1px solid rgba(45,45,50,.6); }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  header img { height: 28px; width: auto; }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    min-height: 52px; padding: 0 24px; border-radius: 999px; border: 0;
-    font: inherit; font-weight: 700; font-size: 17px; text-decoration: none; cursor: pointer;
-    transition: transform .15s ease, background .15s ease;
-  }
-  .btn:active { transform: scale(.98); }
-  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 10px 30px -10px rgba(255,46,99,.7); }
-  .btn-primary:hover { background: var(--accent-deep); }
-  .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-  .btn-ghost:hover { background: var(--raised); }
-  .btn-sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
-  .btn svg { width: 22px; height: 22px; flex: none; }
-
-  /* Hero */
-  .hero { position: relative; padding: 56px 0 72px; overflow: hidden; }
-  .hero::before {
-    content: ""; position: absolute; inset: -20% -10% auto auto; width: 720px; height: 720px;
-    background: radial-gradient(closest-side, rgba(255,46,99,.30), rgba(255,46,99,0)); pointer-events: none;
-  }
-  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
-  .hero h1 { margin: 20px 0 20px; }
-  .hero .lead { font-size: 19px; color: var(--muted); max-width: 540px; }
-  .hero .lead b { color: var(--text); font-weight: 600; }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-  .hero-note { margin-top: 20px; font-size: 15px; color: var(--faint); display: flex; align-items: center; gap: 8px; }
-  .hero-note b { color: var(--text); }
-  .phones { position: relative; height: 600px; }
-  .phone {
-    position: absolute; width: 270px; border-radius: 38px; overflow: hidden;
-    border: 8px solid #1d1d21; background: #000;
-    box-shadow: 0 40px 80px -20px rgba(0,0,0,.8), 0 0 0 1px #2d2d32;
-  }
-  .phone img { width: 100%; height: auto; }
-  .phones .p1 { right: 150px; top: 30px; transform: rotate(-5deg); z-index: 2; }
-  .phones .p2 { right: -10px; top: 70px; transform: rotate(5deg); width: 250px; }
-
-  /* Sections */
-  section { padding: 88px 0; }
-  .sec-head { max-width: 720px; margin-bottom: 44px; }
-  .sec-head p { margin-top: 16px; font-size: 19px; color: var(--muted); }
-
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
-  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
-  .step .num {
-    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
-    background: rgba(255,46,99,.14); color: var(--accent); font-weight: 800; font-size: 20px; margin-bottom: 20px;
-  }
-  .step p { margin-top: 10px; color: var(--muted); }
-
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-  .split.rev .media { order: 2; }
-  .media { display: flex; justify-content: center; }
-  .media .phone { position: relative; width: 300px; transform: none; }
-  .list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 18px; }
-  .list li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: start; }
-  .list li svg { width: 28px; height: 28px; color: var(--accent); }
-  .list li b { display: block; font-weight: 700; }
-  .list li span { color: var(--muted); }
-
-  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; position: relative; }
-  .card .ico { width: 48px; height: 48px; border-radius: 16px; background: var(--raised); display: grid; place-items: center; margin-bottom: 20px; font-size: 24px; }
-  .card p { margin-top: 10px; color: var(--muted); }
-  .card.big { grid-column: span 2; background: linear-gradient(135deg, #2a0f18 0%, var(--surface) 60%); }
-  .tag { position: absolute; top: 24px; right: 24px; font-size: 13px; font-weight: 700; color: var(--accent); background: rgba(255,46,99,.14); padding: 4px 10px; border-radius: 999px; }
-
-  .cherry {
-    position: relative; overflow: hidden; border-radius: 32px; padding: 64px 48px;
-    background: radial-gradient(120% 140% at 100% 0%, #FF2E63 0%, #B3123F 45%, #3a0716 100%);
-    display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center;
-  }
-  .cherry .zero { font-size: clamp(96px, 17vw, 200px); font-weight: 800; line-height: .9; letter-spacing: -0.05em; }
-  .cherry h2 { font-size: clamp(26px, 3.6vw, 38px); }
-  .cherry p { margin-top: 14px; font-size: 19px; color: rgba(255,255,255,.85); max-width: 520px; }
-
-  .final { text-align: center; }
-  .final h2 { max-width: 760px; margin: 0 auto; }
-  .final p { margin: 18px auto 0; max-width: 560px; font-size: 19px; color: var(--muted); }
-  .final .cta-row { justify-content: center; }
-  .final .phone-num { margin-top: 16px; color: var(--faint); font-size: 15px; }
-  .final .phone-num a { color: var(--muted); }
-
-  footer { border-top: 1px solid var(--border); padding: 32px 0 120px; color: var(--faint); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center; }
-  footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  footer a { color: var(--muted); text-decoration: none; }
-  footer a:hover { color: var(--text); }
-
-  .sticky-cta { display: none; }
-
-  @media (max-width: 900px) {
-    .hero { padding: 36px 0 24px; }
-    .hero .wrap, .split { grid-template-columns: 1fr; gap: 40px; }
-    .split.rev .media { order: 0; }
-    .phones { height: 470px; max-width: 380px; width: 100%; margin: 0 auto; }
-    .phone { width: 210px; border-width: 6px; border-radius: 30px; }
-    .phones .p1 { right: auto; left: 0; top: 10px; }
-    .phones .p2 { right: 0; top: 50px; width: 195px; }
-    .media .phone { width: 260px; }
-    section { padding: 64px 0; }
-    .steps, .cards { grid-template-columns: 1fr; }
-    .card.big { grid-column: auto; }
-    .cherry { grid-template-columns: 1fr; padding: 44px 28px; gap: 16px; }
-    .sticky-cta {
-      display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(11,11,13,1) 60%, rgba(11,11,13,0));
-    }
-    .sticky-cta .btn { width: 100%; }
-    header .btn { display: none; }
-  }
-  @media (max-width: 380px) {
-    .phones { height: 420px; }
-    .phone { width: 185px; }
-    .phones .p2 { width: 172px; }
-  }
+:root{--ink:#191719;--muted:#807A7C;--line:#EFEBEC;--red:#E72138;--brand:#F32C41;--pale:#F8F6F6;--blush:#FFF1F3;--cream:#FFF9F6}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:Onest,system-ui,sans-serif;color:var(--ink);background:var(--cream);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;max-width:100%}
+.wrap{width:min(1180px,100% - 40px);margin:0 auto}
+.logo{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:27px;letter-spacing:-.04em;font-style:italic}
+.logo svg{height:36px;width:auto;color:var(--brand)}
+.pill{display:inline-flex;align-items:center;gap:12px;height:58px;padding:0 30px;border-radius:99px;font-weight:600;font-size:16.5px;transition:transform .15s,background .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill svg{width:19px;height:19px}
+.primary{background:var(--red);color:#fff}
+.primary:hover{background:#D91B30}
+.dark{background:var(--ink);color:#fff}
+.ghost{background:#fff;color:var(--ink);box-shadow:0 1px 0 var(--line) inset,0 0 0 1px var(--line) inset}
+/* hero */
+.landing{position:relative;background:linear-gradient(180deg,#FFF6F7 0%,#FFE9EC 100%);overflow:hidden}
+.topbar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;height:96px}
+.topbar nav{display:flex;gap:42px;font-weight:500;font-size:15.5px}
+.topbar nav a{position:relative;padding:6px 0}
+.topbar nav a:hover{color:var(--red)}
+.topbar .store{height:44px;padding:0 18px;font-size:14.5px;gap:8px}
+.topbar .store svg{width:18px;height:18px}
+.hero{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:40px;padding:10px 0 70px;min-height:760px}
+h1{font-weight:800;font-size:clamp(56px,8.2vw,118px);line-height:.93;letter-spacing:-.055em}
+h1 .first{display:flex;align-items:center;gap:6px}
+h1 .first img{width:.86em;height:auto;transform:rotate(8deg);filter:drop-shadow(0 18px 22px rgba(200,20,40,.28))}
+.lettering{display:block;width:min(430px,78%);margin:12px 0 0 6px;color:var(--red)}
+.lead{margin:28px 0 38px;font-size:19.5px;line-height:1.5;color:#4A4447;max-width:470px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.below{display:inline-flex;gap:8px;align-items:center;margin-top:56px;font-size:14px;color:var(--muted)}
+.device{position:relative;justify-self:center;width:340px}
+.phone{position:relative;width:340px;height:700px;border-radius:56px;background:#111;padding:11px;box-shadow:0 40px 80px -20px rgba(120,20,40,.35),0 0 0 2px #2b2b2b inset}
+.phone:before{content:"";position:absolute;top:22px;left:50%;width:104px;height:30px;margin-left:-52px;border-radius:20px;background:#000;z-index:2}
+.phone iframe,.phone .shot{width:100%;height:100%;border:0;border-radius:46px;background:#fff;object-fit:cover}
+.swipe{position:absolute;right:-150px;top:120px;font-family:Caveat,cursive;font-weight:700;font-size:30px;transform:rotate(-8deg);color:var(--ink);display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.swipe svg{width:96px;color:var(--ink);margin-right:30px}
+.garden img{position:absolute;pointer-events:none;user-select:none}
+.bloom{right:-150px;top:300px;width:560px;z-index:1}
+.bloom2{left:-190px;bottom:-120px;width:380px;opacity:.9;z-index:1}
+.petal{width:64px;animation:drift 9s ease-in-out infinite;z-index:1}
+.p1{left:5%;top:150px}.p2{left:41%;top:190px;width:46px;animation-delay:-3s}.p3{right:6%;top:120px;width:80px;animation-delay:-6s}.p4{left:36%;bottom:120px;width:70px;animation-delay:-2s}
+@keyframes drift{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(18px) rotate(14deg)}}
+/* features */
+.features{padding:110px 0 120px}
+.features .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.shot{position:relative;border-radius:34px;overflow:hidden;aspect-ratio:1/1.12;background:var(--pale)}
+.shot>img{width:100%;height:100%;object-fit:cover;animation:fade .5s ease}
+@keyframes fade{from{opacity:.2}to{opacity:1}}
+.notice{position:absolute;left:24px;bottom:30px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 18px 12px 12px;box-shadow:0 14px 34px rgba(0,0,0,.14)}
+.notice span{width:44px;height:44px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center}
+.notice span svg{width:24px;height:24px}
+.notice b{display:block;font-size:16px}.notice small{color:var(--muted);font-size:13px}
+.arrows{position:absolute;top:16px;right:16px;display:flex;gap:8px}
+.arrows button{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.arrows svg{width:20px;height:20px}
+h2{font-weight:800;font-size:clamp(44px,5.6vw,76px);line-height:.98;letter-spacing:-.05em}
+h2 .heart{width:.68em;color:var(--red);vertical-align:-.05em;margin-left:10px}
+.list{margin-top:46px}
+.item{border-bottom:1px solid #EADFE0}
+.item>button{width:100%;display:flex;align-items:center;gap:22px;padding:22px 0;text-align:left;font-weight:600;font-size:21px}
+.item>button small{color:var(--muted);font-size:13px;font-weight:500;width:18px}
+.item>button svg{margin-left:auto;width:20px;height:20px;color:var(--muted);transition:transform .2s}
+.item.on>button small,.item.on>button svg{color:var(--red)}
+.item.on>button svg{transform:rotate(90deg)}
+.item .body{display:none;padding:0 0 24px 40px;color:#5C5659;line-height:1.55;font-size:16px}
+.item.on .body{display:block}
+.item .body a{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--red);font-weight:600}
+.item .body a svg{width:17px;height:17px}
+.stores{display:flex;padding:4px;background:#ffffffac;border-radius:50px;border:1px solid #40233514;box-shadow:0 3px 9px #47111c03;backdrop-filter:blur(10px)}.stores a{display:inline-flex;align-items:center;gap:6px;height:39px;padding:0 17px;border-radius:28px;font-weight:550;font-size:15px;letter-spacing:-.035em;transition:background .25s,color .25s}.stores svg{width:18px;height:18px}.stores .ios{background:var(--ink);color:#fff}.stores .android:hover{background:#fae9e6}
+/* partners */
+.partners{padding:40px 0 120px}.partners .wrap{background:var(--ink);color:#fff;border-radius:48px;padding:72px 64px;position:relative;overflow:hidden}.partners .wrap:before{content:"";position:absolute;right:-120px;top:-140px;width:420px;height:420px;background:url(/l/peony.webp) center/contain no-repeat;opacity:.22;pointer-events:none}.p-head{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end;position:relative}.p-head h2{color:#fff;font-size:clamp(38px,4.4vw,62px)}.p-head p{color:#ffffffb3;font-size:17px;line-height:1.55}.tag{display:inline-block;padding:8px 14px;border-radius:99px;background:#ffffff14;color:#FFB3BD;font-size:14px;font-weight:600;margin-bottom:20px}.p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px;position:relative}.p-grid article{background:#ffffff0d;border:1px solid #ffffff14;border-radius:28px;padding:28px 24px}.p-grid .ic{width:46px;height:46px;border-radius:14px;background:var(--red);display:grid;place-items:center;margin-bottom:22px}.p-grid .ic svg{width:22px;height:22px}.p-grid h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;margin-bottom:10px}.p-grid p{color:#ffffffa6;font-size:15px;line-height:1.5}.p-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:44px;position:relative}.p-cta .ghost{background:transparent;color:#fff;box-shadow:0 0 0 1px #ffffff40 inset}.hand{font-family:Caveat,cursive;font-weight:700;font-size:28px;color:#FFB3BD;transform:rotate(-4deg);margin-left:10px}
+/* faq */
+.faq{background:#fff;border-radius:48px 48px 0 0;padding:110px 0 120px}
+.faq .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px}
+.faq h2 img{display:inline-block;width:.8em;vertical-align:-.1em;margin-left:12px}
+.q{border-bottom:1px solid var(--line)}
+.q>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;text-align:left;font-weight:600;font-size:18px}
+.q>button span{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:400;transition:transform .2s}
+.q.on>button span{transform:rotate(45deg);background:var(--ink);color:#fff;border-color:var(--ink)}
+.q p{display:none;padding:0 50px 24px 0;color:#5C5659;line-height:1.6}
+.q.on p{display:block}
+.q p a{color:var(--red);font-weight:600}
+/* final */
+.final{position:relative;background:linear-gradient(180deg,#FFF1F3,#FFE2E7);overflow:hidden;text-align:center;padding:120px 0 0}
+.final h2{font-size:clamp(64px,10vw,150px);position:relative;z-index:2}
+.final .note{font-family:Caveat,cursive;font-weight:700;color:var(--red);font-size:clamp(36px,4.4vw,58px);transform:rotate(-4deg);margin:2px 0 44px;position:relative;z-index:2}
+.final .pill{position:relative;z-index:2}
+.final .bloom3{position:absolute;left:-90px;top:-10px;width:420px;z-index:1}
+.final .petal5{position:absolute;right:9%;top:240px;width:130px;transform:rotate(-24deg);z-index:1}
+.foot{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:110px;padding:26px 0 34px;border-top:1px solid rgba(25,23,25,.1);font-size:14px;color:#5C5659}
+.foot .logo{font-size:22px;color:var(--ink)}.foot .logo svg{height:29px;width:auto}
+.foot nav{display:flex;gap:24px}
+.foot a:hover{color:var(--red)}
+@media (max-width:980px){
+  .topbar nav{display:none}
+  .hero{grid-template-columns:1fr;text-align:left;min-height:0;padding-bottom:60px}
+  .device{width:300px;margin-top:10px}
+  .phone{width:300px;height:620px;border-radius:50px}
+  .phone iframe,.phone .shot{border-radius:40px}
+  .swipe,.p2,.p4{display:none}
+  .bloom{width:340px;right:-140px;top:auto;bottom:240px}
+  .features .wrap,.faq .wrap{grid-template-columns:1fr;gap:40px}
+  .p-head{grid-template-columns:1fr;gap:20px}.p-grid{grid-template-columns:1fr 1fr}.partners .wrap{padding:56px 32px;border-radius:36px}
+  .features,.faq{padding:80px 0}
+  .final .bloom3{width:240px;left:-80px;top:auto;bottom:60px;opacity:.85}
+  .final .petal5{display:none}
+  .foot{flex-direction:column;margin-top:80px}
+}
+@media (max-width:520px){
+  .topbar{height:76px}
+  .stores a{padding:0 12px;font-size:14px;height:36px}
+  .p-grid{grid-template-columns:1fr}.partners .wrap{padding:44px 22px}.hand{margin-left:0}
+  .lead{font-size:17px}
+  .pill{height:54px;padding:0 24px}
+  .notice{left:14px;right:14px;bottom:16px}
+}
+@media (prefers-reduced-motion:reduce){.petal{animation:none}html{scroll-behavior:auto}}
+.social{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:48px;position:relative;z-index:2}.social a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid rgba(127,127,127,.25);font-size:14px;font-weight:600;text-decoration:none;color:inherit}.social a[hidden]{display:none}.social a:hover{color:var(--red,#E72138);border-color:currentColor}.social svg{width:18px;height:18px}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="wrap">
-    <a href="/" aria-label="Flava"><img src="/l/logo.png" alt="flava" width="94" height="28"></a>
-    <a class="btn btn-primary btn-sm js-wa" href="https://wa.me/996551565382">Подключить магазин</a>
+<main class="landing" id="home">
+  <div class="garden" aria-hidden="true">
+    <img class="bloom" src="/l/peony.webp" alt="" fetchpriority="low">
+    <img class="petal p1" src="/l/petal1.webp" alt="">
+    <img class="petal p2" src="/l/petal3.webp" alt="">
+    <img class="petal p3" src="/l/petal2.webp" alt="">
+    <img class="petal p4" src="/l/petal4.webp" alt="">
   </div>
-</header>
-
-<main>
-  <div class="hero">
-    <div class="wrap">
-      <div>
-        <span class="eyebrow"><i></i>Для цветочных магазинов Бишкека</span>
-        <h1>Покупатели листают букеты <span class="accent">и покупают ваши</span></h1>
-        <p class="lead">Flava: приложение, где люди свайпают букеты и подарки. Нравится букет: свайп вправо, хотите купить: свайп вверх. <b>Загрузите свои букеты, а покупатели найдут вас сами.</b></p>
-        <div class="cta-row">
-          <a class="btn btn-primary js-wa" href="https://wa.me/996551565382">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.03c-.25.69-1.44 1.33-1.98 1.38-.51.05-.99.24-3.32-.69-2.8-1.1-4.58-3.97-4.72-4.15-.14-.18-1.12-1.49-1.12-2.85 0-1.35.71-2.02.96-2.29.25-.28.55-.35.73-.35l.53.01c.17.01.4-.06.62.48.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.18-.14.3-.28.46-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.92 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.6-.07.16-.18.69-.81.88-1.08.18-.28.37-.23.62-.14.25.09 1.6.76 1.87.9.28.14.46.21.53.32.07.12.07.67-.18 1.36Z"/></svg>
-            Подключить магазин
-          </a>
-          <a class="btn btn-ghost" href="#how">Как это работает</a>
-        </div>
-        <p class="hero-note">🍒 Комиссия с заказов: <b>0%</b></p>
+  <header class="wrap topbar">
+    <a href="#home" class="logo" aria-label="Flava, в начало"><svg viewBox="13.2 6.3 73.6 86.9" aria-hidden="true"><g transform="translate(0 -0.68) scale(1)" fill="currentColor"><g transform="rotate(7 50 50)"><g transform="translate(0 5.1) scale(1)"><g><path d="M18.4 58.4 H45.8 V85.6 H26.6 Q18.4 85.6 18.4 77.4Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M18.4 58.4 H45.8 V85.6 H26.6 Q18.4 85.6 18.4 77.4Z" /></g></g><g transform="translate(0 -5.2) scale(1)"><g transform="rotate(-8 50 50)"><g><path d="M13.8 52.7 V45.8 Q13.8 38 21.6 38 H45.8 V52.7 Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M13.8 52.7 V45.8 Q13.8 38 21.6 38 H45.8 V52.7 Z" /></g></g><g><path d="M50 34 C39 27 40.6 15 48.7 8.3 Q50 7 51.3 8.3 C59.4 15 61 27 50 34Z" /><path d="M40.9 33.5 C27.4 35.1 19.3 28 17.5 17.7 C29.1 17.6 37.8 20.8 40.9 33.5Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M40.9 33.5 C27.4 35.1 19.3 28 17.5 17.7 C29.1 17.6 37.8 20.8 40.9 33.5Z" /></g></g></g></g></g></g></g></svg>Flava</a>
+    <nav>
+      <a href="#features">Возможности</a>
+      <a href="#partners">Магазинам</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <div class="stores" aria-label="Скачать Flava">
+<a class="ios" href="https://apps.apple.com/app/id6841113547" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 1c.1 1.3-.5 2.7-1.3 3.6-.8.9-2.2 1.6-3.5 1.5-.17-1.2.45-2.7 1.31-3.59C14 1.57 15.4 1 16.6 1Zm4.12 15.99c-.39 1.14-.61 1.65-1.38 2.82-1.05 1.59-2.41 3.55-4.07 3.15-1.46-.35-1.68-.86-3.32-.86-1.68 0-2.2.86-3.57.89-1.61.04-2.86-1.71-3.91-3.31-2.94-4.43-3.28-9.64-1.46-11.66C4.3 6.48 5.86 6.03 7.24 6.03c1.46 0 2.4.78 3.97.78 1.5 0 2.35-.79 4.02-.79 1.64 0 3.26.76 4.31 2.12-3.7 2.3-2.98 7.23 1.18 8.85Z"/></svg>iOS</a>
+<!-- Android: пока Google Play не опубликован, ведёт на веб-версию; после публикации поставить https://play.google.com/store/apps/details?id=me.reflora.app -->
+<a class="android" href="https://app.flava.world" target="_blank" rel="noopener" title="Скоро в Google Play, пока работает в браузере"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.87 3.23A11.5 11.5 0 0 0 12 8.1c-1.77 0-3.43.38-4.91 1.05L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48C3.4 11.12 1.33 14.16 1 17.7h22c-.33-3.54-2.4-6.58-5.4-8.22ZM7 15.25a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Android</a>
+</div>
+  </header>
+  <div class="wrap hero">
+    <div>
+      <h1>
+        <span class="first">Цветы <img src="/l/heart3d.webp" alt="" width="100" height="100"></span>
+        <span>и подарки</span>
+        <svg viewBox="0 0 462 147" class="lettering" role="img" aria-label="в Бишкеке" fill="none" stroke="currentColor" stroke-width="8.6" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-4,230,70)"><path d="M16 91C40 72 63 43 54 37 41 28 3 99 22 106 37 112 63 86 53 79 48 75 36 80 28 84"/><path d="M134 19Q102 64 92 102M102 75C126 55 160 46 154 69 146 96 95 111 99 96"/><path stroke-width="8" d="M99 34C113 19 163 14 198 12"/><path d="M180 57C165 79 152 111 173 95Q187 84 202 60C196 74 178 112 210 89"/><path d="M229 58C212 83 201 110 224 91Q238 79 249 61C242 74 226 106 247 94Q257 88 272 62C255 92 254 111 282 89"/><path d="M305 56Q290 80 284 100M297 80C316 74 312 52 331 57M297 80C318 70 298 117 331 87"/><path d="M331 83C358 78 368 49 349 57C330 65 313 119 363 89"/><path d="M384 57Q370 81 363 100M375 80C394 77 396 51 411 58M375 80C399 69 378 115 412 88"/><path d="M412 84C446 75 449 47 432 55C411 64 392 123 452 83"/><path fill="currentColor" stroke="none" d="M86 134c54-20 260-31 355-17 8 1 9 4 3 4-106-6-260 3-351 19-8 1-12-3-7-6Z"/></g></svg>
+      </h1>
+      <p class="lead">Свайпай букеты, собирай вишлист и радуй близких с доставкой по городу</p>
+      <div class="actions">
+        <a class="pill primary" href="https://app.flava.world">Выбрать букет <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+        <a class="pill ghost" href="https://apps.apple.com/app/id6841113547">Скачать для iPhone</a>
       </div>
-      <div class="phones" aria-hidden="true">
-        <div class="phone p1"><img src="/l/feed.webp" alt="" width="630" height="1357" fetchpriority="high"></div>
-        <div class="phone p2"><img src="/l/stats.webp" alt="" width="630" height="1228"></div>
+      <a class="below" href="#features"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Листай ниже</a>
+    </div>
+    <div class="device">
+      <div class="phone">
+        <iframe src="https://app.flava.world/" title="Flava: лента букетов" loading="eager" allow="clipboard-write"></iframe>
       </div>
+      <div class="swipe" aria-hidden="true">Свайпни!<svg viewBox="0 0 105 58" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"><path d="M95 4C90 14 71 27 57 24 44 20 55 9 63 16S57 51 6 44M19 35 5 44l13 11"/></svg></div>
     </div>
   </div>
-
-  <section id="how">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>Как это работает</h2>
-        <p>Три шага от фото букета до денег на вашей карте.</p>
-      </div>
-      <div class="steps">
-        <div class="step">
-          <div class="num">1</div>
-          <h3>Загружаете букет</h3>
-          <p>Фото с телефона, цена и состав. Отмечаете, есть ли доставка или самовывоз. Это занимает пару минут.</p>
-        </div>
-        <div class="step">
-          <div class="num">2</div>
-          <h3>Покупатели его видят</h3>
-          <p>Букет попадает в ленту и в каталог. Фильтры по цветам, цене и поводу приводят тех, кто ищет именно такой букет.</p>
-        </div>
-        <div class="step">
-          <div class="num">3</div>
-          <h3>Получаете заказ</h3>
-          <p>Покупатель платит вам напрямую по вашему QR. Деньги сразу у вас, без посредников. Детали обсуждаете в WhatsApp или Telegram.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap split">
-      <div class="media"><div class="phone"><img src="/l/listing.webp" alt="Карточка букета в Flava" width="630" height="1357" loading="lazy"></div></div>
-      <div>
-        <h2>Загрузить букет проще, чем выложить пост</h2>
-        <ul class="list">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Снимаете на телефон</b><span>Профессиональная съёмка не нужна. Покупатели любят живые фото.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Указываете цену и скидку</b><span>Впишите старую цену, и Flava сама покажет процент скидки.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Отмечаете цветы и повод</b><span>Розы, пионы, на день рождения. По этим отметкам вас находят в каталоге.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Букет появляется в ленте</b><span>После того как модератор проверит букет.</span></div></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap split rev">
-      <div class="media"><div class="phone"><img src="/l/stats.webp" alt="Статистика магазина в Flava" width="630" height="1228" loading="lazy"></div></div>
-      <div>
-        <h2>Видите, какие букеты продают</h2>
-        <p class="muted" style="margin-top:16px;font-size:19px">Вся статистика в одном экране. Больше не нужно гадать, что нравится покупателям.</p>
-        <ul class="list">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Просмотры и показы</b><span>Сколько людей увидели букет в ленте и сколько открыли его.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><div><b>Избранное</b><span>Сколько человек сохранили букет. Это ваши будущие заказы.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><div><b>Заказы и выручка</b><span>Сколько заказов пришло через Flava и на какую сумму.</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 15.1 8.3 22 9.3l-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg><div><b>Популярные букеты</b><span>Видите хиты и делаете больше таких.</span></div></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>Почему покупатели возвращаются</h2>
-        <p>Flava сделана так, чтобы цветы покупали не раз в год, а по любому поводу.</p>
-      </div>
-      <div class="cards">
-        <div class="card big">
-          <div class="ico">💘</div>
-          <h3>Избранное по ссылке</h3>
-          <p>Девушка сохраняет букеты, которые ей нравятся, и отправляет ссылку. Парню не нужно угадывать: он открывает список и заказывает. Букет точно понравится, а вы получаете заказ.</p>
-        </div>
-        <div class="card">
-          <div class="ico">👆</div>
-          <h3>Свайпай букеты и подарки</h3>
-          <p>Листать букеты приятно, поэтому в Flava заходят просто посмотреть. Каждый свайп подстраивает ленту под вкус покупателя.</p>
-        </div>
-        <div class="card">
-          <div class="ico">✅</div>
-          <h3>Знак проверки</h3>
-          <p>Мы проверяем каждый магазин. Покупатели видят синюю галочку и спокойно платят.</p>
-        </div>
-        <div class="card">
-          <span class="tag">Скоро</span>
-          <div class="ico">🔔</div>
-          <h3>Напоминания о датах</h3>
-          <p>День рождения мамы, годовщина. Flava напомнит заранее и покажет подходящие букеты.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section style="padding-top:24px">
-    <div class="wrap">
-      <div class="cherry">
-        <div class="zero">0%</div>
-        <div>
-          <h2>И вишенка на торте 🍒</h2>
-          <p>Комиссия с заказов: ноль. Сколько стоит букет, столько вы и получаете. Покупатель платит напрямую вам.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="final">
-    <div class="wrap">
-      <h2>Покажите свои букеты <span class="accent">тем, кто ищет цветы</span></h2>
-      <p>Напишите нам в WhatsApp. Поможем создать магазин и загрузить первые букеты.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary js-wa" href="https://wa.me/996551565382">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.450 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.950 6.45 17.5 2 12.04 2Zm5.8 14.03c-.25.69-1.44 1.33-1.98 1.38-.51.05-.99.24-3.32-.69-2.8-1.1-4.58-3.970-4.72-4.15-.14-.18-1.12-1.49-1.12-2.85 0-1.35.71-2.02.96-2.29.25-.28.55-.35.73-.35l.53.01c.17.01.4-.06.62.48.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.18-.14.3-.28.46-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.92 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.6-.07.16-.18.69-.81.88-1.08.18-.28.37-.23.62-.14.25.09 1.6.76 1.87.9.28.14.46.21.53.32.07.12.07.67-.18 1.36Z"/></svg>
-          Написать в WhatsApp
-        </a>
-      </div>
-      <p class="phone-num">или по номеру <a class="js-wa" href="https://wa.me/996551565382">+996 551 565 382</a></p>
-    </div>
-  </section>
 </main>
 
-<footer>
+<section class="features" id="features">
   <div class="wrap">
-    <span>© 2026 Flava</span>
+    <div class="shot">
+      <img id="f-img" src="/l/life0.webp" alt="Девушка с охапкой розовых пионов" loading="lazy">
+      <div class="arrows">
+        <button type="button" data-step="-1" aria-label="Предыдущая возможность"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" data-step="1" aria-label="Следующая возможность"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="notice"><span id="f-icon"></span><div><b id="f-ping"></b><small id="f-line"></small></div></div>
+    </div>
+    <div>
+      <h2>Всё по любви<svg class="heart" viewBox="0 0 94 89" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 78C34 64-7 12 17 9 32 6 38 38 39 45 51 19 73 1 84 16 100 37 42 74 35 80"/></svg></h2>
+      <div class="list" id="f-list"></div>
+    </div>
+  </div>
+</section>
+
+<section class="partners" id="partners">
+<div class="wrap">
+<div class="p-head">
+<div>
+<span class="tag">Для магазинов и флористов</span>
+<h2>Продавайте букеты<br>тем, кто их уже хочет</h2>
+</div>
+<p>Flava показывает ваши букеты покупателям Бишкека по их вкусу. Заказы, оплата по QR и статистика в одном кабинете</p>
+</div>
+<div class="p-grid">
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><h3>Ваш букет видят те, кому он нравится</h3><p>Каждый свайп рассказывает Flava о вкусе покупателя. Лента подбирает похожие букеты, и ваши цветы попадают к людям, которые ищут именно такие</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2zM12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg></span><h3>Вишлисты приводят покупателей снова</h3><p>Покупатели сохраняют ваши букеты в вишлист и делятся им с близкими. Друзья дарят то, что уже выбрано, а напоминания о важных датах возвращают покупателя к вам</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><h3>Точно в желание</h3><p>Даритель не гадает: он видит, какой именно букет хочет человек. Меньше сомнений при заказе, больше радости при вручении, а точный адрес получаете только вы</p></article>
+<article><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><h3>Оплата по QR и статистика</h3><p>Покупатель платит переводом по вашему QR, вы подтверждаете оплату в кабинете. Там же видно просмотры, сердечки и продажи каждого букета</p></article>
+</div>
+<div class="p-cta">
+<a class="pill primary" href="https://partner.flava.world">Подключить магазин <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<a class="pill ghost" href="/shops">Как это работает</a>
+<span class="hand">Регистрация за пару минут</span>
+</div>
+</div>
+</section>
+
+<section class="faq" id="faq">
+  <div class="wrap">
+    <h2>На всякий<br>случай<img src="/l/petal3.webp" alt="" loading="lazy"></h2>
+    <div id="faq-list"></div>
+  </div>
+</section>
+
+<footer class="final">
+  <img class="bloom3" src="/l/peony.webp" alt="" loading="lazy">
+  <img class="petal5" src="/l/petal2.webp" alt="" loading="lazy">
+  <h2>Просто так</h2>
+  <p class="note">Тоже отличный повод</p>
+  <a class="pill dark" href="https://app.flava.world">Выбрать подарок <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+  <div class="social" aria-label="Flava в соцсетях">
+      <a href="https://www.instagram.com/flava_app/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><span>Instagram</span></a>
+      <a href="https://wa.me/996551565382" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.24 8.24 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29Z"/></svg><span>WhatsApp</span></a>
+      <a href="https://www.tiktok.com/@flava_app" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2c.3 2.4 1.7 3.9 4.1 4.1v3a7.3 7.3 0 0 1-4-1.2v6.3A6.2 6.2 0 1 1 10.5 8v3.1a3.1 3.1 0 1 0 3.1 3.1V2h3Z"/></svg><span>TikTok</span></a>
+      <a href="https://apps.apple.com/app/id6841113547" target="_blank" rel="noopener" aria-label="Скачать в App Store"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 1c.1 1.3-.5 2.7-1.3 3.6-.8.9-2.2 1.6-3.5 1.5-.17-1.2.45-2.7 1.31-3.59C14 1.57 15.4 1 16.6 1Zm4.12 15.99c-.39 1.14-.61 1.65-1.38 2.82-1.05 1.59-2.41 3.55-4.07 3.15-1.46-.35-1.68-.86-3.32-.86-1.68 0-2.2.86-3.57.89-1.61.04-2.86-1.71-3.91-3.31-2.94-4.43-3.28-9.64-1.46-11.66C4.3 6.48 5.86 6.03 7.24 6.03c1.46 0 2.4.78 3.97.78 1.5 0 2.35-.79 4.02-.79 1.64 0 3.26.76 4.31 2.12-3.7 2.3-2.98 7.23 1.18 8.85Z"/></svg><span>App Store</span></a>
+      <!-- Android: switch on when the Google Play listing is live (remove «hidden», put the real link) -->
+      <a class="android" href="https://play.google.com/store/apps/details?id=me.reflora.app" target="_blank" rel="noopener" aria-label="Скачать в Google Play" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 2.2 13.3 12l-9.7 9.8c-.36-.2-.6-.6-.6-1.1V3.3c0-.5.24-.9.6-1.1Zm10.8 10.9 2.5 2.5-11.3 6.4 8.8-8.9Zm3.6-3.6 3 1.7c.8.5.8 1.6 0 2.1l-3 1.7-2.7-2.9 2.7-2.6ZM5.6 2l11.3 6.4-2.5 2.5L5.6 2Z"/></svg><span>Google Play</span></a>
+    </div>
+  <div class="wrap foot">
+    <a href="#home" class="logo" aria-label="Flava, в начало"><svg viewBox="13.2 6.3 73.6 86.9" aria-hidden="true"><g transform="translate(0 -0.68) scale(1)" fill="currentColor"><g transform="rotate(7 50 50)"><g transform="translate(0 5.1) scale(1)"><g><path d="M18.4 58.4 H45.8 V85.6 H26.6 Q18.4 85.6 18.4 77.4Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M18.4 58.4 H45.8 V85.6 H26.6 Q18.4 85.6 18.4 77.4Z" /></g></g><g transform="translate(0 -5.2) scale(1)"><g transform="rotate(-8 50 50)"><g><path d="M13.8 52.7 V45.8 Q13.8 38 21.6 38 H45.8 V52.7 Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M13.8 52.7 V45.8 Q13.8 38 21.6 38 H45.8 V52.7 Z" /></g></g><g><path d="M50 34 C39 27 40.6 15 48.7 8.3 Q50 7 51.3 8.3 C59.4 15 61 27 50 34Z" /><path d="M40.9 33.5 C27.4 35.1 19.3 28 17.5 17.7 C29.1 17.6 37.8 20.8 40.9 33.5Z" /><g transform="translate(100 0) scale(-1 1)"><path d="M40.9 33.5 C27.4 35.1 19.3 28 17.5 17.7 C29.1 17.6 37.8 20.8 40.9 33.5Z" /></g></g></g></g></g></g></g></svg>Flava</a>
+    <span>Бишкек · Кыргызстан</span>
     <nav>
-      <a href="/legal/privacy">Политика конфиденциальности</a>
-      <a href="mailto:support@flava.world">support@flava.world</a>
+      <a href="/shops">Для магазинов</a>
+      <a href="https://app.flava.world/legal/privacy">Конфиденциальность</a>
+      <a href="#home">Наверх ↑</a>
     </nav>
   </div>
 </footer>
 
-<div class="sticky-cta"><a class="btn btn-primary js-wa" href="https://wa.me/996551565382">Подключить магазин</a></div>
-
 <script>
-  // Prefill the WhatsApp message so the shop doesn't have to think what to write.
-  (function () {
-    var text = encodeURIComponent('Здравствуйте! Хочу подключить свой цветочный магазин к Flava.');
-    var links = document.querySelectorAll('.js-wa');
-    for (var i = 0; i < links.length; i++) {
-      links[i].href = 'https://wa.me/996551565382?text=' + text;
-      links[i].target = '_blank';
-      links[i].rel = 'noopener';
-    }
-  })();
+(function () {
+  var icons = {
+    heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    date: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>'
+  };
+  var arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+  var chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>';
+  var features = [
+    { name: 'Свайпы и подборки', text: 'Смахни вправо, если букет нравится. Flava запомнит твой вкус и подберёт похожие цветы. А если уже знаешь, что искать, загляни в каталог', cta: 'Открыть каталог', href: 'https://app.flava.world/catalog', img: '/l/life0.webp', alt: 'Девушка с охапкой розовых пионов', icon: 'heart', ping: 'Добавлено в вишлист', line: 'Пионы · магазин в Бишкеке' },
+    { name: 'Вишлист со скрытым адресом', text: 'Отправь близкому человеку ссылку на свои желания. Он выберет подарок, а адрес для доставки получит только магазин', cta: 'Собрать вишлист', href: 'https://app.flava.world/likes', img: '/l/life1.webp', alt: 'Девушка получила красные розы от любимого человека', icon: 'lock', ping: 'Адрес скрыт', line: 'Дарителю виден только город' },
+    { name: 'Близкие и важные даты', text: 'Запиши день рождения мамы, ваше первое свидание или любой другой повод. Flava напомнит заранее, а сохранённые контакты ускорят заказ', cta: 'Добавить свою дату', href: 'https://app.flava.world/dates', img: '/l/life2.webp', alt: 'Мама отмечает день рождения с цветами и тортом', icon: 'date', ping: 'Через три дня', line: 'День рождения мамы' },
+    { name: 'От заказа до двери', text: 'Добавь открытку, выбери удобное время доставки и следи за заказом. История покупок и помощь всегда под рукой', cta: 'Мои заказы', href: 'https://app.flava.world/orders', img: '/l/life3.webp', alt: 'Передача букета с красной лентой', icon: 'box', ping: 'Подарок доставлен', line: 'Бишкек · только что' }
+  ];
+  var faq = [
+    ['Как заказать цветы?', 'Выбери букет в ленте или каталоге и нажми «Заказать». Укажи, когда доставить, добавь открытку и оплати переводом по QR магазина. Магазин подтвердит оплату и соберёт букет'],
+    ['Как подарить букет, если я не знаю адрес?', 'Попроси у человека ссылку на его вишлист. Выбери там подарок и оформи заказ: ты увидишь только город, а точный адрес получит магазин'],
+    ['Как поделиться своими желаниями?', 'Свайпай вправо или нажимай сердечко в каталоге. Во вкладке «Вишлист» нажми «Намекни о подарке» и отправь ссылку. Адрес доставки при этом останется скрытым'],
+    ['Как оплатить и отследить заказ?', 'Оплата идёт напрямую магазину по его QR, после перевода нажми «Я оплатил». Статус заказа во вкладке «Заказы». Если сюрприз готовят для тебя, загляни в «Заказы» → «Мне»'],
+    ['Как не забыть про годовщину?', 'В профиле открой «Даты и напоминания». Укажи повод и дату, выбери, за сколько дней напомнить, и включи ежегодный повтор. Flava пришлёт уведомление заранее'],
+    ['У меня цветочный магазин. Как продавать через Flava?', 'Откройте кабинет <a href="https://partner.flava.world">partner.flava.world</a>, войдите через Google или Apple и зарегистрируйте магазин. Добавьте QR для оплаты и загрузите букеты: покупатели увидят их в ленте и каталоге'],
+['Где скачать Flava?', 'Для iPhone есть приложение в <a href="https://apps.apple.com/app/id6841113547">App Store</a>. Версия для Android скоро появится в Google Play, а пока Flava работает в браузере: <a href="https://app.flava.world">app.flava.world</a>']
+  ];
+  var slide = 0;
+  var list = document.getElementById('f-list');
+  function render() {
+    var f = features[slide];
+    var img = document.getElementById('f-img');
+    img.src = f.img; img.alt = f.alt;
+    img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+    document.getElementById('f-icon').innerHTML = icons[f.icon];
+    document.getElementById('f-ping').textContent = f.ping;
+    document.getElementById('f-line').textContent = f.line;
+    list.innerHTML = features.map(function (x, i) {
+      return '<div class="item' + (i === slide ? ' on' : '') + '"><button type="button" data-i="' + i + '" aria-expanded="' + (i === slide) + '"><small>0' + (i + 1) + '</small>' + x.name + chevron + '</button>' +
+        '<div class="body"><p>' + x.text + '</p><a href="' + x.href + '">' + x.cta + arrow + '</a></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]');
+    if (b) { slide = +b.dataset.i; render(); }
+  });
+  document.querySelectorAll('.arrows button').forEach(function (b) {
+    b.addEventListener('click', function () { slide = (slide + features.length + +b.dataset.step) % features.length; render(); });
+  });
+  render();
+  features.forEach(function (f) { var i = new Image(); i.src = f.img; });
+
+  var fl = document.getElementById('faq-list');
+  fl.innerHTML = faq.map(function (q, i) {
+    return '<div class="q"><button type="button" aria-expanded="false" data-q="' + i + '">' + q[0] + '<span>+</span></button><p>' + q[1] + '</p></div>';
+  }).join('');
+  fl.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-q]');
+    if (!b) return;
+    var item = b.parentElement, open = !item.classList.contains('on');
+    fl.querySelectorAll('.q').forEach(function (q) { q.classList.remove('on'); q.firstChild.setAttribute('aria-expanded', 'false'); });
+    if (open) { item.classList.add('on'); b.setAttribute('aria-expanded', 'true'); }
+  });
+})();
 </script>
 </body>
 </html>

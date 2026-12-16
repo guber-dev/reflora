@@ -1,17 +1,24 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/avatar';
 import { BouquetPhoto } from '@/components/bouquet-photo';
+import { ChoiceRow, placeIcon } from '@/components/choice-row';
+import { PhoneInput, phoneValid, phoneValue } from '@/components/phone-input';
 import { SellerContact } from '@/components/seller-contact';
-import { Button, backButtonStyle, Chip, Input, Screen, Text } from '@/components/ui';
+import { ShopLocation } from '@/components/shop-location';
+import { Toggle } from '@/components/toggle';
+import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
-import { addAddress, createOrder, myAddresses, orderErrorText } from '@/lib/orders';
-import { getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
+import { addAddress, bishkekDay, createOrder, DELIVERY_SLOTS, myAddresses, orderErrorText, slotTime } from '@/lib/orders';
+import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -21,7 +28,7 @@ export default function CheckoutScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, loading: authLoading } = useAuth();
+  const { session, profile, loading: authLoading } = useAuth();
   const [card, setCard] = useState<ListingCard | null>(null);
   const [mode, setMode] = useState<'pickup' | 'delivery_buyer'>('pickup');
   // Gift: deliver to another person (a saved contact, a new one, or the owner of a shared wishlist whose address stays hidden).
@@ -29,6 +36,7 @@ export default function CheckoutScreen() {
   const [gift, setGift] = useState(!!giftCtx);
   const [contacts, setContacts] = useState<GiftContact[]>([]);
   const [contactId, setContactId] = useState<string | null>(null);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [fromWishlist, setFromWishlist] = useState(!!giftCtx);
   const [gName, setGName] = useState('');
   const [gPhone, setGPhone] = useState('');
@@ -41,7 +49,16 @@ export default function CheckoutScreen() {
   const [newLine, setNewLine] = useState('');
   const [cardNote, setCardNote] = useState('');
   const [comment, setComment] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(false);
+  /** Shop address for pickup: shown right here (it is public on the shop page anyway). */
+  const [shop, setShop] = useState<{ address: string | null; map_url: string | null } | null>(null);
+  /** null = as soon as possible; otherwise day offset (0 today) and the slot's start hour in Bishkek. */
+  const [when, setWhen] = useState<{ day: number; hour: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Slots are filtered against the time the screen opened; the final check happens when the order is sent.
+  const [openedAt] = useState(() => Date.now());
+  const pickDeliveryAt = () => (when && slotTime(when.day, when.hour).getTime() > Date.now() ? slotTime(when.day, when.hour) : null);
   const [error, setError] = useState<string | null>(null);
   // The shop has not added its own QR yet: the buyer arranges payment in a chat with the shop.
   const [chatShop, setChatShop] = useState<{ name: string; whatsapp: string | null; telegram: string | null } | null>(null);
@@ -55,8 +72,17 @@ export default function CheckoutScreen() {
     fetchListing(id!).then((c) => {
       setCard(c);
       if (c && !c.pickup_available && c.delivery_available) setMode('delivery_buyer');
+      if (c && !c.is_anonymous) {
+        supabase
+          .from('sellers')
+          .select('address, map_url')
+          .eq('id', c.seller_id)
+          .maybeSingle()
+          .then(({ data }) => setShop((data as { address: string | null; map_url: string | null } | null) ?? null));
+      }
     });
     myGiftContacts().then(setContacts).catch(() => undefined);
+    contactAvatars().then(setAvatars).catch(() => undefined);
     myAddresses().then((a) => {
       setAddresses(a);
       if (a[0]) setAddressId(a[0].id);
@@ -73,6 +99,9 @@ export default function CheckoutScreen() {
     );
   }
 
+  const picked = contacts.find((c) => c.id === contactId) ?? null;
+  /** Gift to a wishlist owner: opened from their link, or a contact saved from it. The address stays hidden. */
+  const wishCode = gift ? (fromWishlist && giftCtx ? giftCtx.code : picked?.wishlist_code ?? null) : null;
   const delivery = gift || mode === 'delivery_buyer' ? card.delivery_price_minor : 0;
   const total = card.price_minor + delivery;
   const needsNewAddress = !gift && mode === 'delivery_buyer' && !addressId;
@@ -83,21 +112,22 @@ export default function CheckoutScreen() {
       setError('Укажите адрес: улица, дом, квартира');
       return;
     }
-    if (gift && !(fromWishlist && giftCtx)) {
+    if (gift && !wishCode) {
       if (!gName.trim()) return setError('Укажите имя получателя');
+      if (!phoneValid(gPhone)) return setError('Проверьте телефон получателя');
       if (gAddress.trim().length < 5) return setError('Укажите адрес получателя: улица, дом, квартира');
     }
     setBusy(true);
     try {
       if (gift) {
-        const order = await createOrder({ listing: card!.id, deliveryType: 'delivery_gift', address: null, cardNote, comment });
+        const order = await createOrder({ listing: card!.id, deliveryType: 'delivery_gift', address: null, cardNote, comment, deliveryAt: pickDeliveryAt() });
         try {
           await setOrderGift({
             order,
             name: gName.trim(),
-            phone: gPhone.trim(),
+            phone: phoneValue(gPhone) ?? '',
             address: gAddress.trim(),
-            wishlistCode: fromWishlist && giftCtx ? giftCtx.code : null,
+            wishlistCode: wishCode,
             surprise,
             anonymous,
           });
@@ -106,17 +136,17 @@ export default function CheckoutScreen() {
           await supabase.rpc('cancel_order', { p_order: order, p_reason: 'gift recipient failed' });
           throw e;
         }
-        if (!(fromWishlist && giftCtx) && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
-          await saveGiftContact({ name: gName, phone: gPhone, address_line: gAddress }).catch(() => undefined);
+        if (!wishCode && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
+          await saveGiftContact({ name: gName, phone: phoneValue(gPhone), address_line: gAddress }).catch(() => undefined);
         }
-        track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!(fromWishlist && giftCtx) });
+        track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!wishCode });
         setGiftContext(null);
         router.replace({ pathname: '/order/[id]', params: { id: order } });
         return;
       }
       let address = mode === 'delivery_buyer' ? addressId : null;
       if (mode === 'delivery_buyer' && !address) address = await addAddress(newLine.trim(), null, null);
-      const order = await createOrder({ listing: card!.id, deliveryType: mode, address, cardNote, comment });
+      const order = await createOrder({ listing: card!.id, deliveryType: mode, address, cardNote, comment, deliveryAt: pickDeliveryAt() });
       track('order_created', { listing_id: card!.id, delivery: mode, total_minor: total });
       router.replace({ pathname: '/order/[id]', params: { id: order } });
     } catch (e) {
@@ -133,147 +163,243 @@ export default function CheckoutScreen() {
     }
   }
 
+  const needsGiftForm = gift && !wishCode && !contactId;
+  const pickedContact = picked;
+  /** One avatar row (design kit 14 · checkout «Кому доставить?»): me, the wishlist owner, saved contacts, a new one. */
+  const chooseSelf = () => {
+    setGift(false);
+    setFromWishlist(false);
+    setContactId(null);
+  };
+  const chooseContact = (c: GiftContact) => {
+    setGift(true);
+    setFromWishlist(false);
+    setContactId(c.id);
+    setGName(c.name);
+    setGPhone(c.phone ?? '');
+    setGAddress(c.address_line ?? '');
+  };
+  const chooseNew = () => {
+    setGift(true);
+    setFromWishlist(false);
+    setContactId(null);
+    setGName('');
+    setGPhone('');
+    setGAddress('');
+  };
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
   return (
-    <Screen scroll edges={['top', 'bottom']}>
-      <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={() => router.back()} style={backButtonStyle} />
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <View style={styles.head}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text variant="heading" style={styles.headTitle}>Оформление</Text>
+        <View style={styles.headSpacer} />
       </View>
-      <Text variant="title">Оформление</Text>
-
-      <View style={styles.item}>
-        <View style={styles.thumb}>
-          <BouquetPhoto card={card} />
-        </View>
-        <View style={styles.itemText}>
-          <Text variant="heading" numberOfLines={2}>{card.title}</Text>
-          <Text tone="muted">{formatMoney(card.price_minor)}</Text>
-        </View>
-      </View>
-
-      {card.delivery_available ? (
-        <>
-          <Text variant="label" tone="muted" style={styles.section}>Кому</Text>
-          <View style={styles.row}>
-            <Chip label="Себе" selected={!gift} onPress={() => setGift(false)} />
-            <Chip label="В подарок" selected={gift} onPress={() => setGift(true)} />
-          </View>
-        </>
-      ) : null}
-      {gift ? (
-        <View style={styles.block}>
-          {giftCtx ? (
-            <View style={styles.row}>
-              <Chip label={`${giftCtx.ownerName} (из вишлиста)`} selected={fromWishlist} onPress={() => setFromWishlist(true)} />
-              <Chip label="Другой получатель" selected={!fromWishlist} onPress={() => setFromWishlist(false)} />
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.item}>
+            <View style={styles.thumb}>
+              <BouquetPhoto card={card} />
             </View>
+            <View style={styles.itemText}>
+              <Text variant="label" numberOfLines={2}>{card.title}</Text>
+              <Text variant="caption" tone="muted" numberOfLines={1}>{card.seller_name}</Text>
+              <Text variant="label">{formatMoney(card.price_minor)}</Text>
+            </View>
+          </View>
+
+          {card.delivery_available ? (
+            <>
+              <Text variant="label" tone="muted" style={styles.section}>Кому доставить?</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+                <Person label="Мне" active={!gift} onPress={chooseSelf}>
+                  <Avatar path={profile?.avatar_path} name={profile?.display_name} size={54} />
+                </Person>
+                {giftCtx ? (
+                  <Person label={giftCtx.ownerName} active={gift && fromWishlist} onPress={() => { setGift(true); setFromWishlist(true); setContactId(null); }}>
+                    <Avatar name={giftCtx.ownerName} size={54} />
+                  </Person>
+                ) : null}
+                {contacts.map((c) => (
+                  <Person key={c.id} label={c.name} active={gift && !fromWishlist && contactId === c.id} onPress={() => chooseContact(c)}>
+                    <Avatar path={avatars[c.id]} name={c.name} size={54} />
+                  </Person>
+                ))}
+                <Person label="Новый" active={gift && !fromWishlist && !contactId} onPress={chooseNew}>
+                  <View style={styles.plus}>
+                    <Ionicons name="add" size={26} color={colors.accent} />
+                  </View>
+                </Person>
+              </ScrollView>
+            </>
           ) : null}
-          {fromWishlist && giftCtx ? (
-            <Text tone="muted">
-              Доставим {giftCtx.ownerName} по адресу из вишлиста. Адрес вы не увидите: он скрыт и известен только магазину.
-            </Text>
+
+          {gift ? (
+            <View style={styles.card}>
+              {wishCode ? (
+                <View style={styles.hidden}>
+                  <Ionicons name="lock-closed" size={16} color={colors.brand} />
+                  <Text variant="caption" style={styles.fill}>
+                    Доставим {fromWishlist && giftCtx ? giftCtx.ownerName : pickedContact?.name} по адресу из вишлиста. Адрес вы не увидите: он известен только магазину.
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  {pickedContact ? (
+                    <Text variant="caption" tone="muted">
+                      {[pickedContact.address_line, pickedContact.phone].filter(Boolean).join(' · ')}
+                    </Text>
+                  ) : null}
+                  {pickedContact && !pickedContact.address_line ? (
+                    <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
+                  ) : null}
+                  {needsGiftForm ? (
+                    <View style={styles.form}>
+                      <Input label="Имя получателя" value={gName} onChangeText={setGName} placeholder="Мама, Айгерим…" />
+                      <PhoneInput label="Телефон получателя" value={gPhone} onChange={setGPhone} />
+                      <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
+                      <OptionRow title="Запомнить получателя" sub="Появится в «Близких»" value={saveContact} onChange={setSaveContact} />
+                    </View>
+                  ) : null}
+                </>
+              )}
+              <OptionRow title="Сюрприз" sub="Не говорить, что внутри" value={surprise} onChange={setSurprise} />
+              <OptionRow title="Анонимно" sub="Не показывать имя дарителя" value={anonymous} onChange={setAnonymous} />
+            </View>
           ) : (
             <>
-              {contacts.length ? (
+              <Text variant="label" tone="muted" style={styles.section}>Как получить</Text>
+              {card.pickup_available && card.delivery_available ? (
                 <View style={styles.row}>
-                  {contacts.map((c) => (
-                    <Chip
-                      key={c.id}
-                      label={c.name}
-                      selected={contactId === c.id}
-                      onPress={() => {
-                        setContactId(c.id);
-                        setGName(c.name);
-                        setGPhone(c.phone ?? '');
-                        setGAddress(c.address_line ?? '');
-                      }}
-                    />
-                  ))}
+                  <Chip label="Самовывоз" selected={mode === 'pickup'} onPress={() => setMode('pickup')} />
                   <Chip
-                    label="Новый"
-                    selected={!contactId}
-                    onPress={() => {
-                      setContactId(null);
-                      setGName('');
-                      setGPhone('');
-                      setGAddress('');
-                    }}
+                    label={`Доставка ${card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : 'бесплатно'}`}
+                    selected={mode === 'delivery_buyer'}
+                    onPress={() => setMode('delivery_buyer')}
                   />
                 </View>
-              ) : null}
-              <Input label="Кому (имя)" value={gName} onChangeText={setGName} placeholder="Мама, Айгерим…" />
-              <Input label="Телефон получателя" value={gPhone} onChangeText={setGPhone} keyboardType="phone-pad" placeholder="курьер позвонит перед доставкой" />
-              <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
-              {!contactId ? <Chip label={saveContact ? '✓ Запомнить получателя' : 'Запомнить получателя'} selected={saveContact} onPress={() => setSaveContact((v) => !v)} /> : null}
+              ) : (
+                <Text variant="caption" tone="muted">
+                  {card.pickup_available ? 'Этот магазин отдаёт букет только самовывозом' : 'Только доставка'}
+                </Text>
+              )}
+              {mode === 'pickup' ? (
+                <View style={[styles.card, styles.cardGap]}>
+                  {shop?.address || shop?.map_url ? (
+                    <ShopLocation address={shop.address} mapUrl={shop.map_url} source="checkout" />
+                  ) : (
+                    <Text variant="caption" tone="muted">Магазин не указал адрес. Покажем его в заказе, как только магазин добавит.</Text>
+                  )}
+                </View>
+              ) : (
+                <View style={[styles.card, styles.cardGap]}>
+                  {addresses.map((a) => (
+                    <ChoiceRow
+                      key={a.id}
+                      icon={placeIcon(a.label ?? '')}
+                      title={a.label || a.address_line}
+                      sub={a.label ? a.address_line : null}
+                      active={addressId === a.id}
+                      onPress={() => setAddressId(a.id)}
+                    />
+                  ))}
+                  {addresses.length ? <ChoiceRow icon="add" title="Новый адрес" active={!addressId} onPress={() => setAddressId(null)} /> : null}
+                  {!addressId ? <Input value={newLine} onChangeText={setNewLine} placeholder="Улица, дом, квартира" /> : null}
+                </View>
+              )}
             </>
           )}
-          <View style={styles.row}>
-            <Chip label={surprise ? '✓ Сюрприз (не говорить, что внутри)' : 'Сюрприз (не говорить, что внутри)'} selected={surprise} onPress={() => setSurprise((v) => !v)} />
-            <Chip label={anonymous ? '✓ Анонимно' : 'Анонимно'} selected={anonymous} onPress={() => setAnonymous((v) => !v)} />
-          </View>
-          <Text variant="caption" tone="faint">
-            Получатель увидит в приложении, когда букет в пути. Если включено «Анонимно», имя дарителя не показываем.
-          </Text>
-        </View>
-      ) : null}
 
-      {gift ? null : <Text variant="label" tone="muted" style={styles.section}>Как получить</Text>}
-      <View style={[styles.row, gift && { display: 'none' }]}>
-        {card.pickup_available ? <Chip label="Самовывоз" selected={mode === 'pickup'} onPress={() => setMode('pickup')} /> : null}
-        {card.delivery_available ? (
-          <Chip label={`Доставка ${delivery || card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : ''}`.trim()} selected={mode === 'delivery_buyer'} onPress={() => setMode('delivery_buyer')} />
-        ) : null}
-      </View>
-      {gift ? null : mode === 'pickup' ? (
-        <Text tone="muted" style={styles.hint}>
-          Адрес самовывоза пришлём после подтверждения оплаты.
-        </Text>
-      ) : (
-        <View style={styles.block}>
-          {addresses.map((a) => (
-            <Chip key={a.id} label={a.label ? `${a.label} · ${a.address_line}` : a.address_line} selected={addressId === a.id} onPress={() => setAddressId(a.id)} />
-          ))}
-          {addresses.length ? <Chip label="Новый адрес" selected={!addressId} onPress={() => setAddressId(null)} /> : null}
-          {!addressId ? (
-            <Input label="Адрес доставки" value={newLine} onChangeText={setNewLine} placeholder="ул. Киевская 95, кв. 12" />
+          <Text variant="label" tone="muted" style={styles.section}>{mode === 'pickup' && !gift ? 'Когда заберёте' : 'Когда доставить'}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hrow}>
+            <Chip label="Как можно скорее" selected={!when} onPress={() => setWhen(null)} />
+            {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+              <Chip
+                key={d}
+                label={dayLabel(d)}
+                selected={when?.day === d}
+                onPress={() => setWhen({ day: d, hour: firstSlot(d, openedAt) ?? DELIVERY_SLOTS[0] })}
+              />
+            ))}
+          </ScrollView>
+          {when ? (
+            <View style={[styles.row, styles.slots]}>
+              {DELIVERY_SLOTS.filter((h) => slotTime(when.day, h).getTime() > openedAt + 3600_000).map((h) => (
+                <Chip key={h} label={`${h}:00–${h + 2}:00`} selected={when.hour === h} onPress={() => setWhen({ day: when.day, hour: h })} />
+              ))}
+              {firstSlot(when.day, openedAt) === null ? <Text tone="muted">На сегодня время закончилось, выбери другой день</Text> : null}
+            </View>
           ) : null}
-        </View>
-      )}
 
-      <View style={styles.block}>
-        <Input label="Текст открытки (необязательно)" value={cardNote} onChangeText={setCardNote} maxLength={300} multiline />
-        <Input label="Комментарий продавцу (необязательно)" value={comment} onChangeText={setComment} maxLength={500} multiline />
-      </View>
+          <View style={[styles.card, styles.extras]}>
+            {noteOpen || cardNote ? (
+              <Input label="Текст открытки" value={cardNote} onChangeText={setCardNote} maxLength={300} multiline style={styles.small} autoFocus={noteOpen && !cardNote} />
+            ) : (
+              <ChoiceRow icon="mail-outline" title="Добавить открытку" chevron onPress={() => setNoteOpen(true)} />
+            )}
+            {commentOpen || comment ? (
+              <Input label="Комментарий магазину" value={comment} onChangeText={setComment} maxLength={500} multiline style={styles.small} autoFocus={commentOpen && !comment} />
+            ) : (
+              <ChoiceRow icon="chatbubble-ellipses-outline" title="Комментарий магазину" chevron onPress={() => setCommentOpen(true)} />
+            )}
+          </View>
 
-      <View style={styles.summary}>
-        <Line label="Букет" value={formatMoney(card.price_minor)} />
-        {delivery ? <Line label="Доставка" value={formatMoney(delivery)} /> : null}
-        <Line label="Итого" value={formatMoney(total)} bold />
-      </View>
+          <View style={styles.summary}>
+            <Line label="Букет" value={formatMoney(card.price_minor)} />
+            {delivery ? <Line label="Доставка" value={formatMoney(delivery)} /> : null}
+          </View>
 
-      {error ? <Text tone="danger" style={styles.hint}>{error}</Text> : null}
-      {chatShop ? (
-        <View>
-          <Text variant="heading" style={styles.hint}>Закажите через чат с магазином</Text>
-          <Text tone="muted" style={styles.hint}>
-            У магазина «{chatShop.name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.
+          {chatShop ? (
+            <View>
+              <Text variant="heading" style={styles.hint}>Закажите через чат с магазином</Text>
+              <Text tone="muted" style={styles.hint}>
+                У магазина «{chatShop.name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.
+              </Text>
+              {chatShop.whatsapp || chatShop.telegram ? (
+                <SellerContact
+                  whatsapp={chatShop.whatsapp}
+                  telegram={chatShop.telegram}
+                  message={`Здравствуйте! Хочу заказать «${card.title}» за ${formatMoney(total)} (нашёл(а) в Flava).`}
+                />
+              ) : (
+                <Text tone="muted" style={styles.hint}>Контакты магазина не указаны. Попробуйте другой букет.</Text>
+              )}
+            </View>
+          ) : null}
+          <Text variant="caption" tone="faint" style={styles.legal}>
+            Букет закрепляется за вами на короткое время после перехода к оплате. Оплата переводом магазину по его QR-коду, затем прикрепите чек.
           </Text>
-          {chatShop.whatsapp || chatShop.telegram ? (
-            <SellerContact
-              whatsapp={chatShop.whatsapp}
-              telegram={chatShop.telegram}
-              message={`Здравствуйте! Хочу заказать «${card.title}» за ${formatMoney(total)} (нашёл(а) в Flava).`}
-            />
-          ) : (
-            <Text tone="muted" style={styles.hint}>Контакты магазина не указаны. Попробуйте другой букет.</Text>
-          )}
-        </View>
-      ) : (
-        <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
-      )}
-      <Text variant="caption" tone="faint" style={styles.legal}>
-        Букет закрепляется за вами только после перехода к оплате и на короткое время, таймер покажем на следующем шаге. Оплата — переводом магазину по его QR-коду. После перевода прикрепите чек, магазин подтвердит заказ.
-      </Text>
-    </Screen>
+        </ScrollView>
+        {chatShop ? null : (
+          <View style={styles.footer}>
+            {error ? <Text variant="caption" tone="danger">{error}</Text> : null}
+            <View style={styles.footerRow}>
+              <View>
+                <Text variant="caption" tone="muted">Итого</Text>
+                <Text variant="heading">{formatMoney(total)}</Text>
+              </View>
+              <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
+            </View>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function OptionRow({ title, sub, value, onChange }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.option}>
+      <View style={styles.optionText}>
+        <Text variant="label">{title}</Text>
+        {sub ? <Text variant="caption" tone="muted">{sub}</Text> : null}
+      </View>
+      <Toggle label={title} value={value} onChange={onChange} />
+    </View>
   );
 }
 
@@ -287,18 +413,67 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
   );
 }
 
+/** Round avatar with a name under it; the chosen one gets a brand ring. */
+function Person({ label, active, onPress, children }: { label: string; active: boolean; onPress: () => void; children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: active }} accessibilityLabel={label} onPress={onPress} style={styles.person}>
+      <View style={[styles.ring, active && styles.ringOn]}>{children}</View>
+      <Text variant="caption" numberOfLines={1} style={[styles.personName, active && styles.personNameOn]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  root: { flex: 1, backgroundColor: colors.bg },
+  fill: { flex: 1 },
+  people: { gap: 12, paddingVertical: 2, paddingRight: 8 },
+  person: { width: 64, alignItems: 'center', gap: 5 },
+  ring: { borderRadius: 32, padding: 2, borderWidth: 2, borderColor: 'transparent' },
+  ringOn: { borderColor: colors.brand },
+  personName: { maxWidth: 64, textAlign: 'center', color: colors.textMuted },
+  personNameOn: { color: colors.text, fontWeight: '600' },
+  plus: { width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  hidden: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: 14, padding: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  top: { alignItems: 'flex-start', marginBottom: space.md },
-  item: { flexDirection: 'row', gap: space.md, marginTop: space.lg, alignItems: 'center' },
-  thumb: { width: 72, height: 88, borderRadius: radius.md, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13, minHeight: 61 },
+  headTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },
+  headSpacer: { width: 42, height: 42 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  scroll: { paddingHorizontal: 18, paddingBottom: 24 },
+  item: { flexDirection: 'row', gap: space.md, alignItems: 'center', padding: 10, borderRadius: radius.lg, backgroundColor: colors.surface },
+  thumb: { width: 56, height: 68, borderRadius: radius.md, overflow: 'hidden' },
   itemText: { flex: 1, gap: 2 },
-  section: { marginTop: space.xl, marginBottom: space.sm },
+  section: { marginTop: space.lg, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  block: { gap: space.md, marginTop: space.lg },
+  hrow: { flexDirection: 'row', gap: space.sm },
+  slots: { marginTop: space.sm },
+  card: { marginTop: space.md, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, gap: 2 },
+  cardGap: { paddingVertical: 12 },
+  form: { gap: space.md, paddingVertical: 8 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  optionText: { flex: 1, gap: 1 },
+  extras: { marginTop: space.lg },
+  small: { minHeight: 64 },
   hint: { marginTop: space.md },
-  summary: { marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, gap: space.sm },
+  summary: { marginTop: space.lg, paddingHorizontal: 4, gap: space.xs },
   line: { flexDirection: 'row', justifyContent: 'space-between' },
-  cta: { marginTop: space.xl },
   legal: { marginTop: space.md, textAlign: 'center' },
+  footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 10, gap: 6, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cta: { flex: 1 },
 }));
+
+/** First slot of the day that starts at least an hour from now, or null. */
+function firstSlot(day: number, now: number): number | null {
+  return DELIVERY_SLOTS.find((h) => slotTime(day, h).getTime() > now + 3600_000) ?? null;
+}
+
+function dayLabel(offset: number) {
+  if (offset === 0) return 'Сегодня';
+  if (offset === 1) return 'Завтра';
+  const { y, m, d } = bishkekDay(offset);
+  return new Date(Date.UTC(y, m, d)).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}

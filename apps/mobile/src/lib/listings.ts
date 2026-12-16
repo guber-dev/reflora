@@ -32,6 +32,9 @@ export type ListingCard = {
   published_at: string | null;
   is_favorite?: boolean;
   is_mine?: boolean;
+  /** People who saw the bouquet in the feed or opened it, and people who keep it in favourites (listing_stats). */
+  views?: number;
+  likes?: number;
 };
 
 export type FeedSource = 'general' | 'personal' | 'recipient';
@@ -58,10 +61,21 @@ export async function fetchListing(id: string): Promise<ListingCard | null> {
   return (data as ListingCard | null) ?? null;
 }
 
-export async function searchListings(opts: { tags?: string[]; sort?: SortKey; offset?: number }): Promise<ListingCard[]> {
+/** min/max are prices in minor units (null = no bound). The server caps limit at 100. */
+export async function searchListings(opts: {
+  tags?: string[];
+  sort?: SortKey;
+  offset?: number;
+  min?: number | null;
+  max?: number | null;
+  limit?: number;
+}): Promise<ListingCard[]> {
   const { data, error } = await supabase.rpc('search_listings', {
     p_tags: opts.tags?.length ? opts.tags : null,
+    p_min: opts.min ?? null,
+    p_max: opts.max ?? null,
     p_sort: opts.sort ?? 'new',
+    p_limit: opts.limit ?? 40,
     p_offset: opts.offset ?? 0,
   });
   if (error) throw error;
@@ -105,4 +119,23 @@ const tint: Record<string, [string, string]> = {
 export function placeholderColors(card: Pick<ListingCard, 'tags'>): [string, string] {
   const c = card.tags.find((t) => t.kind === 'color');
   return (c && tint[c.slug]) || ['#3A3A40', '#1F1F23'];
+}
+
+/** Adds the «seen» and «liked» counters to cards; cards stay as they are if the counters are unavailable. */
+export async function withStats(cards: ListingCard[]): Promise<ListingCard[]> {
+  if (!cards.length) return cards;
+  const { data, error } = await supabase.rpc('listing_stats', { p_ids: cards.map((c) => c.id).slice(0, 100) });
+  if (error || !Array.isArray(data)) return cards;
+  const by = new Map((data as { id: string; views: number; likes: number }[]).map((r) => [r.id, r]));
+  return cards.map((c) => {
+    const s = by.get(c.id);
+    return s ? { ...c, views: s.views, likes: s.likes } : c;
+  });
+}
+
+/** 1 234 → «1,2 тыс» for the counters on photos. */
+export function compactCount(n: number) {
+  if (n < 1000) return String(n);
+  const k = n / 1000;
+  return `${k < 10 ? k.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(k)} тыс`;
 }

@@ -9,7 +9,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
-/** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow us for news. */
+/** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow our Instagram for news. */
 export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const styles = useStyles();
   const colors = useColors();
@@ -26,15 +26,15 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
             Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.
           </Text>
           <Text tone="muted">
-            Новости проекта и список магазинов смотрите на нашем сайте{' '}
-            <Text tone="accent">flava.world</Text>.
+            Новости, новые магазины и города мы показываем в Instagram{' '}
+            <Text tone="accent">@flava_app</Text>.
           </Text>
           <Button
-            title="Открыть flava.world"
-            icon={<Ionicons name="globe-outline" size={18} color={colors.accentText} />}
+            title="Открыть Instagram"
+            icon={<Ionicons name="logo-instagram" size={18} color={colors.accentText} />}
             onPress={() => {
-              track('site_opened', { source: 'city_sheet' });
-              Linking.openURL(config.siteUrl).catch(() => undefined);
+              track('instagram_opened', { source: 'city_sheet' });
+              Linking.openURL(config.instagramUrl).catch(() => undefined);
             }}
             style={styles.cta}
           />

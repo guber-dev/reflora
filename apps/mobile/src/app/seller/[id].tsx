@@ -1,16 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { gradient } from '@/components/bouquet-photo';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { ShopLocation } from '@/components/shop-location';
-import { Button, backButtonStyle, Screen, Text } from '@/components/ui';
-import { VerifiedBadge, verifiedColor } from '@/components/verified-badge';
+import { Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { photoUrl } from '@/lib/listings';
+import { contactSupport } from '@/lib/support';
 import { fetchSellerPage, instagramHandle, instagramUrl, type SellerPage } from '@/lib/shop';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 /** Public page of a seller: shop profile, verified badge and its bouquets. */
@@ -46,36 +49,37 @@ export default function SellerScreen() {
   }
 
   const ig = instagramUrl(page.instagram);
+  const cover = page.listings.find((l) => l.photos[0])?.photos[0] ?? null;
   const pairs: (typeof page.listings)[] = [];
   for (let i = 0; i < page.listings.length; i += 2) pairs.push(page.listings.slice(i, i + 2));
 
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Button title="Назад" variant="ghost" onPress={back} style={backButtonStyle} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Text variant="heading" style={styles.topTitle}>Витрина магазина</Text>
+        <View style={styles.round0} />
       </View>
 
-      <View style={styles.head}>
-        <View style={styles.avatar}>
-          <Ionicons name={page.type === 'shop' ? 'storefront' : 'person'} size={28} color={colors.accent} />
-        </View>
-        <View style={styles.headText}>
-          <View style={styles.nameRow}>
-            <Text variant="title" style={styles.name}>{page.name}</Text>
-            {page.verified ? <VerifiedBadge size={22} /> : null}
+      <View style={styles.hero}>
+        {cover ? <Image source={{ uri: photoUrl(cover) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+        <View style={[StyleSheet.absoluteFill, gradient('linear-gradient(0deg, rgba(33,19,20,0.89) 0%, rgba(39,19,19,0.47) 41%, rgba(0,0,0,0) 100%)', cover ? 'transparent' : colors.surfaceRaised)]} />
+        {page.verified ? (
+          <View style={styles.heroLine}>
+            <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" />
+            <Text variant="label" style={styles.heroText}>Проверенный магазин</Text>
           </View>
-          <Text tone="muted">Цветочный магазин</Text>
-        </View>
-      </View>
-
-      {page.verified ? (
-        <View style={styles.verified}>
-          <Ionicons name="shield-checkmark" size={18} color={verifiedColor} />
-          <Text variant="caption" style={styles.verifiedText}>
-            Проверенный магазин: мы убедились, что магазин настоящий и работает.
+        ) : null}
+        <Text variant="title" style={[styles.heroText, styles.heroName]} numberOfLines={2}>{page.name}</Text>
+        <View style={styles.heroLine}>
+          <Ionicons name="location-outline" size={16} color="#FFFFFF" />
+          <Text variant="label" style={styles.heroText}>
+            Бишкек · {page.listings.length} {plural(page.listings.length, 'товар', 'товара', 'товаров')}
           </Text>
         </View>
-      ) : null}
+      </View>
 
       {page.description ? <Text style={styles.desc}>{page.description}</Text> : null}
 
@@ -91,8 +95,18 @@ export default function SellerScreen() {
             <Fact icon="logo-instagram" text={`@${instagramHandle(page.instagram)}`} accent />
           </Pressable>
         ) : null}
-        <Fact icon="flower-outline" text={`Букетов в продаже: ${page.listings.length}`} />
       </View>
+
+      {!page.is_mine ? (
+        // The shop's own number is shown in the order (owner's choice); before ordering questions go to Flava support.
+        <Button
+          title="Задать вопрос о букете"
+          variant="secondary"
+          icon={<Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.text} />}
+          onPress={() => contactSupport(`Вопрос про магазин «${page.name}»`).catch(() => undefined)}
+          style={styles.edit}
+        />
+      ) : null}
 
       {page.is_mine ? (
         <Button title="Редактировать профиль" variant="secondary" onPress={() => router.push('/shop/edit')} style={styles.edit} />
@@ -100,7 +114,7 @@ export default function SellerScreen() {
 
       <View style={styles.grid}>
         {page.listings.length === 0 ? (
-          <Text tone="muted">Сейчас букетов нет. Загляните позже.</Text>
+          <EmptyState icon="storefront" title="Приём заказов на паузе" text="Загляните позже." />
         ) : (
           pairs.map((p) => (
             <View key={p[0].id} style={styles.row}>
@@ -114,6 +128,13 @@ export default function SellerScreen() {
       </View>
     </Screen>
   );
+}
+
+function plural(n: number, one: string, few: string, many: string) {
+  const m = n % 100;
+  if (m % 10 === 1 && m !== 11) return one;
+  if ([2, 3, 4].includes(m % 10) && (m < 12 || m > 14)) return few;
+  return many;
 }
 
 function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; text: string; accent?: boolean }) {
@@ -130,14 +151,14 @@ function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; te
 const useStyles = makeStyles((colors) => ({
   location: { marginBottom: space.md },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  top: { flexDirection: 'row', marginBottom: space.md, marginLeft: -space.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  headText: { flex: 1, gap: 2 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
-  name: { flexShrink: 1 },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: 'rgba(59,155,255,0.12)' },
-  verifiedText: { flex: 1, color: colors.text },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 17.5 },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  round0: { width: 42, height: 42 },
+  hero: { height: 205, borderRadius: 25, overflow: 'hidden', justifyContent: 'flex-end', padding: 19, gap: 5 },
+  heroLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroText: { color: '#FFFFFF' },
+  heroName: { marginVertical: 2 },
   desc: { marginTop: space.lg },
   facts: { gap: space.sm, marginTop: space.lg },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
