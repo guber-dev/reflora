@@ -1,14 +1,20 @@
 // Catalog (design kit 03 · catalog): search, filters behind the round button, «Для тебя» row, then all bouquets in a 2-column grid.
+// Saved wishlists of close people take the place of «Для тебя» (owner, 2026-12-16): one or two people get a row of
+// their wishes each, nearest birthday first; three and more become a row of equal circles, «Все» when they don't fit.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
+import { Avatar } from '@/components/avatar';
 import { EmptyState } from '@/components/empty-state';
 import { ListingTile } from '@/components/listing-tile';
 import { RangeSlider } from '@/components/range-slider';
 import { Button, Chip, Screen, Text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
+import { myReceivedWishlists, type ReceivedPerson, sharedWishlist } from '@/lib/gifts';
 import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
@@ -46,6 +52,50 @@ export default function CatalogScreen() {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ListingCard[] | null>(null);
   const [forYou, setForYou] = useState<ListingCard[]>([]);
+  const { session } = useAuth();
+  const [people, setPeople] = useState<ReceivedPerson[]>([]);
+  /** Wishes of each person when there are one or two of them: contact id → bouquets, available first. */
+  const [wishes, setWishes] = useState<Record<string, ListingCard[]>>({});
+  const { width } = useWindowDimensions();
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return setPeople([]);
+      myReceivedWishlists().then(setPeople).catch(() => undefined);
+    }, [session]),
+  );
+  const fewKey = people.length <= 2 ? people.map((p) => p.lists[0].code).join(',') : '';
+  useEffect(() => {
+    if (!fewKey) return setWishes({});
+    let alive = true;
+    const few = people.slice(0, 2);
+    Promise.all(
+      few.map((p) =>
+        sharedWishlist(p.lists[0].code)
+          .then((rows) => rows.map((r) => r.card))
+          .catch(() => [] as ListingCard[]),
+      ),
+    ).then((lists) => {
+      if (!alive) return;
+      const out: Record<string, ListingCard[]> = {};
+      few.forEach((p, i) => {
+        out[p.contact_id] = [...lists[i]]
+          .sort((a, b) => Number(a.status !== 'active' || a.available_qty < 1) - Number(b.status !== 'active' || b.available_qty < 1))
+          .slice(0, 10);
+      });
+      setWishes(out);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fewKey]);
+  const openWishlist = (p: ReceivedPerson) => router.push({ pathname: '/wishlist/[code]', params: { code: p.lists[0].code } });
+  const openAll = () => router.push({ pathname: '/likes', params: { tab: 'theirs' } });
+  // circles: 56 px + 16 px gap, inside the 18 px page padding; the last place becomes «Все» when someone doesn't fit
+  const fit = Math.max(2, Math.floor((width - 36 + 16) / 72));
+  // one or two people whose lists are empty: keep «Для тебя»
+  const rowsShown = people.length > 0 && people.length <= 2 && people.some((p) => wishes[p.contact_id]?.length);
+  const circles = people.length > fit ? people.slice(0, fit - 1) : people;
   const { setHidden } = useTabBar();
   const barSpace = useTabBarSpace();
   const lift = useTabBarLift();
@@ -136,7 +186,73 @@ export default function CatalogScreen() {
 
   const header = (
     <View>
-      {fresh && forYou.length > 0 ? (
+      {fresh && people.length > 0 && people.length <= 2
+        ? people.map((p) =>
+            wishes[p.contact_id]?.length ? (
+              <View key={p.contact_id}>
+                <View style={[styles.subtitle, styles.between]}>
+                  <Pressable accessibilityRole="button" onPress={() => openWishlist(p)} style={[styles.between2, styles.personName]} hitSlop={6}>
+                    <Avatar path={p.avatar_path} name={p.name} size={28} />
+                    <Text variant="heading" numberOfLines={1} style={styles.personName}>{p.name}</Text>
+                    {p.days_to_birthday !== null && p.days_to_birthday <= 30 ? (
+                      <View style={styles.bday}>
+                        <Text variant="caption" tone="accent" style={styles.bdayText}>
+                          {p.days_to_birthday === 0 ? 'ДР сегодня' : p.days_to_birthday === 1 ? 'ДР завтра' : `ДР через ${p.days_to_birthday} дн.`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => openWishlist(p)} hitSlop={8} style={styles.wishLink}>
+                    <Text variant="label" tone="accent">Все</Text>
+                    <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.forYou}>
+                  {wishes[p.contact_id].map((c) => (
+                    <View key={c.id} style={styles.narrow}>
+                      <ListingTile card={c} source="catalog_wishlist" compact heart={false} />
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null,
+          )
+        : null}
+      {fresh && people.length > 2 ? (
+        <>
+          <View style={[styles.subtitle, styles.between]}>
+            <Text variant="heading">Вишлисты близких</Text>
+            <Pressable accessibilityRole="button" onPress={openAll} hitSlop={8} style={styles.wishLink}>
+              <Text variant="label" tone="accent">Все</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+            </Pressable>
+          </View>
+          <View style={styles.circles}>
+            {circles.map((p) => {
+              const soon = p.days_to_birthday !== null && p.days_to_birthday <= 14;
+              return (
+                <Pressable key={p.contact_id} accessibilityRole="button" accessibilityLabel={`Вишлист: ${p.name}`} onPress={() => openWishlist(p)} style={styles.circle}>
+                  <View style={[styles.ring, soon && styles.ringOn]}>
+                    <Avatar path={p.avatar_path} name={p.name} size={50} />
+                  </View>
+                  <Text variant="caption" numberOfLines={1} style={styles.circleName}>{p.name}</Text>
+                </Pressable>
+              );
+            })}
+            {circles.length < people.length ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Все вишлисты близких" onPress={openAll} style={styles.circle}>
+                <View style={styles.ring}>
+                  <View style={styles.more}>
+                    <Ionicons name="arrow-forward" size={22} color={colors.text} />
+                  </View>
+                </View>
+                <Text variant="caption" numberOfLines={1} style={styles.circleName}>Все · {people.length}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+      {fresh && people.length <= 2 && !rowsShown && forYou.length > 0 ? (
         <>
           <View style={styles.subtitle}>
             <Text variant="heading">Для тебя</Text>
@@ -309,6 +425,16 @@ const useStyles = makeStyles((colors) => ({
   between: { justifyContent: 'space-between' },
   forYou: { gap: 12, paddingRight: 18 },
   narrow: { width: 133 },
+  personName: { flexShrink: 1 },
+  bday: { backgroundColor: colors.accentSoft, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  bdayText: { fontWeight: '700' },
+  circles: { flexDirection: 'row', gap: 16 },
+  circle: { width: 56, alignItems: 'center', gap: 5 },
+  ring: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  ringOn: { borderColor: colors.accent },
+  more: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  circleName: { maxWidth: 60, textAlign: 'center' },
+  wishLink: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   grid: { paddingHorizontal: 18 },
   gridRow: { gap: 12, marginBottom: 21 },

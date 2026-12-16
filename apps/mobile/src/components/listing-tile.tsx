@@ -32,6 +32,7 @@ export function ListingTile({
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
+  const soldOut = card.status !== 'active' || card.available_qty < 1;
   const [liked, setLiked] = useState(!!card.is_favorite || source === 'favorites');
 
   async function like() {
@@ -59,6 +60,15 @@ export function ListingTile({
         }}>
         <View style={styles.photo}>
           <BouquetPhoto card={card} />
+          {soldOut ? (
+            // Sold to someone else or taken off sale: still opens, the bouquet page shows similar ones.
+            <>
+              <View style={styles.soldVeil} />
+              <View style={styles.soldPill}>
+                <Text variant="caption" style={styles.soldText}>Нет в наличии</Text>
+              </View>
+            </>
+          ) : null}
           {card.seller_is_demo ? (
             <View style={styles.demo}>
               <Text variant="caption" style={{ color: colors.accentText }}>ТЕСТ</Text>
@@ -90,6 +100,9 @@ export function ListingTile({
 }
 
 const useStyles = makeStyles((colors) => ({
+  soldVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, opacity: 0.45 },
+  soldPill: { position: 'absolute', left: 9, bottom: 9, backgroundColor: colors.text, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4 },
+  soldText: { color: colors.bg, fontWeight: '700' },
   tile: { flex: 1, minWidth: 0 },
   open: { gap: 4, alignItems: 'flex-start' },
   photo: { width: '100%', aspectRatio: 0.89, borderRadius: 19, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: 5 },

@@ -28,7 +28,7 @@
     "android": {
       "package": "me.reflora.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0B0D",
+        "backgroundColor": "#F32C41",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -63,7 +63,7 @@
             "ios": "./assets/images/icon-down.png",
             "android": {
               "foregroundImage": "./assets/images/icon-down-fg.png",
-              "backgroundColor": "#FFFFFF"
+              "backgroundColor": "#F32C41"
             }
           },
           {
@@ -71,7 +71,7 @@
             "ios": "./assets/images/icon-sad.png",
             "android": {
               "foregroundImage": "./assets/images/icon-sad-fg.png",
-              "backgroundColor": "#FFFFFF"
+              "backgroundColor": "#F32C41"
             }
           },
           {
@@ -79,7 +79,7 @@
             "ios": "./assets/images/icon-verysad.png",
             "android": {
               "foregroundImage": "./assets/images/icon-verysad-fg.png",
-              "backgroundColor": "#FFFFFF"
+              "backgroundColor": "#F32C41"
             }
           }
         ]
