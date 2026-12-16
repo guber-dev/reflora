@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flava для Android скоро</title>
+<meta name="description" content="Приложение Flava для Android в разработке. Пока можно пользоваться Flava в Telegram или в браузере телефона.">
+<meta name="theme-color" content="#FFF1F3">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://flava.world/android">
+<meta property="og:title" content="Flava для Android скоро">
+<meta property="og:description" content="Приложение Flava для Android в разработке. Пока можно пользоваться Flava в Telegram или в браузере телефона.">
+<meta property="og:image" content="https://flava.world/l/icon.png">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/l/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#191719;--muted:#807A7C;--line:#EFEBEC;--red:#E72138;--brand:#F32C41;--cream:#FFF9F6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Onest,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#FFF6F7 0%,#FFE9EC 100%);min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.bloom{position:fixed;right:-160px;bottom:-120px;width:560px;pointer-events:none;opacity:.95;z-index:0}
+.wrap{position:relative;z-index:1;width:min(1100px,100% - 40px);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;height:96px}
+.logo{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:27px;letter-spacing:-.04em;font-style:italic}
+.logo svg{width:31px;color:var(--brand)}
+.back{font-size:15px;color:var(--muted)}.back:hover{color:var(--red)}
+h1{font-weight:800;font-size:clamp(44px,6.4vw,88px);line-height:.95;letter-spacing:-.05em}
+.hand{font-family:Caveat,cursive;font-weight:700;color:var(--red);font-size:clamp(34px,4vw,52px);transform:rotate(-4deg);display:inline-block;margin:8px 0 0 4px}
+.lead{font-size:19px;line-height:1.5;color:#4b4547;max-width:520px;margin-top:22px}
+.pill{display:inline-flex;align-items:center;gap:10px;height:58px;padding:0 28px;border-radius:99px;font-weight:600;font-size:16.5px;transition:transform .15s}
+.pill:hover{transform:translateY(-1px)}.pill svg{width:20px;height:20px}
+.dark{background:var(--ink);color:#fff}.primary{background:var(--red);color:#fff}.ghost{background:#fff;box-shadow:0 0 0 1px var(--line) inset}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.card{background:#fff;border-radius:32px;padding:32px;box-shadow:0 20px 60px #47111c12}
+.social{display:flex;flex-wrap:wrap;gap:10px}
+.social a{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:15px}
+.social a:hover{color:var(--red);border-color:currentColor}.social svg{width:19px;height:19px}
+.muted{color:var(--muted)}
+.box{padding:30px 0 100px;max-width:760px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:40px 0 48px}
+.way{display:flex;flex-direction:column;gap:8px;transition:transform .15s}.way:hover{transform:translateY(-2px)}
+.way b{font-size:20px;margin-top:8px}.way .go{margin-top:auto;padding-top:12px;color:var(--red);font-weight:600}
+.ic{width:48px;height:48px;border-radius:14px;background:var(--red);color:#fff;display:grid;place-items:center}.ic svg{width:24px;height:24px}.ic.tg{background:#2AABEE}
+h2{font-size:26px;letter-spacing:-.03em;margin-bottom:16px}
+.small{margin-top:28px;font-size:15px}.small a{color:var(--red);font-weight:600}
+@media (max-width:640px){.ways{grid-template-columns:1fr}.bloom{width:320px;right:-120px;bottom:-80px;opacity:.6}}
+</style>
+</head>
+<body>
+<img class="bloom" src="/l/peony.webp" alt="">
+<div class="wrap">
+<header><a href="/" class="logo" aria-label="Flava, на главную"><svg viewBox="0 0 46 42" aria-hidden="true"><path fill="currentColor" d="M24.2 40.2C21.5 40.1 1 26 .95 12.6 .8 1.2 14-3.2 22.5 8.2 31.4-2.3 44.9 1.3 45 13c.1 11.7-17.5 27.4-20.8 27.2Z"/></svg>Flava</a><a class="back" href="/">← На сайт</a></header>
+
+<main class="box">
+<h1>Flava для Android<br>уже в пути</h1>
+<span class="hand">совсем скоро</span>
+<p class="lead">Приложение для Android ещё в разработке. Чтобы не пропустить запуск, подпишитесь на нас, а пока выберите цветы другим способом</p>
+<div class="ways">
+<a class="card way" href="https://t.me/app_flava_bot" target="_blank" rel="noopener"><span class="ic tg"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2l-11 6.9-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z"/></svg></span><b>Flava в Telegram</b><span class="muted">Мини-приложение прямо в Telegram, ничего не нужно скачивать</span><span class="go">Открыть →</span></a>
+<a class="card way" href="https://app.flava.world"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span><b>Веб-версия</b><span class="muted">Откройте Flava в браузере телефона: свайпы, вишлист и заказы работают так же</span><span class="go">Открыть →</span></a>
+</div>
+<h2>Следите за новостями</h2>
+<div class="social">
+<a href="https://www.instagram.com/flava_app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Instagram</a>
+<a href="https://www.tiktok.com/@flava_app" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 2c.3 2.4 1.7 3.9 4.1 4.1v3a7.3 7.3 0 0 1-4-1.2v6.3A6.2 6.2 0 1 1 10.5 8v3.1a3.1 3.1 0 1 0 3.1 3.1V2h3Z"/></svg>TikTok</a>
+</div>
+<p class="muted small">Есть iPhone? <a href="https://apps.apple.com/kg/app/id6841113547" target="_blank" rel="noopener">Скачать в App Store</a></p>
+</main>
+</div>
+</body>
+</html>

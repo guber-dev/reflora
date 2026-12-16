@@ -32,7 +32,7 @@ function startPath(param: string | undefined): string {
 }
 
 // Store links for the "download the app" buttons. Android: add { text: '🤖 Скачать для Android', url: '<Google Play link>' } here.
-const STORES = [{ text: '🍎 Скачать для iOS', url: 'https://apps.apple.com/app/id6841113547' }];
+const STORES = [{ text: '🍎 Скачать для iOS', url: 'https://apps.apple.com/kg/app/id6841113547' }];
 
 const BOT_URL = 'https://t.me/app_flava_bot';
 const WHATSAPP_URL = 'https://wa.me/996551565382';

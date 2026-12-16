@@ -117,6 +117,14 @@
       "destination": "/shops.html"
     },
     {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
+      "source": "/android",
+      "destination": "/android.html"
+    },
+    {
       "source": "/((?!_expo|assets|l/|\\.well-known|favicon).*)",
       "destination": "/landing.html"
     }
