@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import { openInBrowser, telegramWebApp } from './telegram';
 
 /** "Download the app" links. Android: add { label: 'Android', url: '<Google Play link>', icon: 'logo-android' } here. */
-export const APP_STORES = [{ label: 'iOS', url: 'https://apps.apple.com/app/id6841113547', icon: 'logo-apple' as const }];
+export const APP_STORES = [{ label: 'iOS', url: 'https://apps.apple.com/kg/app/id6841113547', icon: 'logo-apple' as const }];
 
 export const SUPPORT_BOT_URL = 'https://t.me/app_flava_bot?start=support';
 
