@@ -117,7 +117,8 @@ export default function SellerHomeScreen() {
 
       <OfficeHeading title="Быстрые действия" />
       <View style={styles.actions}>
-        <Action title="Добавить товар" text="Фото, цена и состав" onPress={() => router.navigate({ pathname: '/partner/listings', params: { new: '1' } })} />
+        <Action title="Добавить один товар" text="Несколько фото, цена и состав" onPress={() => router.navigate({ pathname: '/partner/listings', params: { new: '1' } })} />
+        <Action title="Массовая загрузка" text="Много товаров сразу: фото, названия, цены" onPress={() => router.navigate({ pathname: '/partner/listings', params: { bulk: '1' } })} />
         <Action title="Моя витрина" text="Как магазин видят покупатели" onPress={() => router.push({ pathname: '/seller/[id]', params: { id: seller.id } })} />
         <Action title="Как добавить товар" text="Короткая инструкция" onPress={() => router.push('/seller-help')} />
         <Action title="Поддержка" text="Ответим в Telegram" onPress={() => { contactSupport().catch(() => undefined); }} />
