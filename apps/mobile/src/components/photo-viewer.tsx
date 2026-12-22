@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
@@ -94,7 +95,7 @@ export function PhotoViewer({
             <Text variant="label" style={styles.counter}>
               {urls.length > 1 ? `${page + 1} / ${urls.length}` : ''}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} style={styles.close} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Закрыть')} onPress={onClose} style={styles.close} hitSlop={8}>
               <Ionicons name="close" size={26} color="#fff" />
             </Pressable>
           </View>

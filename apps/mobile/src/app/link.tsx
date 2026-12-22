@@ -9,10 +9,12 @@ import { supabase } from '@/lib/supabase';
 import { contactSupport } from '@/lib/support';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 const names: Record<LinkedProvider, string> = { google: 'Google', apple: 'Apple' };
 
 export default function LinkScreen() {
+  const t = useT();
   const colors = useColors();
   const [state, setState] = useState<'loading' | 'confirm' | 'ready' | 'invalid'>('loading');
   const [who, setWho] = useState<{ name: string; username: string } | null>(null);
@@ -80,7 +82,7 @@ export default function LinkScreen() {
   if (state === 'loading') {
     return (
       <Screen>
-        <Text tone="muted">Загружаем…</Text>
+        <Text tone="muted">{t('Загружаем…')}</Text>
       </Screen>
     );
   }
@@ -89,15 +91,15 @@ export default function LinkScreen() {
     const label = who?.username ? `${who.name || 'Telegram'} (@${who.username})` : who?.name || 'Telegram';
     return (
       <Screen>
-        <Text variant="title">Привязать вход?</Text>
+        <Text variant="title">{t('Привязать вход?')}</Text>
         <Text tone="muted" style={styles.lead}>
-          Вы собираетесь привязать Google или Apple к аккаунту Flava в Telegram:
+          {t('Вы собираетесь привязать Google или Apple к аккаунту Flava в Telegram:')}
         </Text>
         <Text variant="heading" style={styles.lead}>{label}</Text>
         <Text tone="muted" style={styles.lead}>
-          Продолжайте, только если это ваш аккаунт и ссылку вы открыли из своего Telegram. Если вам прислал её кто-то другой, закройте страницу.
+          {t('Продолжайте, только если это ваш аккаунт и ссылку вы открыли из своего Telegram. Если вам прислал её кто-то другой, закройте страницу.')}
         </Text>
-        <Button title="Да, это мой аккаунт" loading={busy === 'confirm'} onPress={confirm} />
+        <Button title={t('Да, это мой аккаунт')} loading={busy === 'confirm'} onPress={confirm} />
       </Screen>
     );
   }
@@ -105,9 +107,9 @@ export default function LinkScreen() {
   if (state === 'invalid') {
     return (
       <Screen>
-        <Text variant="title">Ссылка устарела</Text>
+        <Text variant="title">{t('Ссылка устарела')}</Text>
         <Text tone="muted" style={styles.lead}>
-          Вернитесь в Telegram, откройте Flava, затем «Профиль» и снова нажмите «Привязать Google или Apple».
+          {t('Вернитесь в Telegram, откройте Flava, затем «Профиль» и снова нажмите «Привязать Google или Apple».')}
         </Text>
       </Screen>
     );
@@ -115,22 +117,22 @@ export default function LinkScreen() {
 
   return (
     <Screen scroll>
-      <Text variant="display">Вход с{'\n'}iPhone и сайта</Text>
+      <Text variant="display">{t('Вход с\niPhone и сайта')}</Text>
       <Text tone="muted" style={styles.lead}>
-        Привяжите Google или Apple к этому аккаунту. Тогда в приложении Flava для iPhone вы войдёте через них и увидите свой магазин и товары, загружать заново ничего не нужно.
+        {t('Привяжите Google или Apple к этому аккаунту. Тогда в приложении Flava для iPhone вы войдёте через них и увидите свой магазин и товары, загружать заново ничего не нужно.')}
       </Text>
 
       {linked.length ? (
         <View style={styles.done}>
           <Ionicons name="checkmark-circle" size={20} color={colors.accent} />
-          <Text variant="label">Привязано: {linked.map((p) => names[p]).join(', ')}. В приложении входите через этот же аккаунт.</Text>
+          <Text variant="label">{t('Привязано: {list}. В приложении входите через этот же аккаунт.', { list: linked.map((p) => names[p]).join(', ') })}</Text>
         </View>
       ) : null}
 
       <View style={styles.block}>
         {linked.includes('apple') ? null : (
           <Button
-            title="Привязать Apple"
+            title={t('Привязать Apple')}
             variant="light"
             icon={<Ionicons name="logo-apple" size={18} color={colors.paperText} />}
             loading={busy === 'apple'}
@@ -139,7 +141,7 @@ export default function LinkScreen() {
         )}
         {linked.includes('google') ? null : (
           <Button
-            title="Привязать Google"
+            title={t('Привязать Google')}
             variant="secondary"
             icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
             loading={busy === 'google'}
@@ -154,7 +156,7 @@ export default function LinkScreen() {
             {error}
           </Text>
           <Button
-            title="Написать в поддержку"
+            title={t('Написать в поддержку')}
             variant="secondary"
             icon={<Ionicons name="paper-plane-outline" size={18} color={colors.text} />}
             onPress={() => contactSupport(`Здравствуйте! Прошу объединить мой аккаунт Telegram${who?.username ? ` @${who.username}` : ''} с аккаунтом Google/Apple в Flava.`)}
@@ -168,10 +170,10 @@ export default function LinkScreen() {
 
 function linkError(message: string) {
   if (/already|exists|linked/i.test(message)) {
-    return 'Этот Google или Apple уже используется в Flava отдельным аккаунтом. Напишите в поддержку, мы объединим аккаунты без потери товаров.';
+    return t('Этот Google или Apple уже используется в Flava отдельным аккаунтом. Напишите в поддержку, мы объединим аккаунты без потери товаров.');
   }
-  if (/manual linking|disabled/i.test(message)) return 'Привязка временно недоступна, попробуйте позже.';
-  return 'Не получилось привязать. Попробуйте ещё раз.';
+  if (/manual linking|disabled/i.test(message)) return t('Привязка временно недоступна, попробуйте позже.');
+  return t('Не получилось привязать. Попробуйте ещё раз.');
 }
 
 const styles = StyleSheet.create({

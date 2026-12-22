@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { t } from './i18n';
 
 /** Deletes the signed-in account (personal data and sign-in), keeping only anonymised order records. */
 export async function deleteMyAccount() {
@@ -30,7 +31,7 @@ export function accountLabel(user: User) {
   if (user.phone) return `+${user.phone}`;
   if (user.email?.endsWith('@telegram.flava.world')) {
     const handle = user.user_metadata?.telegram_username;
-    return handle ? `Telegram @${handle}` : 'Вход через Telegram';
+    return handle ? `Telegram @${handle}` : t('Вход через Telegram');
   }
   return user.email;
 }

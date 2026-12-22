@@ -13,10 +13,12 @@ import { type GiftContact, myGiftContacts } from '@/lib/gifts';
 import { ensurePush } from '@/lib/push';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function DateEditScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { id, contact } = useLocalSearchParams<{ id?: string; contact?: string }>();
@@ -91,10 +93,10 @@ export default function DateEditScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>{old ? 'Важная дата' : 'Новая дата'}</Text>
+        <Text variant="heading" style={styles.headTitle}>{old ? t('Важная дата') : t('Новая дата')}</Text>
         <View style={styles.headSpacer} />
       </View>
       {!ready ? (
@@ -103,9 +105,9 @@ export default function DateEditScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Input label="Повод" placeholder="Например, наша годовщина" maxLength={42} value={name} onChangeText={setName} />
+          <Input label={t('Повод')} placeholder={t('Например, наша годовщина')} maxLength={42} value={name} onChangeText={setName} />
 
-          <Text variant="label" style={styles.step}>Дата · {dd} {MONTHS[month]}{yearly ? '' : ` ${year}`}</Text>
+          <Text variant="label" style={styles.step}>{t('Дата')} · {dd} {MONTHS[month]}{yearly ? '' : ` ${year}`}</Text>
           <View style={styles.months}>
             {MONTHS_SHORT.map((m, i) => (
               <Chip key={m} label={m} selected={i === month} onPress={() => setMonth(i)} style={styles.month} />
@@ -130,21 +132,21 @@ export default function DateEditScreen() {
               ))}
             </View>
           ) : null}
-          {!yearly && onDate < today ? <Text variant="caption" tone="danger">Эта дата уже прошла</Text> : null}
+          {!yearly && onDate < today ? <Text variant="caption" tone="danger">{t('Эта дата уже прошла')}</Text> : null}
 
-          <Text variant="label" style={styles.step}>Для кого</Text>
-          <ChoiceRow icon="person-outline" title="Без контакта" active={!contactId} onPress={() => setContactId(null)} />
+          <Text variant="label" style={styles.step}>{t('Для кого')}</Text>
+          <ChoiceRow icon="person-outline" title={t('Без контакта')} active={!contactId} onPress={() => setContactId(null)} />
           {contacts.map((c) => (
             <ChoiceRow key={c.id} icon="heart-outline" title={c.name} sub={c.phone} active={contactId === c.id} onPress={() => setContactId(c.id)} />
           ))}
 
           <View style={styles.toggleRow}>
-            <Text variant="label">Каждый год</Text>
-            <Toggle label="Каждый год" value={yearly} onChange={setYearly} />
+            <Text variant="label">{t('Каждый год')}</Text>
+            <Toggle label={t('Каждый год')} value={yearly} onChange={setYearly} />
           </View>
           <View style={styles.toggleRow}>
-            <Text variant="label">Напомнить</Text>
-            <Toggle label="Напомнить" value={remind} onChange={setRemind} />
+            <Text variant="label">{t('Напомнить')}</Text>
+            <Toggle label={t('Напомнить')} value={remind} onChange={setRemind} />
           </View>
           {remind ? (
             <View style={styles.chipsWrap}>
@@ -156,17 +158,17 @@ export default function DateEditScreen() {
 
           {old ? (
             <>
-              <ChoiceRow icon="gift-outline" title="Выбрать подарок" chevron onPress={() => router.push('/catalog')} />
+              <ChoiceRow icon="gift-outline" title={t('Выбрать подарок')} chevron onPress={() => router.push('/catalog')} />
               <Pressable accessibilityRole="button" onPress={remove} style={styles.remove} hitSlop={6}>
                 <Ionicons name="trash-outline" size={17} color={colors.danger} />
-                <Text variant="label" tone="danger">{confirm ? 'Да, удалить дату' : 'Удалить дату'}</Text>
+                <Text variant="label" tone="danger">{confirm ? t('Да, удалить дату') : t('Удалить дату')}</Text>
               </Pressable>
             </>
           ) : null}
         </ScrollView>
       )}
       <View style={styles.footer}>
-        <Button title="Сохранить" onPress={save} disabled={invalid || !ready} loading={busy} />
+        <Button title={t('Сохранить')} onPress={save} disabled={invalid || !ready} loading={busy} />
       </View>
     </SafeAreaView>
   );

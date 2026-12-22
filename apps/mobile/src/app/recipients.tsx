@@ -9,8 +9,10 @@ import { Avatar } from '@/components/avatar';
 import { Button, Text } from '@/components/ui';
 import { type GiftContact, myGiftContacts } from '@/lib/gifts';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 export default function RecipientsScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const [list, setList] = useState<GiftContact[] | null>(null);
@@ -27,11 +29,11 @@ export default function RecipientsScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Близкие</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Добавить контакт" onPress={add} style={styles.round} hitSlop={6}>
+        <Text variant="heading" style={styles.headTitle}>{t('Близкие')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Добавить контакт')} onPress={add} style={styles.round} hitSlop={6}>
           <Ionicons name="person-add-outline" size={20} color={colors.text} />
         </Pressable>
       </View>
@@ -41,7 +43,7 @@ export default function RecipientsScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text tone="muted" style={styles.lead}>Сохрани контакты, чтобы в следующий раз не вводить всё заново</Text>
+          <Text tone="muted" style={styles.lead}>{t('Сохрани контакты, чтобы в следующий раз не вводить всё заново')}</Text>
           {list.map((c) => (
             <Pressable
               key={c.id}
@@ -58,8 +60,8 @@ export default function RecipientsScreen() {
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
           ))}
-          {!list.length ? <Text tone="muted" style={styles.empty}>Пока никого нет. Добавь маму, друга или вторую половинку</Text> : null}
-          <Button title="Добавить контакт" variant="secondary" icon={<Ionicons name="add" size={19} color={colors.text} />} onPress={add} style={styles.add} />
+          {!list.length ? <Text tone="muted" style={styles.empty}>{t('Пока никого нет. Добавь маму, друга или вторую половинку')}</Text> : null}
+          <Button title={t('Добавить контакт')} variant="secondary" icon={<Ionicons name="add" size={19} color={colors.text} />} onPress={add} style={styles.add} />
         </ScrollView>
       )}
     </SafeAreaView>

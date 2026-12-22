@@ -5,6 +5,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { VideoSlide } from '@/components/listing-gallery';
 import { type ListingCard, videoUrl } from '@/lib/listings';
+import { t } from '@/lib/i18n';
 
 /**
  * Bouquet media in the style of Instagram stories: one photo (or the video) at a time,
@@ -43,18 +44,18 @@ export function StoryMedia({
       {total > 1 ? (
         <>
           <Pressable
-            accessibilityLabel="Предыдущее фото"
+            accessibilityLabel={t('Предыдущее фото')}
             onPress={() => setI((v) => Math.max(0, v - 1))}
             style={[styles.zone, styles.left]}
           />
           <Pressable
-            accessibilityLabel="Следующее фото"
+            accessibilityLabel={t('Следующее фото')}
             onPress={() => setI((v) => Math.min(total - 1, v + 1))}
             style={[styles.zone, styles.right]}
           />
         </>
       ) : card.photos.length ? (
-        <Pressable accessibilityLabel="Открыть фото" onPress={() => onZoom?.(0)} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityLabel={t('Открыть фото')} onPress={() => onZoom?.(0)} style={StyleSheet.absoluteFill} />
       ) : null}
       <StoryBars total={total} index={i} />
     </View>

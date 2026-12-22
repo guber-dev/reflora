@@ -20,6 +20,7 @@ import { SellerModeProvider } from '@/lib/seller-mode';
 import { isTelegram } from '@/lib/telegram';
 import { AppThemeProvider, useColors, useTheme } from '@/theme/theme';
 import { fontFiles } from '@/theme/tokens';
+import { I18nProvider } from '@/lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -123,6 +124,7 @@ function RootStack() {
       <Stack.Screen name="wishlists" />
       <Stack.Screen name="wishlist-edit" />
       <Stack.Screen name="recipients" />
+      <Stack.Screen name="language" />
     </Stack>
     <ToastHost />
     {redirecting ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} /> : null}
@@ -137,6 +139,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <AppThemeProvider>
+        <I18nProvider>
         <NavigationTheme>
           <AuthProvider>
             <HeartProvider>
@@ -146,6 +149,7 @@ export default function RootLayout() {
             </HeartProvider>
           </AuthProvider>
         </NavigationTheme>
+        </I18nProvider>
       </AppThemeProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>

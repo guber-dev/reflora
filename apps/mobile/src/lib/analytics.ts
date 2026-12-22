@@ -10,6 +10,7 @@ export type EventName =
   | 'signup_completed'
   | 'welcome_opened'
   | 'welcome_finished'
+  | 'welcome_language'
   | 'onboarding_completed'
   | 'onboarding_skipped'
   | 'listing_impression'

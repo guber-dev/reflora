@@ -21,10 +21,12 @@ import { addAddress, bishkekDay, createOrder, DELIVERY_SLOTS, myAddresses, order
 import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { locale, t, useT } from '@/lib/i18n';
 
 type Address = { id: string; label: string; address_line: string };
 
 export default function CheckoutScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -109,13 +111,13 @@ export default function CheckoutScreen() {
   async function submit() {
     setError(null);
     if (needsNewAddress && newLine.trim().length < 5) {
-      setError('Укажите адрес: улица, дом, квартира');
+      setError(t('Укажите адрес: улица, дом, квартира'));
       return;
     }
     if (gift && !wishCode) {
-      if (!gName.trim()) return setError('Укажите имя получателя');
-      if (!phoneValid(gPhone)) return setError('Проверьте телефон получателя');
-      if (gAddress.trim().length < 5) return setError('Укажите адрес получателя: улица, дом, квартира');
+      if (!gName.trim()) return setError(t('Укажите имя получателя'));
+      if (!phoneValid(gPhone)) return setError(t('Проверьте телефон получателя'));
+      if (gAddress.trim().length < 5) return setError(t('Укажите адрес получателя: улица, дом, квартира'));
     }
     setBusy(true);
     try {
@@ -192,10 +194,10 @@ export default function CheckoutScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Оформление</Text>
+        <Text variant="heading" style={styles.headTitle}>{t('Оформление')}</Text>
         <View style={styles.headSpacer} />
       </View>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -213,9 +215,9 @@ export default function CheckoutScreen() {
 
           {card.delivery_available ? (
             <>
-              <Text variant="label" tone="muted" style={styles.section}>Кому доставить?</Text>
+              <Text variant="label" tone="muted" style={styles.section}>{t('Кому доставить?')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
-                <Person label="Мне" active={!gift} onPress={chooseSelf}>
+                <Person label={t('Мне')} active={!gift} onPress={chooseSelf}>
                   <Avatar path={profile?.avatar_path} name={profile?.display_name} size={54} />
                 </Person>
                 {giftCtx ? (
@@ -228,7 +230,7 @@ export default function CheckoutScreen() {
                     <Avatar path={avatars[c.id]} name={c.name} size={54} />
                   </Person>
                 ))}
-                <Person label="Новый" active={gift && !fromWishlist && !contactId} onPress={chooseNew}>
+                <Person label={t('Новый')} active={gift && !fromWishlist && !contactId} onPress={chooseNew}>
                   <View style={styles.plus}>
                     <Ionicons name="add" size={26} color={colors.accent} />
                   </View>
@@ -243,7 +245,7 @@ export default function CheckoutScreen() {
                 <View style={styles.hidden}>
                   <Ionicons name="lock-closed" size={16} color={colors.brand} />
                   <Text variant="caption" style={styles.fill}>
-                    Доставим {fromWishlist && giftCtx ? giftCtx.ownerName : pickedContact?.name} по адресу из вишлиста. Адрес вы не увидите: он известен только магазину.
+                    {t('Доставим {name} по адресу из вишлиста. Адрес вы не увидите: он известен только магазину.', { name: (fromWishlist && giftCtx ? giftCtx.ownerName : pickedContact?.name) ?? '' })}
                   </Text>
                 </View>
               ) : (
@@ -254,36 +256,36 @@ export default function CheckoutScreen() {
                     </Text>
                   ) : null}
                   {pickedContact && !pickedContact.address_line ? (
-                    <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
+                    <Input label={t('Адрес получателя')} value={gAddress} onChangeText={setGAddress} placeholder={t('ул. Киевская 95, кв. 12')} />
                   ) : null}
                   {needsGiftForm ? (
                     <View style={styles.form}>
-                      <Input label="Имя получателя" value={gName} onChangeText={setGName} placeholder="Мама, Айгерим…" />
-                      <PhoneInput label="Телефон получателя" value={gPhone} onChange={setGPhone} />
-                      <Input label="Адрес получателя" value={gAddress} onChangeText={setGAddress} placeholder="ул. Киевская 95, кв. 12" />
-                      <OptionRow title="Запомнить получателя" sub="Появится в «Близких»" value={saveContact} onChange={setSaveContact} />
+                      <Input label={t('Имя получателя')} value={gName} onChangeText={setGName} placeholder={t('Мама, Айгерим…')} />
+                      <PhoneInput label={t('Телефон получателя')} value={gPhone} onChange={setGPhone} />
+                      <Input label={t('Адрес получателя')} value={gAddress} onChangeText={setGAddress} placeholder={t('ул. Киевская 95, кв. 12')} />
+                      <OptionRow title={t('Запомнить получателя')} sub={t('Появится в «Близких»')} value={saveContact} onChange={setSaveContact} />
                     </View>
                   ) : null}
                 </>
               )}
-              <OptionRow title="Сюрприз" sub="Не говорить, что внутри" value={surprise} onChange={setSurprise} />
-              <OptionRow title="Анонимно" sub="Не показывать имя дарителя" value={anonymous} onChange={setAnonymous} />
+              <OptionRow title={t('Сюрприз')} sub={t('Не говорить, что внутри')} value={surprise} onChange={setSurprise} />
+              <OptionRow title={t('Анонимно')} sub={t('Не показывать имя дарителя')} value={anonymous} onChange={setAnonymous} />
             </View>
           ) : (
             <>
-              <Text variant="label" tone="muted" style={styles.section}>Как получить</Text>
+              <Text variant="label" tone="muted" style={styles.section}>{t('Как получить')}</Text>
               {card.pickup_available && card.delivery_available ? (
                 <View style={styles.row}>
-                  <Chip label="Самовывоз" selected={mode === 'pickup'} onPress={() => setMode('pickup')} />
+                  <Chip label={t('Самовывоз')} selected={mode === 'pickup'} onPress={() => setMode('pickup')} />
                   <Chip
-                    label={`Доставка ${card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : 'бесплатно'}`}
+                    label={`${t('Доставка')} ${card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : t('бесплатно')}`}
                     selected={mode === 'delivery_buyer'}
                     onPress={() => setMode('delivery_buyer')}
                   />
                 </View>
               ) : (
                 <Text variant="caption" tone="muted">
-                  {card.pickup_available ? 'Этот магазин отдаёт букет только самовывозом' : 'Только доставка'}
+                  {card.pickup_available ? t('Этот магазин отдаёт букет только самовывозом') : t('Только доставка')}
                 </Text>
               )}
               {mode === 'pickup' ? (
@@ -291,7 +293,7 @@ export default function CheckoutScreen() {
                   {shop?.address || shop?.map_url ? (
                     <ShopLocation address={shop.address} mapUrl={shop.map_url} source="checkout" />
                   ) : (
-                    <Text variant="caption" tone="muted">Магазин не указал адрес. Покажем его в заказе, как только магазин добавит.</Text>
+                    <Text variant="caption" tone="muted">{t('Магазин не указал адрес. Покажем его в заказе, как только магазин добавит.')}</Text>
                   )}
                 </View>
               ) : (
@@ -306,16 +308,16 @@ export default function CheckoutScreen() {
                       onPress={() => setAddressId(a.id)}
                     />
                   ))}
-                  {addresses.length ? <ChoiceRow icon="add" title="Новый адрес" active={!addressId} onPress={() => setAddressId(null)} /> : null}
-                  {!addressId ? <Input value={newLine} onChangeText={setNewLine} placeholder="Улица, дом, квартира" /> : null}
+                  {addresses.length ? <ChoiceRow icon="add" title={t('Новый адрес')} active={!addressId} onPress={() => setAddressId(null)} /> : null}
+                  {!addressId ? <Input value={newLine} onChangeText={setNewLine} placeholder={t('Улица, дом, квартира')} /> : null}
                 </View>
               )}
             </>
           )}
 
-          <Text variant="label" tone="muted" style={styles.section}>{mode === 'pickup' && !gift ? 'Когда заберёте' : 'Когда доставить'}</Text>
+          <Text variant="label" tone="muted" style={styles.section}>{mode === 'pickup' && !gift ? t('Когда заберёте') : t('Когда доставить')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hrow}>
-            <Chip label="Как можно скорее" selected={!when} onPress={() => setWhen(null)} />
+            <Chip label={t('Как можно скорее')} selected={!when} onPress={() => setWhen(null)} />
             {[0, 1, 2, 3, 4, 5, 6].map((d) => (
               <Chip
                 key={d}
@@ -330,33 +332,33 @@ export default function CheckoutScreen() {
               {DELIVERY_SLOTS.filter((h) => slotTime(when.day, h).getTime() > openedAt + 3600_000).map((h) => (
                 <Chip key={h} label={`${h}:00–${h + 2}:00`} selected={when.hour === h} onPress={() => setWhen({ day: when.day, hour: h })} />
               ))}
-              {firstSlot(when.day, openedAt) === null ? <Text tone="muted">На сегодня время закончилось, выбери другой день</Text> : null}
+              {firstSlot(when.day, openedAt) === null ? <Text tone="muted">{t('На сегодня время закончилось, выбери другой день')}</Text> : null}
             </View>
           ) : null}
 
           <View style={[styles.card, styles.extras]}>
             {noteOpen || cardNote ? (
-              <Input label="Текст открытки" value={cardNote} onChangeText={setCardNote} maxLength={300} multiline style={styles.small} autoFocus={noteOpen && !cardNote} />
+              <Input label={t('Текст открытки')} value={cardNote} onChangeText={setCardNote} maxLength={300} multiline style={styles.small} autoFocus={noteOpen && !cardNote} />
             ) : (
-              <ChoiceRow icon="mail-outline" title="Добавить открытку" chevron onPress={() => setNoteOpen(true)} />
+              <ChoiceRow icon="mail-outline" title={t('Добавить открытку')} chevron onPress={() => setNoteOpen(true)} />
             )}
             {commentOpen || comment ? (
-              <Input label="Комментарий магазину" value={comment} onChangeText={setComment} maxLength={500} multiline style={styles.small} autoFocus={commentOpen && !comment} />
+              <Input label={t('Комментарий магазину')} value={comment} onChangeText={setComment} maxLength={500} multiline style={styles.small} autoFocus={commentOpen && !comment} />
             ) : (
-              <ChoiceRow icon="chatbubble-ellipses-outline" title="Комментарий магазину" chevron onPress={() => setCommentOpen(true)} />
+              <ChoiceRow icon="chatbubble-ellipses-outline" title={t('Комментарий магазину')} chevron onPress={() => setCommentOpen(true)} />
             )}
           </View>
 
           <View style={styles.summary}>
-            <Line label="Букет" value={formatMoney(card.price_minor)} />
-            {delivery ? <Line label="Доставка" value={formatMoney(delivery)} /> : null}
+            <Line label={t('Букет')} value={formatMoney(card.price_minor)} />
+            {delivery ? <Line label={t('Доставка')} value={formatMoney(delivery)} /> : null}
           </View>
 
           {chatShop ? (
             <View>
-              <Text variant="heading" style={styles.hint}>Закажите через чат с магазином</Text>
+              <Text variant="heading" style={styles.hint}>{t('Закажите через чат с магазином')}</Text>
               <Text tone="muted" style={styles.hint}>
-                У магазина «{chatShop.name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.
+                {t('У магазина «{name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.', { name: chatShop.name })}
               </Text>
               {chatShop.whatsapp || chatShop.telegram ? (
                 <SellerContact
@@ -365,12 +367,12 @@ export default function CheckoutScreen() {
                   message={`Здравствуйте! Хочу заказать «${card.title}» за ${formatMoney(total)} (нашёл(а) в Flava).`}
                 />
               ) : (
-                <Text tone="muted" style={styles.hint}>Контакты магазина не указаны. Попробуйте другой букет.</Text>
+                <Text tone="muted" style={styles.hint}>{t('Контакты магазина не указаны. Попробуйте другой букет.')}</Text>
               )}
             </View>
           ) : null}
           <Text variant="caption" tone="faint" style={styles.legal}>
-            Букет закрепляется за вами на короткое время после перехода к оплате. Оплата переводом магазину по его QR-коду, затем прикрепите чек.
+            {t('Букет закрепляется за вами на короткое время после перехода к оплате. Оплата переводом магазину по его QR-коду, затем прикрепите чек.')}
           </Text>
         </ScrollView>
         {chatShop ? null : (
@@ -378,10 +380,10 @@ export default function CheckoutScreen() {
             {error ? <Text variant="caption" tone="danger">{error}</Text> : null}
             <View style={styles.footerRow}>
               <View>
-                <Text variant="caption" tone="muted">Итого</Text>
+                <Text variant="caption" tone="muted">{t('Итого')}</Text>
                 <Text variant="heading">{formatMoney(total)}</Text>
               </View>
-              <Button title="Перейти к оплате" onPress={submit} loading={busy} style={styles.cta} />
+              <Button title={t('Перейти к оплате')} onPress={submit} loading={busy} style={styles.cta} />
             </View>
           </View>
         )}
@@ -472,8 +474,8 @@ function firstSlot(day: number, now: number): number | null {
 }
 
 function dayLabel(offset: number) {
-  if (offset === 0) return 'Сегодня';
-  if (offset === 1) return 'Завтра';
+  if (offset === 0) return t('Сегодня');
+  if (offset === 1) return t('Завтра');
   const { y, m, d } = bishkekDay(offset);
-  return new Date(Date.UTC(y, m, d)).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m, d)).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }

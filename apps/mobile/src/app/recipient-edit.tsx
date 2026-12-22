@@ -14,8 +14,10 @@ import { Button, Input, Text } from '@/components/ui';
 import { deleteGiftContact, type GiftContact, myGiftContacts, myReceivedWishlists, type ReceivedPerson, saveGiftContact } from '@/lib/gifts';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 export default function RecipientEditScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -79,10 +81,10 @@ export default function RecipientEditScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>{old ? 'Контакт' : 'Новый контакт'}</Text>
+        <Text variant="heading" style={styles.headTitle}>{old ? t('Контакт') : t('Новый контакт')}</Text>
         <View style={styles.headSpacer} />
       </View>
       {!ready ? (
@@ -96,41 +98,41 @@ export default function RecipientEditScreen() {
           </View>
           {old ? (
             <Button
-              title="Выбрать подарок"
+              title={t('Выбрать подарок')}
               variant="secondary"
               icon={<Ionicons name="gift-outline" size={19} color={colors.text} />}
               onPress={() => (wishlist ? openWishlist() : router.push('/catalog'))}
             />
           ) : null}
-          <Input label={person ? 'Как ты его зовёшь' : 'Имя'} placeholder="Как зовут близкого?" maxLength={30} value={name} onChangeText={setName} />
+          <Input label={person ? t('Как ты его зовёшь') : t('Имя')} placeholder={t('Как зовут близкого?')} maxLength={30} value={name} onChangeText={setName} />
           {person?.owner_name ? (
-            <Text variant="caption" tone="muted" style={styles.flavaName}>Во Flava: {person.owner_name}. Твою подпись видишь только ты</Text>
+            <Text variant="caption" tone="muted" style={styles.flavaName}>{t('Во Flava: {name}. Твою подпись видишь только ты', { name: person.owner_name })}</Text>
           ) : null}
-          <PhoneInput label="Номер телефона" value={phone} onChange={setPhone} />
-          <Input label="Адрес в Бишкеке" placeholder="Улица, дом, квартира" maxLength={120} value={address} onChangeText={setAddress} />
-          <Input label="Подсказка курьеру" placeholder="Домофон, этаж" maxLength={120} value={comment} onChangeText={setComment} />
+          <PhoneInput label={t('Номер телефона')} value={phone} onChange={setPhone} />
+          <Input label={t('Адрес в Бишкеке')} placeholder={t('Улица, дом, квартира')} maxLength={120} value={address} onChangeText={setAddress} />
+          <Input label={t('Подсказка курьеру')} placeholder={t('Домофон, этаж')} maxLength={120} value={comment} onChangeText={setComment} />
           {old ? (
             <>
               {wishlist && person ? (
                 <ChoiceRow
                   icon="heart-outline"
-                  title={`Вишлист · ${person.items}`}
+                  title={`${t('Вишлист')} · ${person.items}`}
                   sub={person.lists.map((l) => l.list_name).join(', ')}
                   chevron
                   onPress={openWishlist}
                 />
               ) : null}
-              <ChoiceRow icon="calendar-outline" title="Добавить важную дату" chevron onPress={() => router.push({ pathname: '/date-edit', params: { contact: old.id } })} />
+              <ChoiceRow icon="calendar-outline" title={t('Добавить важную дату')} chevron onPress={() => router.push({ pathname: '/date-edit', params: { contact: old.id } })} />
               <Pressable accessibilityRole="button" onPress={remove} style={styles.remove} hitSlop={6}>
                 <Ionicons name="trash-outline" size={17} color={colors.danger} />
-                <Text variant="label" tone="danger">{confirm ? 'Да, удалить контакт' : 'Удалить контакт'}</Text>
+                <Text variant="label" tone="danger">{confirm ? t('Да, удалить контакт') : t('Удалить контакт')}</Text>
               </Pressable>
             </>
           ) : null}
         </ScrollView>
       )}
       <View style={styles.footer}>
-        <Button title="Сохранить" onPress={save} disabled={!valid || !ready} loading={busy} />
+        <Button title={t('Сохранить')} onPress={save} disabled={!valid || !ready} loading={busy} />
       </View>
     </SafeAreaView>
   );

@@ -30,10 +30,12 @@ import { shareLink, shareUrl } from '@/lib/share';
 import { showToast } from '@/lib/toast';
 import { useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, tn, useT } from '@/lib/i18n';
 
 const HEART = require('@/assets/images/onboarding/heart.webp');
 
 export default function LikesScreen() {
+  const t = useT();
   const styles = useStyles();
   const barSpace = useTabBarSpace();
   const colors = useColors();
@@ -94,7 +96,7 @@ export default function LikesScreen() {
 
   async function share() {
     const w = current;
-    const text = `Мой вишлист${w && !w.is_default ? ` «${w.name}»` : ''} во Flava`;
+    const text = w && !w.is_default ? t('Мой вишлист «{name}» во Flava', { name: w.name }) : t('Мой вишлист во Flava');
     const r =
       !w || w.is_default || !w.share_code
         ? await shareLink('favorites', null, text).catch(() => null)
@@ -106,8 +108,8 @@ export default function LikesScreen() {
     setPeople((list) => list.filter((x) => x.contact_id !== p.contact_id));
     forgetReceivedWishlists(p.contact_id)
       .then(() =>
-        showToast(`${p.name}: убрали из «Близких»`, {
-          label: 'Отменить',
+        showToast(t('{name}: убрали из «Близких»', { name: p.name }), {
+          label: t('Отменить'),
           onPress: () => {
             Promise.all([...p.lists].reverse().map((l) => saveReceivedWishlist(l.code)))
               .then(() => load())
@@ -127,9 +129,9 @@ export default function LikesScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.top}>
-        <Text variant="title" style={styles.topTitle}>Вишлист</Text>
+        <Text variant="title" style={styles.topTitle}>{t('Вишлист')}</Text>
         {session ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Поделиться вишлистом" onPress={share} disabled={!items.length} style={[styles.round, !items.length && { opacity: 0.4 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Поделиться вишлистом')} onPress={share} disabled={!items.length} style={[styles.round, !items.length && { opacity: 0.4 }]}>
             <Ionicons name="share-outline" size={21} color={colors.text} />
           </Pressable>
         ) : null}
@@ -137,12 +139,12 @@ export default function LikesScreen() {
 
       {session ? (
         <View style={styles.tabs}>
-          <Chip label="Мои" selected={!theirs} onPress={() => setTheirs(false)} />
-          <Chip label={`Близких${people.length ? ` · ${people.length}` : ''}`} selected={theirs} onPress={() => setTheirs(true)} />
+          <Chip label={t('Мои')} selected={!theirs} onPress={() => setTheirs(false)} />
+          <Chip label={`${t('Близких')}${people.length ? ` · ${people.length}` : ''}`} selected={theirs} onPress={() => setTheirs(true)} />
         </View>
       ) : null}
       {!session ? (
-        <EmptyState icon="heart" title="Чего тебе хочется?" text="Войди, чтобы собирать вишлист и делиться им с близкими" action={{ title: 'Войти', href: '/auth' }} />
+        <EmptyState icon="heart" title={t('Чего тебе хочется?')} text={t('Войди, чтобы собирать вишлист и делиться им с близкими')} action={{ title: t('Войти'), href: '/auth' }} />
       ) : theirs ? (
         <ScrollView contentContainerStyle={[styles.scroll, styles.grow, { paddingBottom: barSpace + 16 }]}>
           {people.length ? (
@@ -150,13 +152,13 @@ export default function LikesScreen() {
               {people.map((p) => (
                 <PersonRow key={p.contact_id} person={p} onRemove={() => remove(p)} />
               ))}
-              <Text variant="caption" tone="muted" style={styles.hint}>Удерживай карточку, чтобы убрать человека из этого списка</Text>
+              <Text variant="caption" tone="muted" style={styles.hint}>{t('Удерживай карточку, чтобы убрать человека из этого списка')}</Text>
             </>
           ) : (
             <EmptyState
               icon="people-outline"
-              title="Здесь будут вишлисты близких"
-              text="Открой ссылку на вишлист, которую тебе прислали, и он сохранится здесь"
+              title={t('Здесь будут вишлисты близких')}
+              text={t('Открой ссылку на вишлист, которую тебе прислали, и он сохранится здесь')}
             />
           )}
         </ScrollView>
@@ -165,15 +167,15 @@ export default function LikesScreen() {
           <ActivityIndicator color={colors.accent} />
         </View>
       ) : !favorites.length && lists.length < 2 ? (
-        <EmptyState icon="heart" title="Чего тебе хочется?" text="Свайпай вправо, чтобы добавить подарок в свой вишлист" action={{ title: 'Выбрать подарок', href: '/' }} />
+        <EmptyState icon="heart" title={t('Чего тебе хочется?')} text={t('Свайпай вправо, чтобы добавить подарок в свой вишлист')} action={{ title: t('Выбрать подарок'), href: '/' }} />
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, styles.grow, { paddingBottom: barSpace + 16 }]}>
           {items.length > 0 ? (
             <Pressable accessibilityRole="button" onPress={share} style={[styles.banner, gradient('linear-gradient(120deg, #fff1ee, #ffd0dc)', '#FFE3E6')]}>
               <View style={styles.bannerText}>
-                <Text style={styles.bannerTitle}>Намекни о подарке</Text>
+                <Text style={styles.bannerTitle}>{t('Намекни о подарке')}</Text>
                 <View style={styles.bannerLink}>
-                  <Text style={styles.bannerSmall}>Поделись вишлистом</Text>
+                  <Text style={styles.bannerSmall}>{t('Поделись вишлистом')}</Text>
                   <Ionicons name="arrow-forward" size={15} color="#DC223A" />
                 </View>
               </View>
@@ -182,7 +184,7 @@ export default function LikesScreen() {
           ) : null}
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.noGrow} contentContainerStyle={styles.chips}>
-            <Chip label="Все" selected={!list} onPress={() => setSelected(null)} />
+            <Chip label={t('Все')} selected={!list} onPress={() => setSelected(null)} />
             {lists
               .filter((w) => !w.is_default)
               .map((w) => (
@@ -190,16 +192,16 @@ export default function LikesScreen() {
               ))}
             <Pressable accessibilityRole="button" onPress={() => edit()} style={styles.addList} hitSlop={6}>
               <Ionicons name="add" size={16} color={colors.accent} />
-              <Text variant="label" tone="accent">Новый список</Text>
+              <Text variant="label" tone="accent">{t('Новый список')}</Text>
             </Pressable>
           </ScrollView>
 
           <View style={styles.subtitle}>
-            <Text variant="heading">{list ? list.name : 'Мои желания'} · {items.length}</Text>
+            <Text variant="heading">{list ? list.name : t('Мои желания')} · {items.length}</Text>
             {current ? (
               <Pressable accessibilityRole="button" onPress={() => edit(current.id)} hitSlop={8} style={styles.linkRow}>
                 {list ? null : <Ionicons name="lock-closed-outline" size={15} color={colors.text} />}
-                <Text variant="label">{list ? 'Изменить' : 'Адрес'}</Text>
+                <Text variant="label">{list ? t('Изменить') : t('Адрес')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -208,7 +210,7 @@ export default function LikesScreen() {
             <Pressable accessibilityRole="button" onPress={() => edit(current.id)} style={styles.addressBadge}>
               <Ionicons name="lock-closed" size={16} color={colors.brand} />
               <Text variant="label" style={styles.addressText} numberOfLines={1}>
-                {addr ? `${addr.label} · адрес скрыт` : 'Куда доставить подарок?'}
+                {addr ? `${addr.label} · ${t('адрес скрыт')}` : t('Куда доставить подарок?')}
               </Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
@@ -226,9 +228,9 @@ export default function LikesScreen() {
             // The empty state fills what is left under the address row, so it sits mid-screen, not under the header.
             <EmptyState
               icon="gift-outline"
-              title="Нет доступных подарков"
-              text="Добавь сюда букеты из вишлиста"
-              action={list ? { title: 'Добавить желания', onPress: () => edit(list.id) } : { title: 'В каталог', href: '/catalog' }}
+              title={t('Нет доступных подарков')}
+              text={t('Добавь сюда букеты из вишлиста')}
+              action={list ? { title: t('Добавить желания'), onPress: () => edit(list.id) } : { title: t('В каталог'), href: '/catalog' }}
             />
           )}
         </ScrollView>
@@ -240,19 +242,12 @@ export default function LikesScreen() {
 const sortAvailable = (cards: ListingCard[]) =>
   [...cards].sort((a, b) => Number(a.status !== 'active' || a.available_qty < 1) - Number(b.status !== 'active' || b.available_qty < 1));
 
-const plural = (n: number, one: string, few: string, many: string) => {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-};
 
 function birthdayText(days: number | null) {
   if (days === null || days > 30) return null;
-  if (days === 0) return 'ДР сегодня';
-  if (days === 1) return 'ДР завтра';
-  return `ДР через ${days} ${plural(days, 'день', 'дня', 'дней')}`;
+  if (days === 0) return t('ДР сегодня');
+  if (days === 1) return t('ДР завтра');
+  return t('ДР через {n} {days}', { n: days, days: tn(days, 'день', 'дня', 'дней') });
 }
 
 /** One person in «Близких»: my name for them, their lists, the nearest birthday, three bouquets. Opens their newest list. */
@@ -261,14 +256,14 @@ function PersonRow({ person, onRemove }: { person: ReceivedPerson; onRemove: () 
   const latest = person.lists[0];
   const what =
     person.lists.length > 1
-      ? `${person.lists.length} ${plural(person.lists.length, 'список', 'списка', 'списков')} · ${person.items} ${plural(person.items, 'желание', 'желания', 'желаний')}`
-      : `${latest.list_name} · ${person.items} ${plural(person.items, 'желание', 'желания', 'желаний')}`;
+      ? `${person.lists.length} ${tn(person.lists.length, 'список', 'списка', 'списков')} · ${person.items} ${tn(person.items, 'желание', 'желания', 'желаний')}`
+      : `${latest.list_name} · ${person.items} ${tn(person.items, 'желание', 'желания', 'желаний')}`;
   const bday = birthdayText(person.days_to_birthday);
   const photos = person.lists.flatMap((l) => l.photos).slice(0, 3);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Вишлист: ${person.name}`}
+      accessibilityLabel={`${t('Вишлист')}: ${person.name}`}
       onPress={() => router.push({ pathname: '/wishlist/[code]', params: { code: latest.code } })}
       onLongPress={onRemove}
       style={({ pressed }) => [styles.person, pressed && { opacity: 0.8 }]}>

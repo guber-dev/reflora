@@ -19,6 +19,7 @@ import { fetchFeed, type ListingCard, recordSwipe, searchListings, toggleFavorit
 import { shareLink } from '@/lib/share';
 import { useTabBar, useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 const HINT_KEY = 'reflora.swipeHintSeen';
 
@@ -26,6 +27,7 @@ export default function FeedScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile } = useAuth();
+  const t = useT();
   const tabBar = useTabBar();
   const barSpace = useTabBarSpace();
   const [cards, setCards] = useState<ListingCard[]>([]);
@@ -181,9 +183,9 @@ export default function FeedScreen() {
     if (!session) return router.push('/auth');
     try {
       const r = await shareLink('listing', card.id, `${card.title} — ${formatMoney(card.price_minor)}`);
-      if (r === 'copied') setNote('Ссылка скопирована');
+      if (r === 'copied') setNote(t('Ссылка скопирована'));
     } catch {
-      setNote('Не получилось создать ссылку');
+      setNote(t('Не получилось создать ссылку'));
     }
   }, [session]);
 
@@ -213,18 +215,18 @@ export default function FeedScreen() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Город: Бишкек"
+          accessibilityLabel={t('Город: Бишкек')}
           onPress={() => setCityOpen(true)}
           hitSlop={8}
           style={({ pressed }) => [styles.city, pressed && { opacity: 0.7 }]}>
           <Ionicons name="location-outline" size={21} color={colors.brand} />
-          <Text style={styles.cityText}>Бишкек</Text>
+          <Text style={styles.cityText}>{t('Бишкек')}</Text>
           <Ionicons name="chevron-down" size={16} color={colors.text} />
         </Pressable>
         <View style={styles.tools}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Фильтры ленты"
+          accessibilityLabel={t('Фильтры ленты')}
           onPress={() => router.push('/feed-filters')}
           hitSlop={8}
           style={({ pressed }) => [styles.bell, filtered && styles.tinted, pressed && { opacity: 0.7 }]}>
@@ -232,7 +234,7 @@ export default function FeedScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Уведомления"
+          accessibilityLabel={t('Уведомления')}
           onPress={() => router.push(session ? '/notifications' : '/auth')}
           hitSlop={8}
           style={({ pressed }) => [styles.bell, pressed && { opacity: 0.7 }]}>
@@ -251,22 +253,22 @@ export default function FeedScreen() {
             <ActivityIndicator color={colors.accent} />
           </View>
         ) : error ? (
-          <EmptyState icon="cloud-offline" title="Не удалось загрузить" text="Проверьте интернет и попробуйте ещё раз." />
+          <EmptyState icon="cloud-offline" title={t('Не удалось загрузить')} text={t('Проверьте интернет и попробуйте ещё раз.')} />
         ) : cards.length === 0 && filtered ? (
           <EmptyState
             icon="options-outline"
-            title={history.length ? 'Подходящие букеты закончились' : 'Нет подходящих подарков'}
-            text="Попробуйте изменить бюджет, магазин или состав"
-            action={{ title: 'Открыть фильтры', href: '/feed-filters' }}
-            secondary={history.length ? { title: 'Смотреть заново', onPress: () => { setLoading(true); load(true); } } : undefined}
+            title={history.length ? t('Подходящие букеты закончились') : t('Нет подходящих подарков')}
+            text={t('Попробуйте изменить бюджет, магазин или состав')}
+            action={{ title: t('Открыть фильтры'), href: '/feed-filters' }}
+            secondary={history.length ? { title: t('Смотреть заново'), onPress: () => { setLoading(true); load(true); } } : undefined}
           />
         ) : cards.length === 0 ? (
           <EmptyState
             icon="flower"
-            title="Вы посмотрели все букеты"
-            text={replay.current ? 'Это были все букеты. Загляните позже, появятся новые.' : 'Можно посмотреть все букеты заново.'}
-            action={{ title: 'Смотреть заново', onPress: startReplay }}
-            secondary={history.length ? { title: 'Вернуть последний', onPress: onUndo } : undefined}
+            title={t('Вы посмотрели все букеты')}
+            text={replay.current ? t('Это были все букеты. Загляните позже, появятся новые.') : t('Можно посмотреть все букеты заново.')}
+            action={{ title: t('Смотреть заново'), onPress: startReplay }}
+            secondary={history.length ? { title: t('Вернуть последний'), onPress: onUndo } : undefined}
           />
         ) : (
           <SwipeDeck
@@ -290,7 +292,7 @@ export default function FeedScreen() {
         {hint && !loading && cards.length > 0 && !opened ? (
           <Animated.View entering={FadeIn.delay(500)} exiting={FadeOut} style={styles.hint} pointerEvents="none">
             <Ionicons name="hand-left-outline" size={20} color="#FFFFFF" />
-            <Text variant="label" style={styles.toastText}>Вправо в вишлист, влево пропустить</Text>
+            <Text variant="label" style={styles.toastText}>{t('Вправо в вишлист, влево пропустить')}</Text>
           </Animated.View>
         ) : null}
         {opened && bodySize.h > 0 ? (

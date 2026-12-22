@@ -7,6 +7,7 @@ import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 import { Text } from './ui';
+import { useT } from '@/lib/i18n';
 
 /** Shop address with a button that opens the place in 2GIS. `onPaper` is for the light listing sheet. */
 export function ShopLocation({
@@ -22,6 +23,7 @@ export function ShopLocation({
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const t = useT();
   const link = twoGisLink(address, mapUrl);
   if (!address?.trim() && !link) return null;
   return (
@@ -32,14 +34,14 @@ export function ShopLocation({
         {link ? (
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel="Открыть адрес в 2ГИС"
+            accessibilityLabel={t('Открыть адрес в 2ГИС')}
             onPress={() => {
               track('map_opened', { source, own_link: !!mapUrl });
               open2gis(address, mapUrl);
             }}
             style={styles.button}>
             <Ionicons name="navigate" size={14} color={colors.accentText} />
-            <Text variant="label" style={styles.buttonText}>Открыть в 2ГИС</Text>
+            <Text variant="label" style={styles.buttonText}>{t('Открыть в 2ГИС')}</Text>
           </Pressable>
         ) : null}
       </View>

@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import type { ListingCard } from './listings';
+import { t } from './i18n';
 
 // ---- who the gift is for -------------------------------------------------------------------
 
@@ -92,10 +93,10 @@ export async function setOrderGift(input: {
 
 export function giftErrorText(e: unknown) {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
-  if (m.includes('own wishlist')) return 'Это ваш собственный вишлист: выберите «Себе».';
-  if (m.includes('no address')) return 'Владелец вишлиста ещё не указал адрес доставки. Напишите ему или введите адрес сами.';
-  if (m.includes('name required')) return 'Укажите имя получателя.';
-  if (m.includes('address required')) return 'Укажите адрес получателя: улица, дом, квартира.';
+  if (m.includes('own wishlist')) return t('Это ваш собственный вишлист: выберите «Себе».');
+  if (m.includes('no address')) return t('Владелец вишлиста ещё не указал адрес доставки. Напишите ему или введите адрес сами.');
+  if (m.includes('name required')) return t('Укажите имя получателя.');
+  if (m.includes('address required')) return t('Укажите адрес получателя: улица, дом, квартира.');
   return null;
 }
 
@@ -187,14 +188,13 @@ export async function myGifts(): Promise<MyGift[]> {
 }
 
 export function giftStatusText(g: MyGift) {
-  const what = g.surprise ? 'сюрприз' : 'букет';
   switch (g.status) {
     case 'in_delivery':
-      return g.surprise ? 'Вам едет сюрприз!' : 'Вам уже едет букет!';
+      return g.surprise ? t('Вам едет сюрприз!') : t('Вам уже едет букет!');
     case 'completed':
-      return 'Доставлен';
+      return t('Доставлен');
     default:
-      return `Для вас готовят ${what}`;
+      return g.surprise ? t('Для вас готовят сюрприз') : t('Для вас готовят букет');
   }
 }
 

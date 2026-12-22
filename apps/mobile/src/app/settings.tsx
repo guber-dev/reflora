@@ -7,18 +7,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemePicker } from '@/components/theme-picker';
 import { Text } from '@/components/ui';
 import { makeStyles, useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 export default function ThemeScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Тема оформления</Text>
+        <Text variant="heading" style={styles.headTitle}>{t('Тема оформления')}</Text>
         <View style={styles.headSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>

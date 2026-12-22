@@ -17,11 +17,12 @@ import Svg, { Defs, G, Path, Pattern, Rect, Text as SvgText } from 'react-native
 
 import { Text } from '@/components/ui';
 import { fontFamilyFor } from '@/theme/tokens';
+import { t } from '@/lib/i18n';
 
 const HEART = require('@/assets/images/onboarding/heart.webp');
 const TRACK = 'M-40 256H157Q175 256 175 236V212Q175 193 191 193H224Q233 193 233 180V155';
 
-export function LoveMap({ label = 'Адрес скрыт', style }: { label?: string; style?: ViewStyle }) {
+export function LoveMap({ label = t('Адрес скрыт'), style }: { label?: string; style?: ViewStyle }) {
   const reduced = useReducedMotion();
   const bob = useSharedValue(0);
   const ripple = useSharedValue(0);
@@ -37,7 +38,7 @@ export function LoveMap({ label = 'Адрес скрыт', style }: { label?: st
   const rippleStyle = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ripple.value), transform: [{ scale: 1 + ripple.value * 1.6 }] }));
 
   return (
-    <View style={[styles.box, style]} accessibilityLabel="Иллюстрация карты Бишкека">
+    <View style={[styles.box, style]} accessibilityLabel={t('Иллюстрация карты Бишкека')}>
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 360 350" preserveAspectRatio="xMidYMid slice">
         <Defs>
           <Pattern id="blocks" x="0" y="0" width="80" height="64" patternUnits="userSpaceOnUse">
@@ -61,14 +62,14 @@ export function LoveMap({ label = 'Адрес скрыт', style }: { label?: st
           <Path d={TRACK} stroke="#fffcf9" strokeWidth="8" fill="none" />
           <Path d={TRACK} stroke="#e43852" strokeLinecap="round" strokeWidth="4" strokeDasharray="1 10" fill="none" />
           <G fill="#897570" fontFamily={fontFamilyFor(500)} fontSize="9">
-            <SvgText x="30" y="181">проспект Чуй</SvgText>
-            <SvgText x="254" y="308">Боконбаева</SvgText>
-            <SvgText x="93" y="57">Фрунзе</SvgText>
-            <SvgText x="10" y="366" transform="rotate(-90 14 278)">Манаса</SvgText>
+            <SvgText x="30" y="181">{t('проспект Чуй')}</SvgText>
+            <SvgText x="254" y="308">{t('Боконбаева')}</SvgText>
+            <SvgText x="93" y="57">{t('Фрунзе')}</SvgText>
+            <SvgText x="10" y="366" transform="rotate(-90 14 278)">{t('Манаса')}</SvgText>
           </G>
         </G>
         <SvgText x="34" y="80" fontSize="22" fontFamily={fontFamilyFor(700)} fill="#695756" letterSpacing="-1">
-          Бишкек
+          {t('Бишкек')}
         </SvgText>
       </Svg>
       <View style={styles.pin} pointerEvents="none">

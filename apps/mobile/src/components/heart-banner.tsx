@@ -8,6 +8,7 @@ import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 import { Text } from './ui';
+import { useT } from '@/lib/i18n';
 
 const IMG = {
   down: require('@/assets/images/heart-down.png'),
@@ -19,6 +20,7 @@ const IMG = {
 export function HeartBanner() {
   const styles = useStyles();
   const colors = useColors();
+  const t = useT();
   const { mood, daysSinceGift } = useHeart();
   const [closed, setClosed] = useState(false);
   if (mood === 'ok' || closed) return null;
@@ -26,17 +28,17 @@ export function HeartBanner() {
     <View style={styles.box}>
       <Image source={IMG[mood]} style={styles.img} resizeMode="contain" />
       <View style={styles.text}>
-        <Text variant="label">{mood === 'verysad' ? 'Сердце совсем загрустило' : mood === 'sad' ? 'Сердцу грустно' : 'Сердце скучает'}</Text>
+        <Text variant="label">{mood === 'verysad' ? t('Сердце совсем загрустило') : mood === 'sad' ? t('Сердцу грустно') : t('Сердце скучает')}</Text>
         <Text variant="caption" tone="muted">
-          Вы давно не дарили цветы{daysSinceGift ? ` (${daysSinceGift} дн.)` : ''}. Порадуйте кого-нибудь.
+          {t('Вы давно не дарили цветы')}{daysSinceGift ? ` (${t('{n} дн.', { n: daysSinceGift })})` : ''}. {t('Порадуйте кого-нибудь.')}
         </Text>
         <Pressable accessibilityRole="button" onPress={() => router.push('/catalog')}>
           <Text variant="label" style={{ color: colors.accent }}>
-            Подобрать букет
+            {t('Подобрать букет')}
           </Text>
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={10} onPress={() => setClosed(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Закрыть')} hitSlop={10} onPress={() => setClosed(true)}>
         <Ionicons name="close" size={18} color={colors.textMuted} />
       </Pressable>
     </View>

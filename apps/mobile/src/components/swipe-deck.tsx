@@ -22,6 +22,7 @@ import { formatMoney } from '@/lib/format';
 import { compactCount, type ListingCard } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t } from '@/lib/i18n';
 
 /** What a swipe means: right = like (goes to favorites), left = dislike (skip), up = buy (opens the bouquet, the card stays). */
 export type DeckAction = 'like' | 'skip';
@@ -228,13 +229,13 @@ const DeckCard = forwardRef<
               <Pressable
                 style={{ flex: 3 }}
                 onPress={() => tap(last > 0 ? 'prev' : 'open')}
-                accessibilityLabel="Предыдущее фото"
+                accessibilityLabel={t('Предыдущее фото')}
               />
-              <Pressable style={{ flex: 4 }} onPress={() => tap('open')} accessibilityLabel={`Открыть: ${card.title}`} />
+              <Pressable style={{ flex: 4 }} onPress={() => tap('open')} accessibilityLabel={`${t('Открыть')}: ${card.title}`} />
               <Pressable
                 style={{ flex: 3 }}
                 onPress={() => tap(last > 0 ? 'next' : 'open')}
-                accessibilityLabel="Следующее фото"
+                accessibilityLabel={t('Следующее фото')}
               />
             </View>
           ) : null}
@@ -242,7 +243,7 @@ const DeckCard = forwardRef<
         {isTop ? (
           <>
             {onShare ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Поделиться букетом" onPress={() => onShare(card)} style={[styles.glass, styles.share]} hitSlop={6}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Поделиться букетом')} onPress={() => onShare(card)} style={[styles.glass, styles.share]} hitSlop={6}>
                 <Ionicons name="share-outline" size={19} color="#FFFFFF" />
               </Pressable>
             ) : null}
@@ -255,13 +256,13 @@ const DeckCard = forwardRef<
               </View>
             ) : null}
             {onUndo ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Вернуть предыдущий букет" onPress={onUndo} style={[styles.glass, styles.undo]} hitSlop={6}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Вернуть предыдущий букет')} onPress={onUndo} style={[styles.glass, styles.undo]} hitSlop={6}>
                 <Ionicons name="arrow-undo-outline" size={19} color="#FFFFFF" />
               </Pressable>
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Заказать: ${card.title}`}
+              accessibilityLabel={`${t('Заказать')}: ${card.title}`}
               onPress={() => (onBuy ? onBuy(card) : tap('open'))}
               style={[styles.glass, styles.more]}
               hitSlop={6}>
@@ -315,7 +316,7 @@ function CardFace({ card, photoIndex }: { card: ListingCard; photoIndex: number 
       <BouquetPhoto card={card} index={Math.min(photoIndex, Math.max(0, card.photos.length - 1))} fade={false} />
       {card.seller_is_demo ? (
         <View style={styles.demo}>
-          <Text variant="caption" style={styles.stampTextDark}>ТЕСТ</Text>
+          <Text variant="caption" style={styles.stampTextDark}>{t('ТЕСТ')}</Text>
         </View>
       ) : null}
       <StoryBars total={card.photos.length + (card.video ? 1 : 0)} index={photoIndex} />

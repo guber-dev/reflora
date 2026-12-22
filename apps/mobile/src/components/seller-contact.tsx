@@ -6,6 +6,7 @@ import { openContact, telegramUrl, whatsappUrl } from '@/lib/contact';
 import { track } from '@/lib/analytics';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 /** "Write to the seller" block: WhatsApp and/or Telegram, whichever the seller has set. */
 export function SellerContact({
@@ -20,14 +21,15 @@ export function SellerContact({
   orderNumber?: number;
 }) {
   const styles = useStyles();
+  const t = useT();
   const wa = whatsappUrl(whatsapp, message);
   const tg = telegramUrl(telegram);
   if (!wa && !tg) return null;
 
   return (
     <View style={styles.box}>
-      <Text variant="heading">Связаться с продавцом</Text>
-      <Text variant="caption" tone="muted">Уточните время, адрес или детали букета напрямую.</Text>
+      <Text variant="heading">{t('Связаться с продавцом')}</Text>
+      <Text variant="caption" tone="muted">{t('Уточните время, адрес или детали букета напрямую.')}</Text>
       <View style={styles.row}>
         {wa ? (
           <Button

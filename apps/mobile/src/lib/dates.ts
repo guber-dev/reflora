@@ -2,6 +2,7 @@
 // Table special_dates (migration 20261214180000); push reminders are sent by the server (stage 7).
 import { bishkekDay } from './orders';
 import { supabase } from './supabase';
+import { t, tn, translated, translatedRows } from './i18n';
 
 export type SpecialDate = {
   id: string;
@@ -14,15 +15,15 @@ export type SpecialDate = {
   contact_id: string | null;
 };
 
-export const LEADS: { days: SpecialDate['lead_days']; label: string }[] = [
+export const LEADS: { days: SpecialDate['lead_days']; label: string }[] = translatedRows([
   { days: 0, label: 'В этот день' },
   { days: 1, label: 'За день' },
   { days: 3, label: 'За 3 дня' },
   { days: 7, label: 'За неделю' },
-];
+]);
 
-export const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-export const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+export const MONTHS = translated(['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']);
+export const MONTHS_SHORT = translated(['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']);
 
 const cols = 'id, name, on_date, yearly, remind, lead_days, contact_id';
 
@@ -84,10 +85,8 @@ export function sortUpcoming<T extends SpecialDate>(list: T[]) {
 }
 
 export function countdown(days: number) {
-  if (days < 0) return 'Прошла';
-  if (days === 0) return 'Сегодня';
-  if (days === 1) return 'Завтра';
-  const n = days % 100;
-  const w = n % 10 === 1 && n !== 11 ? 'день' : [2, 3, 4].includes(n % 10) && (n < 12 || n > 14) ? 'дня' : 'дней';
-  return `Через ${days} ${w}`;
+  if (days < 0) return t('Прошла');
+  if (days === 0) return t('Сегодня');
+  if (days === 1) return t('Завтра');
+  return t('Через {n} {days}', { n: days, days: tn(days, 'день', 'дня', 'дней') });
 }

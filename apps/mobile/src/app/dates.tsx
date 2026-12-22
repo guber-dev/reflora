@@ -11,8 +11,10 @@ import { countdown, LEADS, MONTHS_SHORT, mySpecialDates, setDateReminder, type S
 import { ensurePush } from '@/lib/push';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 export default function DatesScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const [list, setList] = useState<SpecialDate[] | null>(null);
@@ -38,10 +40,10 @@ export default function DatesScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Важные даты</Text>
+        <Text variant="heading" style={styles.headTitle}>{t('Важные даты')}</Text>
         <View style={styles.headSpacer} />
       </View>
       {list === null ? (
@@ -50,7 +52,7 @@ export default function DatesScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text tone="muted" style={styles.lead}>Праздники, годовщины и любые другие поводы напомнить о себе</Text>
+          <Text tone="muted" style={styles.lead}>{t('Праздники, годовщины и любые другие поводы напомнить о себе')}</Text>
           {sortUpcoming(list).map((d) => {
             const [, mm, dd] = d.next.split('-').map(Number);
             const lead = LEADS.find((l) => l.days === d.lead_days)?.label ?? '';
@@ -67,23 +69,23 @@ export default function DatesScreen() {
                   <View style={styles.lineText}>
                     <Text variant="label" numberOfLines={1}>{d.name}</Text>
                     <Text variant="caption" tone="muted">
-                      {d.remind && d.days >= 0 ? `Напомнить · ${lead.toLowerCase()}` : countdown(d.days)}
+                      {d.remind && d.days >= 0 ? `${t('Напомнить')} · ${lead.toLowerCase()}` : countdown(d.days)}
                     </Text>
                   </View>
                 </Pressable>
-                <Toggle label={`Напоминание — ${d.name}`} value={d.remind} onChange={() => toggle(d)} />
+                <Toggle label={`${t('Напоминание')}: ${d.name}`} value={d.remind} onChange={() => toggle(d)} />
               </View>
             );
           })}
-          {!list.length ? <Text tone="muted" style={styles.empty}>Пока ни одной даты. Добавь день рождения мамы или вашу годовщину</Text> : null}
+          {!list.length ? <Text tone="muted" style={styles.empty}>{t('Пока ни одной даты. Добавь день рождения мамы или вашу годовщину')}</Text> : null}
           <View style={styles.info}>
             <Ionicons name="notifications" size={16} color={colors.brand} />
-            <Text variant="caption" style={styles.infoText}>Напомним пуш-уведомлением, чтобы ты успел выбрать букет</Text>
+            <Text variant="caption" style={styles.infoText}>{t('Напомним пуш-уведомлением, чтобы ты успел выбрать букет')}</Text>
           </View>
         </ScrollView>
       )}
       <View style={styles.footer}>
-        <Button title="Добавить дату" icon={<Ionicons name="add" size={21} color="#FFFFFF" />} onPress={() => router.push('/date-edit')} />
+        <Button title={t('Добавить дату')} icon={<Ionicons name="add" size={21} color="#FFFFFF" />} onPress={() => router.push('/date-edit')} />
       </View>
     </SafeAreaView>
   );

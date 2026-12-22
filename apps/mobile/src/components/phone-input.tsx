@@ -7,6 +7,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { font, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t } from '@/lib/i18n';
 
 type Country = { code: string; name: string; flag: string; digits: number };
 
@@ -76,7 +77,7 @@ export function PhoneInput({
       <View style={[styles.box, bad && styles.boxBad]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Код страны ${country.code}, изменить`}
+          accessibilityLabel={t('Код страны {code}, изменить', { code: country.code })}
           onPress={() => setOpen((o) => !o)}
           style={styles.code}
           hitSlop={6}>
@@ -108,14 +109,14 @@ export function PhoneInput({
               }}
               style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}>
               <Text style={styles.flag}>{c.flag}</Text>
-              <Text style={styles.itemName}>{c.name}</Text>
+              <Text style={styles.itemName}>{t(c.name)}</Text>
               <Text tone="muted">{c.code}</Text>
               {c.code === country.code ? <Ionicons name="checkmark" size={18} color={colors.brand} /> : null}
             </Pressable>
           ))}
         </View>
       ) : null}
-      {bad ? <Text variant="caption" tone="danger">Нужно {country.digits} цифр после {country.code}</Text> : null}
+      {bad ? <Text variant="caption" tone="danger">{t('Нужно {n} цифр после {code}', { n: country.digits, code: country.code })}</Text> : null}
     </View>
   );
 }

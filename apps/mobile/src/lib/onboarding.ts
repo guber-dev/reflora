@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from './supabase';
+import { t } from './i18n';
 
 const WELCOME_KEY = 'reflora.welcomeSeen';
 
@@ -68,7 +69,7 @@ export async function syncAddresses(before: SavedAddress[], after: DraftAddress[
     if (error) throw error;
   }
   for (const [i, a] of after.entries()) {
-    const row = { label: a.label.trim() || 'Адрес', address_line: a.address_line.trim(), comment: a.comment.trim() || null, is_default: i === 0 };
+    const row = { label: a.label.trim() || t('Адрес'), address_line: a.address_line.trim(), comment: a.comment.trim() || null, is_default: i === 0 };
     if (a.id) {
       const { error } = await supabase.from('addresses').update(row).eq('id', a.id);
       if (error) throw error;

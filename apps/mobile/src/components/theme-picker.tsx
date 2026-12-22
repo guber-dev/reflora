@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { makeStyles, type ThemePreference, useTheme } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { useT } from '@/lib/i18n';
 
 const options: { key: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'system', label: 'Как в системе', icon: 'phone-portrait-outline' },
@@ -15,9 +16,10 @@ const options: { key: ThemePreference; label: string; icon: keyof typeof Ionicon
 export function ThemePicker() {
   const styles = useStyles();
   const { colors, preference, setPreference } = useTheme();
+  const t = useT();
   return (
     <View style={styles.card}>
-      <Text variant="heading">Тема оформления</Text>
+      <Text variant="heading">{t('Тема оформления')}</Text>
       <View style={styles.row}>
         {options.map((o) => {
           const selected = preference === o.key;
@@ -30,7 +32,7 @@ export function ThemePicker() {
               style={[styles.option, selected && styles.selected]}>
               <Ionicons name={o.icon} size={20} color={selected ? colors.accentText : colors.textMuted} />
               <Text variant="caption" style={selected ? styles.selectedText : styles.text} numberOfLines={1}>
-                {o.label}
+                {t(o.label)}
               </Text>
             </Pressable>
           );

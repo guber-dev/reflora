@@ -25,8 +25,9 @@ import { supabase } from '@/lib/supabase';
 import { useTabBarLift } from '@/lib/tab-bar';
 import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
-const conditionLabel = { new: 'Свежий', excellent: 'Отличное', good: 'Хорошее' } as const;
+const conditionLabel = { new: 'Свежий', excellent: 'Отличное', good: 'Хорошее' } as const; // translated at render
 
 /**
  * Bouquet details. Shown as a full page (/listing/[id], e.g. from a shared link) and
@@ -59,6 +60,7 @@ export function ListingDetail({
   onPhotoIndex?: (i: number) => void;
 }) {
   const styles = useStyles();
+  const t = useT();
   const colors = useColors();
   const { session } = useAuth();
   const [id, setId] = useState(firstId);
@@ -172,7 +174,7 @@ export function ListingDetail({
   if (!card) {
     return (
       <Screen>
-        <EmptyState icon="flower" title="Букет не найден" text="Возможно, его уже купили." action={onClose ? { title: 'Закрыть', onPress: onClose } : { title: 'К букетам', href: '/' }} />
+        <EmptyState icon="flower" title={t('Букет не найден')} text={t('Возможно, его уже купили.')} action={onClose ? { title: t('Закрыть'), onPress: onClose } : { title: t('К букетам'), href: '/' }} />
       </Screen>
     );
   }
@@ -193,9 +195,9 @@ export function ListingDetail({
     if (!session) return go(() => router.push('/auth'));
     try {
       const r = await shareLink('listing', card!.id, `${card!.title} — ${formatMoney(card!.price_minor)}`);
-      if (r === 'copied') setNote('Ссылка скопирована');
+      if (r === 'copied') setNote(t('Ссылка скопирована'));
     } catch {
-      setNote('Не получилось создать ссылку');
+      setNote(t('Не получилось создать ссылку'));
     }
   }
 
@@ -206,7 +208,7 @@ export function ListingDetail({
       setReported(true);
       setReportOpen(false);
     } catch {
-      setNote('Не получилось отправить жалобу, попробуйте ещё раз');
+      setNote(t('Не получилось отправить жалобу, попробуйте ещё раз'));
     }
   }
 
@@ -223,14 +225,14 @@ export function ListingDetail({
               <View style={styles.reportedBanner}>
                 <Ionicons name="flag" size={18} color={colors.danger} />
                 <View style={styles.reportedText}>
-                  <Text variant="label" >Вы пожаловались на этот букет</Text>
-                  <Text variant="caption" tone="muted">Мы проверим его в течение суток. Пока идёт проверка, купить его или добавить в избранное нельзя.</Text>
+                  <Text variant="label" >{t('Вы пожаловались на этот букет')}</Text>
+                  <Text variant="caption" tone="muted">{t('Мы проверим его в течение суток. Пока идёт проверка, купить его или добавить в избранное нельзя.')}</Text>
                 </View>
               </View>
             ) : null}
             {card.seller_is_demo ? (
               <View style={styles.demo}>
-                <Text variant="caption" >Тестовый букет: заказ не будет выполнен</Text>
+                <Text variant="caption" >{t('Тестовый букет: заказ не будет выполнен')}</Text>
               </View>
             ) : null}
             {card.views != null ? (
@@ -250,7 +252,7 @@ export function ListingDetail({
               </View>
             ) : null}
             {card.description ? <Text tone="muted" style={styles.desc}>{card.description}</Text> : null}
-            {card.composition ? <Text tone="muted">Состав: {card.composition}</Text> : null}
+            {card.composition ? <Text tone="muted">{t('Состав')}: {card.composition}</Text> : null}
 
             {tagNames.length ? (
               <View style={styles.tags}>
@@ -268,7 +270,7 @@ export function ListingDetail({
               ) : (
                 <Pressable
                   accessibilityRole="link"
-                  accessibilityLabel={`Магазин ${card.seller_name}`}
+                  accessibilityLabel={`${t('Магазин')} ${card.seller_name}`}
                   onPress={() => go(() => router.push({ pathname: '/seller/[id]', params: { id: card.seller_id } }))}
                   style={styles.shopLink}>
                   <View style={styles.mark}>
@@ -278,19 +280,19 @@ export function ListingDetail({
                     <Text variant="label" style={styles.sellerText} numberOfLines={1}>{card.seller_name}</Text>
                     {card.seller_verified ? <VerifiedBadge size={16} /> : null}
                   </View>
-                  <Text variant="caption" tone="muted">Витрина</Text>
+                  <Text variant="caption" tone="muted">{t('Витрина')}</Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                 </Pressable>
               )}
               {shop && (shop.address || shop.map_url) ? (
                 <ShopLocation address={shop.address} mapUrl={shop.map_url} source="listing" />
               ) : null}
-              {card.condition && card.seller_type !== 'shop' && card.condition !== 'new' ? <Fact icon="sparkles-outline" text={`Состояние: ${conditionLabel[card.condition]}`} /> : null}
+              {card.condition && card.seller_type !== 'shop' && card.condition !== 'new' ? <Fact icon="sparkles-outline" text={`${t('Состояние')}: ${t(conditionLabel[card.condition])}`} /> : null}
               <Fact
                 icon="bicycle-outline"
                 text={[
-                  card.pickup_available ? 'Самовывоз' : null,
-                  card.delivery_available ? `Доставка ${card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : 'бесплатно'}` : null,
+                  card.pickup_available ? t('Самовывоз') : null,
+                  card.delivery_available ? `${t('Доставка')} ${card.delivery_price_minor ? formatMoney(card.delivery_price_minor) : t('бесплатно')}` : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -301,14 +303,14 @@ export function ListingDetail({
               <View style={styles.report}>
                 {reported ? null : reportOpen ? (
                   <>
-                    <Text variant="label" >Что не так с букетом?</Text>
+                    <Text variant="label" >{t('Что не так с букетом?')}</Text>
                     {reportReasons.map((r) => (
                       <Pressable key={r} accessibilityRole="button" onPress={() => onReport(r)} style={styles.reportReason}>
-                        <Text>{r}</Text>
+                        <Text>{t(r)}</Text>
                       </Pressable>
                     ))}
                     <Pressable accessibilityRole="button" onPress={() => setReportOpen(false)}>
-                      <Text variant="caption" tone="muted">Отмена</Text>
+                      <Text variant="caption" tone="muted">{t('Отмена')}</Text>
                     </Pressable>
                   </>
                 ) : (
@@ -317,7 +319,7 @@ export function ListingDetail({
                     onPress={() => (session ? setReportOpen(true) : go(() => router.push('/auth')))}
                     style={styles.reportLink}>
                     <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
-                    <Text variant="caption" tone="muted">Пожаловаться на объявление</Text>
+                    <Text variant="caption" tone="muted">{t('Пожаловаться на объявление')}</Text>
                   </Pressable>
                 )}
               </View>
@@ -326,20 +328,20 @@ export function ListingDetail({
   );
   const topButtons = (
     <>
-      <IconButton icon="chevron-back" label="Назад" onPress={back} />
+      <IconButton icon="chevron-back" label={t('Назад')} onPress={back} />
       <View style={styles.topRight}>
-        <IconButton icon="share-outline" label="Поделиться" onPress={onShare} />
+        <IconButton icon="share-outline" label={t('Поделиться')} onPress={onShare} />
       </View>
     </>
   );
   const buyButton = card.is_mine ? (
-    <Text>Это ваш букет</Text>
+    <Text>{t('Это ваш букет')}</Text>
   ) : (
     <View style={styles.footerRow}>
       {reported ? null : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={fav ? 'Убрать из вишлиста' : 'В вишлист'}
+          accessibilityLabel={fav ? t('Убрать из вишлиста') : t('В вишлист')}
           accessibilityState={{ selected: fav }}
           onPress={onFavorite}
           style={[styles.square, fav && styles.squareTinted]}>
@@ -347,7 +349,7 @@ export function ListingDetail({
         </Pressable>
       )}
       <Button
-        title={reported ? 'Жалоба отправлена' : soldOut ? 'Нет в наличии' : `Заказать · ${formatMoney(card.price_minor)}`}
+        title={reported ? t('Жалоба отправлена') : soldOut ? t('Нет в наличии') : `${t('Заказать')} · ${formatMoney(card.price_minor)}`}
         disabled={blocked}
         onPress={onBuy}
         style={styles.buy}
@@ -368,7 +370,7 @@ export function ListingDetail({
         </GestureDetector>
         <Animated.View style={[styles.inSheet, { top: mediaOpen - radius.xl, height: H - mediaOpen + radius.xl }, sheetStyle]}>
           <GestureDetector gesture={pull}>
-            <View style={styles.inHandle} accessibilityLabel="Потяните вниз, чтобы закрыть">
+            <View style={styles.inHandle} accessibilityLabel={t('Потяните вниз, чтобы закрыть')}>
               <View style={styles.inGrip} />
             </View>
           </GestureDetector>

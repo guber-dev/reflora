@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flava",
     "slug": "reflora",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -95,7 +95,24 @@
         }
       ],
       "expo-video",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "ru",
+              "ky",
+              "en"
+            ],
+            "android": [
+              "ru",
+              "ky",
+              "en"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,10 +1,11 @@
 import { publicUrl, supabase } from './supabase';
+import { locale, t, translated } from './i18n';
 
 export type OrderStatus =
   | 'created' | 'awaiting_confirmation' | 'paid' | 'accepted' | 'in_delivery'
   | 'ready_for_pickup' | 'completed' | 'cancelled' | 'refunded' | 'disputed';
 
-export const statusLabel: Record<OrderStatus, string> = {
+export const statusLabel: Record<OrderStatus, string> = translated({
   created: 'Ждёт оплаты',
   awaiting_confirmation: 'Проверка оплаты',
   paid: 'Оплачен',
@@ -15,7 +16,7 @@ export const statusLabel: Record<OrderStatus, string> = {
   cancelled: 'Отменён',
   refunded: 'Возврат',
   disputed: 'Спор',
-};
+});
 
 export type Order = {
   id: string;
@@ -164,7 +165,7 @@ export function slotTime(offset: number, hour: number): Date {
 /** «15 декабря, 13:00–15:00» in Bishkek time. */
 export function formatSlot(at: string | Date) {
   const t = new Date(new Date(at).getTime() + 6 * 3600_000);
-  const day = t.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const day = t.toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const h = t.getUTCHours();
   return `${day}, ${String(h).padStart(2, '0')}:00–${String(h + 2).padStart(2, '0')}:00`;
 }
@@ -172,12 +173,12 @@ export function formatSlot(at: string | Date) {
 /** Maps database exceptions from create_order to Russian messages. */
 export function orderErrorText(e: unknown) {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
-  if (m.includes('reserved') || m.includes('not available')) return 'Этот букет уже забронировали или купили.';
-  if (m.includes('own listing')) return 'Нельзя купить свой букет.';
-  if (m.includes('address')) return 'Укажите адрес доставки.';
-  if (m.includes('pickup not')) return 'Самовывоз недоступен для этого букета.';
-  if (m.includes('delivery not')) return 'Доставка недоступна для этого букета.';
-  if (m.includes('seller payment details')) return 'Магазин ещё не добавил QR для оплаты. Напишите продавцу или выберите другой букет.';
-  if (m.includes('payment account') || m.includes('no active')) return 'Сейчас нет доступных реквизитов для оплаты. Попробуйте позже.';
-  return 'Не получилось оформить заказ. Попробуйте ещё раз.';
+  if (m.includes('reserved') || m.includes('not available')) return t('Этот букет уже забронировали или купили.');
+  if (m.includes('own listing')) return t('Нельзя купить свой букет.');
+  if (m.includes('address')) return t('Укажите адрес доставки.');
+  if (m.includes('pickup not')) return t('Самовывоз недоступен для этого букета.');
+  if (m.includes('delivery not')) return t('Доставка недоступна для этого букета.');
+  if (m.includes('seller payment details')) return t('Магазин ещё не добавил QR для оплаты. Напишите продавцу или выберите другой букет.');
+  if (m.includes('payment account') || m.includes('no active')) return t('Сейчас нет доступных реквизитов для оплаты. Попробуйте позже.');
+  return t('Не получилось оформить заказ. Попробуйте ещё раз.');
 }

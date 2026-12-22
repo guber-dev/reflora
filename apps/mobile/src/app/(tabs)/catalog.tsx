@@ -19,6 +19,7 @@ import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
 import { fetchFeed, fetchTaxonomy, type ListingCard, searchAllListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 type Draft = { tags: string[]; sort: SortKey; lo: number | null; hi: number | null };
 const BUDGET_STEP = 50000; // 500 сом in minor units
@@ -38,6 +39,7 @@ function matches(card: ListingCard, words: string[]) {
 export default function CatalogScreen() {
   const styles = useStyles();
   const colors = useColors();
+  const t = useT();
   const [tags, setTags] = useState<Tag[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState<SortKey>('new');
@@ -138,11 +140,11 @@ export default function CatalogScreen() {
 
   const groups = useMemo(
     () => [
-      { title: 'Цветы', tags: tags.filter((t) => t.kind === 'flower') },
-      { title: 'Формат', tags: tags.filter((t) => t.kind === 'format') },
-      { title: 'Не только цветы', tags: tags.filter((t) => t.kind === 'extra') },
+      { title: t('Цветы'), tags: tags.filter((x) => x.kind === 'flower') },
+      { title: t('Формат'), tags: tags.filter((x) => x.kind === 'format') },
+      { title: t('Не только цветы'), tags: tags.filter((x) => x.kind === 'extra') },
     ],
-    [tags],
+    [tags, t],
   );
   const toggle = (id: string) => setDraft((d) => ({ ...d, tags: d.tags.includes(id) ? d.tags.filter((x) => x !== id) : [...d.tags, id] }));
   const openFilters = () => {
@@ -191,13 +193,13 @@ export default function CatalogScreen() {
                     {p.days_to_birthday !== null && p.days_to_birthday <= 30 ? (
                       <View style={styles.bday}>
                         <Text variant="caption" tone="accent" style={styles.bdayText}>
-                          {p.days_to_birthday === 0 ? 'ДР сегодня' : p.days_to_birthday === 1 ? 'ДР завтра' : `ДР через ${p.days_to_birthday} дн.`}
+                          {p.days_to_birthday === 0 ? t('ДР сегодня') : p.days_to_birthday === 1 ? t('ДР завтра') : t('ДР через {n} дн.', { n: p.days_to_birthday })}
                         </Text>
                       </View>
                     ) : null}
                   </Pressable>
                   <Pressable accessibilityRole="button" onPress={() => openWishlist(p)} hitSlop={8} style={styles.wishLink}>
-                    <Text variant="label" tone="accent">Все</Text>
+                    <Text variant="label" tone="accent">{t('Все')}</Text>
                     <Ionicons name="arrow-forward" size={14} color={colors.accent} />
                   </Pressable>
                 </View>
@@ -215,9 +217,9 @@ export default function CatalogScreen() {
       {fresh && people.length > 2 ? (
         <>
           <View style={[styles.subtitle, styles.between]}>
-            <Text variant="heading">Вишлисты близких</Text>
+            <Text variant="heading">{t('Вишлисты близких')}</Text>
             <Pressable accessibilityRole="button" onPress={openAll} hitSlop={8} style={styles.wishLink}>
-              <Text variant="label" tone="accent">Все</Text>
+              <Text variant="label" tone="accent">{t('Все')}</Text>
               <Ionicons name="arrow-forward" size={14} color={colors.accent} />
             </Pressable>
           </View>
@@ -225,7 +227,7 @@ export default function CatalogScreen() {
             {circles.map((p) => {
               const soon = p.days_to_birthday !== null && p.days_to_birthday <= 14;
               return (
-                <Pressable key={p.contact_id} accessibilityRole="button" accessibilityLabel={`Вишлист: ${p.name}`} onPress={() => openWishlist(p)} style={styles.circle}>
+                <Pressable key={p.contact_id} accessibilityRole="button" accessibilityLabel={`${t('Вишлист')}: ${p.name}`} onPress={() => openWishlist(p)} style={styles.circle}>
                   <View style={[styles.ring, soon && styles.ringOn]}>
                     <Avatar path={p.avatar_path} name={p.name} size={50} />
                   </View>
@@ -234,13 +236,13 @@ export default function CatalogScreen() {
               );
             })}
             {circles.length < people.length ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Все вишлисты близких" onPress={openAll} style={styles.circle}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Все вишлисты близких')} onPress={openAll} style={styles.circle}>
                 <View style={styles.ring}>
                   <View style={styles.more}>
                     <Ionicons name="arrow-forward" size={22} color={colors.text} />
                   </View>
                 </View>
-                <Text variant="caption" numberOfLines={1} style={styles.circleName}>Все · {people.length}</Text>
+                <Text variant="caption" numberOfLines={1} style={styles.circleName}>{t('Все')} · {people.length}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -249,7 +251,7 @@ export default function CatalogScreen() {
       {fresh && people.length <= 2 && !rowsShown && forYou.length > 0 ? (
         <>
           <View style={styles.subtitle}>
-            <Text variant="heading">Для тебя</Text>
+            <Text variant="heading">{t('Для тебя')}</Text>
             <Ionicons name="sparkles" size={18} color={colors.brand} />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.forYou}>
@@ -263,12 +265,12 @@ export default function CatalogScreen() {
       ) : null}
       <View style={[styles.subtitle, styles.between]}>
         <View style={styles.between2}>
-          <Text variant="heading">{fresh ? 'Все товары' : `Найдено · ${found?.length ?? 0}`}</Text>
+          <Text variant="heading">{fresh ? t('Все товары') : `${t('Найдено')} · ${found?.length ?? 0}`}</Text>
           {busy && found ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         </View>
         {!fresh ? (
           <Pressable accessibilityRole="button" onPress={reset} hitSlop={8}>
-            <Text variant="label" tone="accent">Сбросить</Text>
+            <Text variant="label" tone="accent">{t('Сбросить')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -278,10 +280,10 @@ export default function CatalogScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.top}>
-        <Text variant="title" style={styles.topTitle}>Каталог</Text>
+        <Text variant="title" style={styles.topTitle}>{t('Каталог')}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={open ? 'Закрыть фильтры' : 'Фильтры'}
+          accessibilityLabel={open ? t('Закрыть фильтры') : t('Фильтры')}
           accessibilityState={{ expanded: open }}
           onPress={() => (open ? setOpen(false) : openFilters())}
           style={[styles.round, (modified || open) && styles.roundTinted]}>
@@ -294,14 +296,14 @@ export default function CatalogScreen() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Букет, подарок или магазин"
+          placeholder={t('Букет, подарок или магазин')}
           placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Поиск"
+          accessibilityLabel={t('Поиск')}
           returnKeyType="search"
           style={styles.searchInput}
         />
         {q ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Очистить" onPress={() => setQ('')} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Очистить')} onPress={() => setQ('')} hitSlop={8}>
             <Ionicons name="close" size={18} color={colors.textMuted} />
           </Pressable>
         ) : null}
@@ -311,16 +313,16 @@ export default function CatalogScreen() {
         // Filters cover the catalog instead of opening at the top of a scrolled list.
         <Animated.View style={styles.sheet} entering={SlideInDown.duration(300)} exiting={SlideOutDown.duration(240)}>
           <ScrollView contentContainerStyle={styles.sheetScroll}>
-            <Text style={styles.groupTitle}>Сортировка</Text>
+            <Text style={styles.groupTitle}>{t('Сортировка')}</Text>
             <View style={styles.wrap}>
               {sorts.map((s) => (
-                <Chip key={s.key} label={s.label} selected={draft.sort === s.key} onPress={() => setDraft((d) => ({ ...d, sort: s.key }))} />
+                <Chip key={s.key} label={t(s.label)} selected={draft.sort === s.key} onPress={() => setDraft((d) => ({ ...d, sort: s.key }))} />
               ))}
             </View>
             {bounds ? (
               <View style={styles.group}>
                 <View style={styles.budgetHead}>
-                  <Text style={styles.groupTitle}>Бюджет</Text>
+                  <Text style={styles.groupTitle}>{t('Бюджет')}</Text>
                   <Text variant="label">
                     {formatMoney(draft.lo ?? bounds.lo)} – {formatMoney(draft.hi ?? bounds.hi)}
                   </Text>
@@ -349,9 +351,9 @@ export default function CatalogScreen() {
             )}
           </ScrollView>
           <View style={[styles.sheetFooter, { paddingBottom: lift + 8 }]}>
-            <Button title="Сбросить" variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new', lo: null, hi: null })} style={styles.sheetReset} />
+            <Button title={t('Сбросить')} variant="secondary" onPress={() => setDraft({ tags: [], sort: 'new', lo: null, hi: null })} style={styles.sheetReset} />
             <Button
-              title={count === null ? 'Применить' : count ? `Показать ${count}` : 'Ничего не найдено'}
+              title={count === null ? t('Применить') : count ? t('Показать {n}', { n: count }) : t('Ничего не найдено')}
               disabled={count === 0}
               onPress={apply}
               style={styles.sheetApply}
@@ -373,7 +375,7 @@ export default function CatalogScreen() {
           numColumns={2}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={header}
-          ListEmptyComponent={<EmptyState icon="search" title="Ничего не нашлось" text="Попробуй другой запрос или убери часть фильтров" />}
+          ListEmptyComponent={<EmptyState icon="search" title={t('Ничего не нашлось')} text={t('Попробуй другой запрос или убери часть фильтров')} />}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={[styles.grid, { paddingBottom: barSpace + 16 }]}
           renderItem={({ item }) => <ListingTile card={item} source="catalog" />}

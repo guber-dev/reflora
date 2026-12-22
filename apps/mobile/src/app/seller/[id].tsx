@@ -15,9 +15,11 @@ import { contactSupport } from '@/lib/support';
 import { fetchSellerPage, instagramHandle, instagramUrl, type SellerPage } from '@/lib/shop';
 import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, tn, useT } from '@/lib/i18n';
 
 /** Public page of a seller: shop profile, verified badge and its bouquets. */
 export default function SellerScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,7 +45,7 @@ export default function SellerScreen() {
   if (!page) {
     return (
       <Screen>
-        <EmptyState icon="storefront" title="Продавец не найден" text="Возможно, он больше не продаёт." action={{ title: 'К букетам', href: '/' }} />
+        <EmptyState icon="storefront" title={t('Продавец не найден')} text={t('Возможно, он больше не продаёт.')} action={{ title: t('К букетам'), href: '/' }} />
       </Screen>
     );
   }
@@ -56,10 +58,10 @@ export default function SellerScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.topTitle}>Витрина магазина</Text>
+        <Text variant="heading" style={styles.topTitle}>{t('Витрина магазина')}</Text>
         <View style={styles.round0} />
       </View>
 
@@ -69,14 +71,14 @@ export default function SellerScreen() {
         {page.verified ? (
           <View style={styles.heroLine}>
             <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" />
-            <Text variant="label" style={styles.heroText}>Проверенный магазин</Text>
+            <Text variant="label" style={styles.heroText}>{t('Проверенный магазин')}</Text>
           </View>
         ) : null}
         <Text variant="title" style={[styles.heroText, styles.heroName]} numberOfLines={2}>{page.name}</Text>
         <View style={styles.heroLine}>
           <Ionicons name="location-outline" size={16} color="#FFFFFF" />
           <Text variant="label" style={styles.heroText}>
-            Бишкек · {page.listings.length} {plural(page.listings.length, 'товар', 'товара', 'товаров')}
+            {t('Бишкек')} · {page.listings.length} {tn(page.listings.length, 'товар', 'товара', 'товаров')}
           </Text>
         </View>
       </View>
@@ -100,7 +102,7 @@ export default function SellerScreen() {
       {!page.is_mine ? (
         // The shop's own number is shown in the order (owner's choice); before ordering questions go to Flava support.
         <Button
-          title="Задать вопрос о букете"
+          title={t('Задать вопрос о букете')}
           variant="secondary"
           icon={<Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.text} />}
           onPress={() => contactSupport(`Вопрос про магазин «${page.name}»`).catch(() => undefined)}
@@ -109,12 +111,12 @@ export default function SellerScreen() {
       ) : null}
 
       {page.is_mine ? (
-        <Button title="Редактировать профиль" variant="secondary" onPress={() => router.push('/shop/edit')} style={styles.edit} />
+        <Button title={t('Редактировать профиль')} variant="secondary" onPress={() => router.push('/shop/edit')} style={styles.edit} />
       ) : null}
 
       <View style={styles.grid}>
         {page.listings.length === 0 ? (
-          <EmptyState icon="storefront" title="Приём заказов на паузе" text="Загляните позже." />
+          <EmptyState icon="storefront" title={t('Приём заказов на паузе')} text={t('Загляните позже.')} />
         ) : (
           pairs.map((p) => (
             <View key={p[0].id} style={styles.row}>
@@ -130,12 +132,6 @@ export default function SellerScreen() {
   );
 }
 
-function plural(n: number, one: string, few: string, many: string) {
-  const m = n % 100;
-  if (m % 10 === 1 && m !== 11) return one;
-  if ([2, 3, 4].includes(m % 10) && (m < 12 || m > 14)) return few;
-  return many;
-}
 
 function Fact({ icon, text, accent }: { icon: keyof typeof Ionicons.glyphMap; text: string; accent?: boolean }) {
   const styles = useStyles();

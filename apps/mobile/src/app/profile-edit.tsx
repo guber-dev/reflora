@@ -14,12 +14,14 @@ import { supabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 /**
  * «Мой профиль» (the gear and the avatar in the profile): photo, name, phone and birthday, and
  * whether people who open my wishlist link see the phone and the birthday (to add a reminder).
  */
 export default function ProfileEditScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { session, profile, refreshProfile } = useAuth();
@@ -63,7 +65,7 @@ export default function ProfileEditScreen() {
       setAvatar(path);
       await refreshProfile();
     } catch {
-      setError('Не получилось загрузить фото. Попробуйте другое (до 5 МБ).');
+      setError(t('Не получилось загрузить фото. Попробуйте другое (до 5 МБ).'));
     } finally {
       setBusy(false);
     }
@@ -74,9 +76,9 @@ export default function ProfileEditScreen() {
 
   async function save() {
     if (!session) return;
-    if (name.trim().length < 2) return setError('Имя слишком короткое');
-    if (dateTyped && !birthDate) return setError('Проверьте дату рождения: день, месяц и год');
-    if (!phoneValid(phone)) return setError('Проверьте номер телефона');
+    if (name.trim().length < 2) return setError(t('Имя слишком короткое'));
+    if (dateTyped && !birthDate) return setError(t('Проверьте дату рождения: день, месяц и год'));
+    if (!phoneValid(phone)) return setError(t('Проверьте номер телефона'));
     setBusy(true);
     setError(null);
     const uid = session.user.id;
@@ -85,66 +87,66 @@ export default function ProfileEditScreen() {
     // Separate update: the flags need migration 20261215090000; name and phone are saved without it.
     const { error: se } = await supabase.from('profiles').update({ share_phone: sharePhone, share_birthday: shareBirthday }).eq('id', uid);
     setBusy(false);
-    if (e || pe) return setError('Не получилось сохранить, попробуйте ещё раз');
+    if (e || pe) return setError(t('Не получилось сохранить, попробуйте ещё раз'));
     await refreshProfile();
-    showToast(se ? 'Сохранено, кроме настроек вишлиста' : 'Сохранено');
+    showToast(se ? t('Сохранено, кроме настроек вишлиста') : t('Сохранено'));
     router.back();
   }
 
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.topTitle}>Мой профиль</Text>
+        <Text variant="heading" style={styles.topTitle}>{t('Мой профиль')}</Text>
         <View style={styles.spacer} />
       </View>
       <View style={styles.center}>
         <Avatar path={avatar} name={name} size={118} />
-        <Button title={avatar ? 'Сменить фото' : 'Добавить фото'} variant="secondary" onPress={pick} loading={busy} />
+        <Button title={avatar ? t('Сменить фото') : t('Добавить фото')} variant="secondary" onPress={pick} loading={busy} />
       </View>
       <View style={styles.fields}>
-        <Input label="Имя" value={name} onChangeText={setName} maxLength={60} placeholder="Как к вам обращаться" />
-        <PhoneInput label="Телефон" value={phone} onChange={setPhone} />
+        <Input label={t('Имя')} value={name} onChangeText={setName} maxLength={60} placeholder={t('Как к вам обращаться')} />
+        <PhoneInput label={t('Телефон')} value={phone} onChange={setPhone} />
         <View>
-          <Text variant="label" tone="muted">День рождения</Text>
+          <Text variant="label" tone="muted">{t('День рождения')}</Text>
           <View style={styles.dateRow}>
             <View style={styles.dateCell}>
-              <Input placeholder="ДД" value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} accessibilityLabel="День" />
+              <Input placeholder={t('ДД')} value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} accessibilityLabel={t('День')} />
             </View>
             <View style={styles.dateCell}>
-              <Input placeholder="ММ" value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} accessibilityLabel="Месяц" />
+              <Input placeholder={t('ММ')} value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} accessibilityLabel={t('Месяц')} />
             </View>
             <View style={styles.yearCell}>
-              <Input placeholder="ГГГГ" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} accessibilityLabel="Год" />
+              <Input placeholder={t('ГГГГ')} value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} accessibilityLabel={t('Год')} />
             </View>
           </View>
         </View>
       </View>
 
-      <Text variant="heading" style={styles.section}>Кто открыл мой вишлист</Text>
+      <Text variant="heading" style={styles.section}>{t('Кто открыл мой вишлист')}</Text>
       <View style={styles.card}>
         <View style={styles.switchRow}>
           <View style={styles.switchText}>
-            <Text variant="label">Видит мой телефон</Text>
-            <Text variant="caption" tone="muted">Чтобы позвонить или уточнить подарок</Text>
+            <Text variant="label">{t('Видит мой телефон')}</Text>
+            <Text variant="caption" tone="muted">{t('Чтобы позвонить или уточнить подарок')}</Text>
           </View>
-          <Toggle label="Показывать телефон в вишлисте" value={sharePhone} onChange={setSharePhone} />
+          <Toggle label={t('Показывать телефон в вишлисте')} value={sharePhone} onChange={setSharePhone} />
         </View>
         <View style={styles.line} />
         <View style={styles.switchRow}>
           <View style={styles.switchText}>
-            <Text variant="label">Видит мой день рождения</Text>
-            <Text variant="caption" tone="muted">Без года. Сможет добавить напоминание к себе в даты</Text>
+            <Text variant="label">{t('Видит мой день рождения')}</Text>
+            <Text variant="caption" tone="muted">{t('Без года. Сможет добавить напоминание к себе в даты')}</Text>
           </View>
-          <Toggle label="Показывать день рождения в вишлисте" value={shareBirthday} onChange={setShareBirthday} />
+          <Toggle label={t('Показывать день рождения в вишлисте')} value={shareBirthday} onChange={setShareBirthday} />
         </View>
       </View>
-      <Text variant="caption" tone="faint" style={styles.note}>Адрес никогда не показывается: магазин получает его только при заказе.</Text>
+      <Text variant="caption" tone="faint" style={styles.note}>{t('Адрес никогда не показывается: магазин получает его только при заказе.')}</Text>
 
       {error ? <Text tone="danger" style={styles.gap}>{error}</Text> : null}
-      <Button title="Сохранить" onPress={save} loading={busy} style={styles.gap} />
+      <Button title={t('Сохранить')} onPress={save} loading={busy} style={styles.gap} />
     </Screen>
   );
 }

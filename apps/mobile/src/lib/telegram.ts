@@ -65,6 +65,18 @@ export function telegramInitData(): string | null {
   return launch?.tgWebAppData ?? null;
 }
 
+/** Telegram's interface language (`ru`, `en`, …) inside the mini app; null elsewhere. */
+export function telegramLanguage(): string | null {
+  const initData = telegramInitData();
+  if (!initData) return null;
+  try {
+    const user = JSON.parse(new URLSearchParams(initData).get('user') ?? 'null') as { language_code?: string } | null;
+    return user?.language_code ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** `startapp` parameter of a t.me/<bot>/<app>?startapp=... link. */
 export function telegramStartParam(): string | null {
   const initData = telegramInitData();
