@@ -111,6 +111,9 @@ export default function RecipientEditScreen() {
           <PhoneInput label={t('Номер телефона')} value={phone} onChange={setPhone} />
           <Input label={t('Адрес в Бишкеке')} placeholder={t('Улица, дом, квартира')} maxLength={120} value={address} onChangeText={setAddress} />
           <Input label={t('Подсказка курьеру')} placeholder={t('Домофон, этаж')} maxLength={120} value={comment} onChangeText={setComment} />
+          {!person && (!phoneValid(phone) || address.trim().length < 5) ? (
+            <Text variant="caption" tone="muted">{t('Телефон и адрес нужны для доставки. Можно оставить пустыми и указать при заказе')}</Text>
+          ) : null}
           {old ? (
             <>
               {wishlist && person ? (
