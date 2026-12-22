@@ -55,7 +55,18 @@ function day(date: string | null) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 }
 const WA_TEXT_KEY = 'flava.crm.waText';
-const readWaText = () => (Platform.OS === 'web' ? (localStorage.getItem(WA_TEXT_KEY) ?? '') : '');
+const WA_NAME_KEY = 'flava.crm.waName';
+const WA_DEFAULT =
+  'Саламатсызбы! Меня зовут {имя}, я из Flava, это приложение с цветами в Бишкеке. Хочу предложить вашему магазину сотрудничество. Подскажите, пожалуйста, с кем это можно обсудить? Сейчас вам наберу.';
+const readStored = (key: string) => (Platform.OS === 'web' ? localStorage.getItem(key) || '' : '');
+/** The owner's own text wins; an empty field falls back to the default. */
+const readWaText = () => readStored(WA_TEXT_KEY) || WA_DEFAULT;
+/** Fills {магазин} and {имя}. Without a name «Меня зовут {имя}, я» turns into «Я», so «[имя]» never goes out. */
+function fillWaText(text: string, shop: string, name: string) {
+  const n = name.trim();
+  const t = n ? text.replace(/\{имя\}/g, n) : text.replace(/Меня зовут \{имя\},?\s*я/g, 'Я').replace(/\s*\{имя\}/g, '');
+  return t.replace(/\{магазин\}/g, shop).trim();
+}
 const isDue = (s: CrmShop) => !!s.next_step_at && s.next_step_at <= today() && !CLOSED.includes(s.status);
 
 export default function AdminCrm() {
@@ -174,7 +185,7 @@ export default function AdminCrm() {
               </Text>
             </View>
             {waNumber(s) ? (
-              <Pressable onPress={() => Linking.openURL(waChatUrl(waNumber(s)!))} hitSlop={8} accessibilityLabel="Открыть WhatsApp">
+              <Pressable onPress={() => Linking.openURL(waChatUrl(waNumber(s)!, fillWaText(readWaText(), s.name, readStored(WA_NAME_KEY))))} hitSlop={8} accessibilityLabel="Написать в WhatsApp">
                 <Ionicons name="logo-whatsapp" size={22} color={colors.success} />
               </Pressable>
             ) : null}
@@ -414,9 +425,14 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
   });
   const [saved, setSaved] = useState(false);
   const [waText, setWaText] = useState(() => readWaText());
+  const [waName, setWaName] = useState(() => readStored(WA_NAME_KEY));
   const saveWaText = (v: string) => {
     setWaText(v);
-    if (Platform.OS === 'web') localStorage.setItem(WA_TEXT_KEY, v);
+    if (Platform.OS === 'web') localStorage.setItem(WA_TEXT_KEY, v === WA_DEFAULT ? '' : v);
+  };
+  const saveWaName = (v: string) => {
+    setWaName(v);
+    if (Platform.OS === 'web') localStorage.setItem(WA_NAME_KEY, v);
   };
 
   useEffect(() => {
@@ -496,7 +512,7 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
         <View style={adminStyles.row}>
           <Button title="WhatsApp: звонок или чат" onPress={() => Linking.openURL(waChatUrl(wa))} />
           {waText.trim() ? (
-            <Button title="WhatsApp с текстом" variant="dark" onPress={() => Linking.openURL(waChatUrl(wa, waText.trim().replace(/\{магазин\}/g, shop.name)))} />
+            <Button title="WhatsApp с текстом" variant="dark" onPress={() => Linking.openURL(waChatUrl(wa, fillWaText(waText, shop.name, waName)))} />
           ) : null}
           <Text variant="caption" tone="faint" style={{ flexBasis: '100%' }}>
             Откроется чат с магазином, звонок начните кнопкой с трубкой в чате. Сразу позвонить ссылкой WhatsApp не даёт.
@@ -509,8 +525,11 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
         ))}
       </View>
       {wa ? (
+        <Input label="Ваше имя для сообщения" placeholder="Без имени сообщение начнётся с «Я из Flava…»" value={waName} onChangeText={saveWaName} />
+      ) : null}
+      {wa ? (
         <Input
-          label="Текст первого сообщения в WhatsApp (общий для всех, {магазин} подставит название)"
+          label="Текст первого сообщения в WhatsApp (общий для всех; {имя} и {магазин} подставятся сами)"
           placeholder="Здравствуйте! Меня зовут …"
           value={waText}
           onChangeText={saveWaText}
