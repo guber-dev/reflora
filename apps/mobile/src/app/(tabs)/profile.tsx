@@ -22,8 +22,11 @@ import { useTabBarSpace } from '@/lib/tab-bar';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, type ThemePreference, useColors, useTheme } from '@/theme/theme';
+import { LANGS, t, tn, useI18n } from '@/lib/i18n';
 
 export default function ProfileScreen() {
+  const { t, lang, preference: langPref } = useI18n();
+  const langName = LANGS.find((l) => l.key === lang)?.label ?? '';
   const styles = useStyles();
   const colors = useColors();
   const { session, profile } = useAuth();
@@ -50,14 +53,14 @@ export default function ProfileScreen() {
     return (
       <Screen contentStyle={{ ...TAB_PAD, paddingBottom: barSpace + 16 }}>
         <View style={styles.top}>
-          <Text variant="title" style={styles.topTitle}>Профиль</Text>
+          <Text variant="title" style={styles.topTitle}>{t('Профиль')}</Text>
         </View>
         <EmptyState
           icon="person"
-          title="Войдите в Flava"
-          text="Сохраняйте избранное, делитесь букетами с близкими."
-          action={{ title: 'Войти или зарегистрироваться', href: '/auth' }}
-          secondary={{ title: 'Тема оформления', href: '/settings' }}
+          title={t('Войдите в Flava')}
+          text={t('Сохраняйте избранное, делитесь букетами с близкими.')}
+          action={{ title: t('Войти или зарегистрироваться'), href: '/auth' }}
+          secondary={{ title: t('Тема оформления'), href: '/settings' }}
         />
       </Screen>
     );
@@ -69,14 +72,14 @@ export default function ProfileScreen() {
     <Screen scroll contentStyle={{ ...TAB_PAD, paddingBottom: barSpace + 16 }}>
       {/* Same header as the other tabs. No gear: the card below already opens «Мой профиль», theme lives under «Приложение». */}
       <View style={styles.top}>
-        <Text variant="title" style={styles.topTitle}>Профиль</Text>
+        <Text variant="title" style={styles.topTitle}>{t('Профиль')}</Text>
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/profile-edit')} style={styles.head}>
         <Avatar path={profile?.avatar_path} name={profile?.display_name ?? session.user.email} size={72} />
         <View style={styles.rowText}>
           <Text variant="heading" numberOfLines={1}>{profile?.display_name || accountLabel(session.user)}</Text>
-          <Text variant="caption" tone="muted">Изменить профиль</Text>
+          <Text variant="caption" tone="muted">{t('Изменить профиль')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>
@@ -88,53 +91,54 @@ export default function ProfileScreen() {
             <Text variant="caption" tone="accent" style={styles.dateMonth}>{MONTHS_SHORT[nm - 1]}</Text>
           </View>
           <View style={styles.rowText}>
-            <Text variant="caption" tone="muted">Ближайший повод · {countdown(next.days).toLowerCase()}</Text>
+            <Text variant="caption" tone="muted">{t('Ближайший повод')} · {countdown(next.days).toLowerCase()}</Text>
             <Text variant="label" numberOfLines={1}>{next.name}</Text>
           </View>
           <Ionicons name="chevron-forward" size={19} color={colors.textMuted} />
         </Pressable>
       ) : null}
 
-      <Text variant="caption" tone="muted" style={styles.section}>Подарки и близкие</Text>
+      <Text variant="caption" tone="muted" style={styles.section}>{t('Подарки и близкие')}</Text>
       <View>
-        <ChoiceRow icon="heart-outline" title="Мой вишлист" sub={`${wishes} ${plural(wishes, 'желание', 'желания', 'желаний')}`} chevron onPress={() => router.push('/likes')} />
-        <ChoiceRow icon="people-outline" title="Близкие" sub="Контакты для быстрых заказов" chevron onPress={() => router.push('/recipients')} />
-        <ChoiceRow icon="calendar-outline" title="Даты и напоминания" chevron onPress={() => router.push('/dates')} />
+        <ChoiceRow icon="heart-outline" title={t('Мой вишлист')} sub={`${wishes} ${tn(wishes, 'желание', 'желания', 'желаний')}`} chevron onPress={() => router.push('/likes')} />
+        <ChoiceRow icon="people-outline" title={t('Близкие')} sub={t('Контакты для быстрых заказов')} chevron onPress={() => router.push('/recipients')} />
+        <ChoiceRow icon="calendar-outline" title={t('Даты и напоминания')} chevron onPress={() => router.push('/dates')} />
       </View>
 
-      <Text variant="caption" tone="muted" style={styles.section}>Мои данные</Text>
+      <Text variant="caption" tone="muted" style={styles.section}>{t('Мои данные')}</Text>
       <View>
-        <ChoiceRow icon="person-outline" title="Мой профиль" sub="Имя, телефон, день рождения" chevron onPress={() => router.push('/profile-edit')} />
+        <ChoiceRow icon="person-outline" title={t('Мой профиль')} sub={t('Имя, телефон, день рождения')} chevron onPress={() => router.push('/profile-edit')} />
         <ChoiceRow
           icon="location-outline"
-          title="Мои адреса и предпочтения"
-          sub={addresses ? `${addresses} ${plural(addresses, 'адрес', 'адреса', 'адресов')} · скрыты от дарителя` : 'Дом, работа, любимые цветы'}
+          title={t('Мои адреса и предпочтения')}
+          sub={addresses ? `${addresses} ${tn(addresses, 'адрес', 'адреса', 'адресов')} · ${t('скрыты от дарителя')}` : t('Дом, работа, любимые цветы')}
           chevron
           onPress={() => router.push('/onboarding?edit=1')}
         />
       </View>
 
-      <Text variant="caption" tone="muted" style={styles.section}>Приложение</Text>
+      <Text variant="caption" tone="muted" style={styles.section}>{t('Приложение')}</Text>
       <View>
-        <ChoiceRow icon="moon-outline" title="Тема оформления" sub={THEME_LABEL[preference]} chevron onPress={() => router.push('/settings')} />
-        <ChoiceRow icon="chatbubble-ellipses-outline" title="Помощь" sub="Напишите нам в Telegram" chevron onPress={() => contactSupport().catch(() => undefined)} />
-        <ChoiceRow icon="refresh-outline" title="Знакомство с Flava" chevron onPress={() => router.push('/welcome')} />
+        <ChoiceRow icon="language-outline" title={t('Язык')} sub={langPref === 'system' ? `${t('Как в системе')} · ${langName}` : langName} chevron onPress={() => router.push('/language')} />
+        <ChoiceRow icon="moon-outline" title={t('Тема оформления')} sub={t(THEME_LABEL[preference])} chevron onPress={() => router.push('/settings')} />
+        <ChoiceRow icon="chatbubble-ellipses-outline" title={t('Помощь')} sub={t('Напишите нам в Telegram')} chevron onPress={() => contactSupport().catch(() => undefined)} />
+        <ChoiceRow icon="refresh-outline" title={t('Знакомство с Flava')} chevron onPress={() => router.push('/welcome')} />
         {isTelegram()
           ? APP_STORES.map((s) => (
-              <ChoiceRow key={s.label} icon={s.icon} title={`Скачать приложение для ${s.label}`} sub="Удобнее и быстрее, чем в Telegram" chevron onPress={() => openStore(s.url).catch(() => undefined)} />
+              <ChoiceRow key={s.label} icon={s.icon} title={t('Скачать приложение для {store}', { store: s.label })} sub={t('Удобнее и быстрее, чем в Telegram')} chevron onPress={() => openStore(s.url).catch(() => undefined)} />
             ))
           : null}
         {isTelegram() ? (
-          <ChoiceRow icon="phone-portrait-outline" title="Привязать Google или Apple" sub="Чтобы войти с iPhone или с сайта" chevron onPress={() => startAccountLink().catch(() => undefined)} />
+          <ChoiceRow icon="phone-portrait-outline" title={t('Привязать Google или Apple')} sub={t('Чтобы войти с iPhone или с сайта')} chevron onPress={() => startAccountLink().catch(() => undefined)} />
         ) : null}
-        {isAdmin ? <ChoiceRow icon="shield-outline" title="Админка" chevron onPress={() => router.push('/admin')} /> : null}
+        {isAdmin ? <ChoiceRow icon="shield-outline" title={t('Админка')} chevron onPress={() => router.push('/admin')} /> : null}
       </View>
 
       <ShopsNote />
 
-      <Text variant="caption" tone="muted" style={styles.section}>Аккаунт</Text>
-      <ChoiceRow icon="log-out-outline" title="Аккаунт" sub={`${accountLabel(session.user)} · сменить или выйти`} chevron onPress={() => router.push('/account')} />
-      <Text variant="caption" tone="faint" style={styles.version}>Flava · Версия {Constants.expoConfig?.version ?? ''}</Text>
+      <Text variant="caption" tone="muted" style={styles.section}>{t('Аккаунт')}</Text>
+      <ChoiceRow icon="log-out-outline" title={t('Аккаунт')} sub={`${accountLabel(session.user)} · ${t('сменить или выйти')}`} chevron onPress={() => router.push('/account')} />
+      <Text variant="caption" tone="faint" style={styles.version}>Flava · {t('Версия')} {Constants.expoConfig?.version ?? ''}</Text>
     </Screen>
   );
 }
@@ -144,12 +148,6 @@ const TAB_PAD = { paddingHorizontal: 18, paddingTop: 0 };
 
 const THEME_LABEL: Record<ThemePreference, string> = { system: 'Как в системе', light: 'Светлая', dark: 'Тёмная' };
 
-function plural(n: number, one: string, few: string, many: string) {
-  const m = n % 100;
-  if (m % 10 === 1 && m !== 11) return one;
-  if ([2, 3, 4].includes(m % 10) && (m < 12 || m > 14)) return few;
-  return many;
-}
 
 /** Shops work in a separate web cabinet: a card in the profile style that opens it in the browser. */
 function ShopsNote() {
@@ -158,7 +156,7 @@ function ShopsNote() {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="Кабинет для магазинов"
+      accessibilityLabel={t('Кабинет для магазинов')}
       onPress={async () => {
         if (await openInBrowser(config.partnerUrl)) return; // inside Telegram
         await Linking.openURL(config.partnerUrl);
@@ -166,8 +164,8 @@ function ShopsNote() {
       style={({ pressed }) => [styles.row, styles.shopsCard, pressed && { opacity: 0.85 }]}>
       <Ionicons name="storefront-outline" size={20} color={colors.accent} />
       <View style={styles.rowText}>
-        <Text variant="heading">У вас цветочный магазин?</Text>
-        <Text variant="caption" tone="muted">Кабинет для магазинов · {config.partnerUrl.replace(/^https?:\/\//, '')}</Text>
+        <Text variant="heading">{t('У вас цветочный магазин?')}</Text>
+        <Text variant="caption" tone="muted">{t('Кабинет для магазинов')} · {config.partnerUrl.replace(/^https?:\/\//, '')}</Text>
       </View>
       <Ionicons name="open-outline" size={18} color={colors.textMuted} />
     </Pressable>

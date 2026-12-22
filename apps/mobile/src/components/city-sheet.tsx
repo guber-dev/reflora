@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import { config } from '@/lib/config';
 import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t } from '@/lib/i18n';
 
 
 /** Bottom sheet shown when the city pill is tapped: only Bishkek for now, follow our Instagram for news. */
@@ -15,22 +16,22 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
   const colors = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Закрыть" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Закрыть')} />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={styles.sheet}>
           <View style={styles.icon}>
             <Ionicons name="location" size={22} color={colors.accentText} />
           </View>
-          <Text variant="title">Пока только Бишкек</Text>
+          <Text variant="title">{t('Пока только Бишкек')}</Text>
           <Text tone="muted">
-            Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.
+            {t('Сейчас Flava работает только в Бишкеке, но скоро мы откроемся и в других городах.')}
           </Text>
           <Text tone="muted">
-            Новости, новые магазины и города мы показываем в Instagram{' '}
+            {t('Новости, новые магазины и города мы показываем в Instagram')}{' '}
             <Text tone="accent">@flava_app</Text>.
           </Text>
           <Button
-            title="Открыть Instagram"
+            title={t('Открыть Instagram')}
             icon={<Ionicons name="logo-instagram" size={18} color={colors.accentText} />}
             onPress={() => {
               track('instagram_opened', { source: 'city_sheet' });
@@ -38,7 +39,7 @@ export function CitySheet({ visible, onClose }: { visible: boolean; onClose: () 
             }}
             style={styles.cta}
           />
-          <Button title="Понятно" variant="ghost" onPress={onClose} />
+          <Button title={t('Понятно')} variant="ghost" onPress={onClose} />
         </View>
       </SafeAreaView>
     </Modal>

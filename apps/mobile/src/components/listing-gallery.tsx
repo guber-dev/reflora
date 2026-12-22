@@ -5,6 +5,7 @@ import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from
 
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { type ListingCard, videoUrl } from '@/lib/listings';
+import { t } from '@/lib/i18n';
 
 /**
  * Swipeable gallery of a listing: all photos, then the product video (if any).
@@ -48,7 +49,7 @@ export function ListingGallery({
           <Pressable
             key={`p${i}`}
             accessibilityRole="imagebutton"
-            accessibilityLabel={`Фото ${i + 1} из ${card.photos.length || 1}`}
+            accessibilityLabel={t('Фото {i} из {n}', { i: i + 1, n: card.photos.length || 1 })}
             disabled={!onOpen || !card.photos.length}
             onPress={() => onOpen?.(i)}
             style={{ width, height }}>
@@ -65,11 +66,11 @@ export function ListingGallery({
         <View style={styles.dots} pointerEvents="box-none">
           {Array.from({ length: total }, (_, i) =>
             hasVideo && i === photoSlides ? (
-              <Pressable key={i} onPress={() => goTo(i)} accessibilityLabel="Видео" hitSlop={8}>
+              <Pressable key={i} onPress={() => goTo(i)} accessibilityLabel={t('Видео')} hitSlop={8}>
                 <Ionicons name="play" size={10} color={i === page ? '#fff' : 'rgba(255,255,255,0.6)'} />
               </Pressable>
             ) : (
-              <Pressable key={i} onPress={() => goTo(i)} accessibilityLabel={`Фото ${i + 1}`} hitSlop={8}>
+              <Pressable key={i} onPress={() => goTo(i)} accessibilityLabel={t('Фото {i}', { i: i + 1 })} hitSlop={8}>
                 <View style={[styles.dot, i === page && styles.dotActive]} />
               </Pressable>
             ),
@@ -77,7 +78,7 @@ export function ListingGallery({
         </View>
       ) : null}
       {hasVideo && page < photoSlides ? (
-        <Pressable style={styles.videoChip} onPress={() => goTo(photoSlides)} accessibilityRole="button" accessibilityLabel="Смотреть видео">
+        <Pressable style={styles.videoChip} onPress={() => goTo(photoSlides)} accessibilityRole="button" accessibilityLabel={t('Смотреть видео')}>
           <Ionicons name="play-circle" size={16} color="#fff" />
         </Pressable>
       ) : null}

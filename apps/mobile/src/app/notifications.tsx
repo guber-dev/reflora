@@ -10,10 +10,12 @@ import { Text } from '@/components/ui';
 import { countdown, MONTHS, mySpecialDates, type SpecialDate, sortUpcoming } from '@/lib/dates';
 import { formatSlot, myOrders, type Order, statusLabel } from '@/lib/orders';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 type Upcoming = SpecialDate & { next: string; days: number };
 
 export default function NotificationsScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const [data, setData] = useState<{ dates: Upcoming[]; orders: Order[] } | null>(null);
@@ -34,10 +36,10 @@ export default function NotificationsScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Уведомления</Text>
+        <Text variant="heading" style={styles.headTitle}>{t('Уведомления')}</Text>
         <View style={styles.headSpacer} />
       </View>
       {data === null ? (
@@ -46,7 +48,7 @@ export default function NotificationsScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          {data.dates.length ? <Text variant="label" tone="muted" style={styles.section}>Скоро</Text> : null}
+          {data.dates.length ? <Text variant="label" tone="muted" style={styles.section}>{t('Скоро')}</Text> : null}
           {data.dates.map((d) => {
             const [, mm, dd] = d.next.split('-').map(Number);
             return (
@@ -54,18 +56,18 @@ export default function NotificationsScreen() {
                 key={d.id}
                 icon="gift-outline"
                 title={d.name}
-                text={`${countdown(d.days)} · ${dd} ${MONTHS[mm - 1]}. Выберите подарок заранее`}
+                text={`${countdown(d.days)} · ${dd} ${MONTHS[mm - 1]}. ${t('Выберите подарок заранее')}`}
                 onPress={() => router.push({ pathname: '/date-edit', params: { id: d.id } })}
               />
             );
           })}
 
-          {data.orders.length ? <Text variant="label" tone="muted" style={styles.section}>Заказы</Text> : null}
+          {data.orders.length ? <Text variant="label" tone="muted" style={styles.section}>{t('Заказы')}</Text> : null}
           {data.orders.map((o) => (
             <Row
               key={o.id}
               icon={o.status === 'in_delivery' ? 'car-outline' : o.status === 'completed' ? 'checkmark-circle-outline' : 'bag-handle-outline'}
-              title={`Заказ № ${o.number} · ${statusLabel[o.status]}`}
+              title={`${t('Заказ')} № ${o.number} · ${statusLabel[o.status]}`}
               text={[o.listing?.title, o.delivery_at ? formatSlot(o.delivery_at) : null].filter(Boolean).join(' · ')}
               onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })}
             />
@@ -75,10 +77,10 @@ export default function NotificationsScreen() {
             <View style={styles.empty}>
               <Ionicons name="notifications-outline" size={40} color={colors.textMuted} />
               <Text tone="muted" style={styles.emptyText}>
-                Здесь появятся статусы заказов и напоминания о важных датах
+                {t('Здесь появятся статусы заказов и напоминания о важных датах')}
               </Text>
               <Pressable accessibilityRole="button" onPress={() => router.push('/dates')} hitSlop={6}>
-                <Text variant="label" tone="accent">Добавить важную дату</Text>
+                <Text variant="label" tone="accent">{t('Добавить важную дату')}</Text>
               </Pressable>
             </View>
           ) : null}

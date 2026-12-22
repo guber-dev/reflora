@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { TAB_BAR_HEIGHT, TabBarProvider, useTabBar, useTabBarLift } from '@/lib/tab-bar';
 import { makeStyles, useColors, useTheme } from '@/theme/theme';
 import { fontFamilyFor } from '@/theme/tokens';
+import { useT } from '@/lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -50,6 +51,7 @@ function TabsNavigator() {
   const colors = useColors();
   const lift = useTabBarLift();
   const { scheme } = useTheme();
+  const t = useT();
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
@@ -62,11 +64,11 @@ function TabsNavigator() {
         tabBarLabelStyle: styles.label,
         sceneStyle: { backgroundColor: colors.bg },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Лента', tabBarIcon: icon('home-outline', 'home') }} />
-      <Tabs.Screen name="catalog" options={{ title: 'Каталог', tabBarIcon: icon('grid-outline', 'grid') }} />
-      <Tabs.Screen name="likes" options={{ title: 'Вишлист', tabBarIcon: icon('heart-outline', 'heart') }} />
-      <Tabs.Screen name="orders" options={{ title: 'Заказы', tabBarIcon: icon('bag-handle-outline', 'bag-handle') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Профиль', tabBarIcon: icon('person-outline', 'person') }} />
+      <Tabs.Screen name="index" options={{ title: t('Лента'), tabBarIcon: icon('home-outline', 'home') }} />
+      <Tabs.Screen name="catalog" options={{ title: t('Каталог'), tabBarIcon: icon('grid-outline', 'grid') }} />
+      <Tabs.Screen name="likes" options={{ title: t('Вишлист'), tabBarIcon: icon('heart-outline', 'heart') }} />
+      <Tabs.Screen name="orders" options={{ title: t('Заказы'), tabBarIcon: icon('bag-handle-outline', 'bag-handle') }} />
+      <Tabs.Screen name="profile" options={{ title: t('Профиль'), tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );
 }

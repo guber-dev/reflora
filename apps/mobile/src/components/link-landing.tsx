@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics';
 import { rememberCode } from '@/lib/pending-code';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 /**
  * Landing for shared links (/s/<code>) and personal invites (/i/<code>).
@@ -15,6 +16,7 @@ import { useColors } from '@/theme/theme';
  */
 export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'invite' }) {
   const colors = useColors();
+  const t = useT();
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function LinkLanding({ code, kind }: { code: string; kind: 'share' | 'inv
   return (
     <Screen>
       {notFound ? (
-        <EmptyState icon="link" title="Ссылка не найдена" text="Возможно, её удалили. Посмотрите другие букеты." action={{ title: 'К букетам', href: '/' }} />
+        <EmptyState icon="link" title={t('Ссылка не найдена')} text={t('Возможно, её удалили. Посмотрите другие букеты.')} action={{ title: t('К букетам'), href: '/' }} />
       ) : (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />

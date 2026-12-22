@@ -1,4 +1,5 @@
 import { publicUrl, supabase } from './supabase';
+import { t, translatedField } from './i18n';
 
 export type Tag = { id: string; kind: 'flower' | 'color' | 'style' | 'format' | 'extra'; slug: string; name: string };
 
@@ -115,7 +116,8 @@ export async function fetchFavorites(): Promise<ListingCard[]> {
 export async function fetchTaxonomy(): Promise<Tag[]> {
   const { data, error } = await supabase.from('taxonomy').select('id, kind, slug, name:name_ru').order('kind').order('sort');
   if (error) throw error;
-  return (data ?? []) as Tag[];
+  // Names are stored in Russian; the translation (lib/i18n) is read on every access, so a language switch applies at once.
+  return ((data ?? []) as Tag[]).map((tag) => translatedField(tag, 'name'));
 }
 
 /** Placeholder tint for bouquets without photos, from their colour tag. */
@@ -150,5 +152,5 @@ export async function withStats(cards: ListingCard[]): Promise<ListingCard[]> {
 export function compactCount(n: number) {
   if (n < 1000) return String(n);
   const k = n / 1000;
-  return `${k < 10 ? k.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(k)} тыс`;
+  return `${k < 10 ? k.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(k)} ${t('тыс')}`;
 }

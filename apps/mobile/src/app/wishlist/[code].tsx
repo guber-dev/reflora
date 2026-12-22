@@ -24,11 +24,13 @@ import {
 import { useAuth } from '@/lib/auth';
 import { showToast } from '@/lib/toast';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 const soldOut = (c: ListingCard) => c.status !== 'active' || c.available_qty < 1;
 
 /** Public wishlist opened from a shared link: the owner's favourite bouquets. */
 export default function WishlistScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -62,7 +64,7 @@ export default function WishlistScreen() {
       await loadMine(r.contact_id).catch(() => undefined);
       if (r.created || r.new_list || !auto) {
         showToast('Сохранили во «Вишлист → Близких»', {
-          label: 'Отменить',
+          label: t('Отменить'),
           onPress: () => {
             undoReceivedWishlist(r, code)
               .then(() => {
@@ -102,7 +104,7 @@ export default function WishlistScreen() {
         if (!list.length) return setData(null);
         // bouquets that are no longer available go to the end
         list = [...list].sort((a, b) => Number(soldOut(a.card)) - Number(soldOut(b.card)));
-        const name = list[0].owner_name || 'Друг';
+        const name = list[0].owner_name || t('Друг');
         setData({ name, list: list[0].list_name, canDeliver: list[0].can_deliver, address: list[0].address_text, cards: list.map((r) => r.card) });
         // checkout offers "gift to this person"; their address is copied on the server and never shown
         setGiftContext(list[0].can_deliver ? { code, ownerName: name } : null);
@@ -115,7 +117,7 @@ export default function WishlistScreen() {
     try {
       const mm = String(contact.birth_month).padStart(2, '0');
       const dd = String(contact.birth_day).padStart(2, '0');
-      await saveSpecialDate({ name: `День рождения: ${data.name}`, on_date: `2000-${mm}-${dd}`, yearly: true, remind: true, lead_days: 3, contact_id: null });
+      await saveSpecialDate({ name: t('День рождения: {name}', { name: data.name }), on_date: `2000-${mm}-${dd}`, yearly: true, remind: true, lead_days: 3, contact_id: null });
       setDateAdded(true);
       showToast('Добавили в «Даты и напоминания»');
     } catch {
@@ -137,7 +139,7 @@ export default function WishlistScreen() {
   if (!data) {
     return (
       <Screen>
-        <EmptyState icon="heart" title="Вишлист пока пуст" text="Здесь появятся букеты, которые понравились владельцу. Загляни позже" action={{ title: 'К букетам', href: '/' }} />
+        <EmptyState icon="heart" title={t('Вишлист пока пуст')} text={t('Здесь появятся букеты, которые понравились владельцу. Загляни позже')} action={{ title: t('К букетам'), href: '/' }} />
       </Screen>
     );
   }
@@ -147,7 +149,7 @@ export default function WishlistScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <Text variant="heading" style={styles.headTitle} numberOfLines={1}>{data.list}</Text>
@@ -167,21 +169,21 @@ export default function WishlistScreen() {
           <Text variant="title">{mine?.name ?? data.name}</Text>
           <View style={styles.city}>
             <Ionicons name="location-outline" size={15} color={colors.textMuted} />
-            <Text tone="muted">{mine && mine.name !== data.name ? `Бишкек · во Flava ${data.name}` : 'Бишкек'}</Text>
+            <Text tone="muted">{mine && mine.name !== data.name ? t('Бишкек · во Flava {name}', { name: data.name }) : t('Бишкек')}</Text>
           </View>
           {mine ? (
             <View style={styles.city}>
               <Ionicons name="checkmark-circle" size={17} color={colors.brand} />
-              <Text variant="label">В твоих близких</Text>
+              <Text variant="label">{t('В твоих близких')}</Text>
               <Text tone="muted"> · </Text>
               <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/recipient-edit', params: { id: mine.id } })} hitSlop={8}>
-                <Text variant="label" tone="accent">Переименовать</Text>
+                <Text variant="label" tone="accent">{t('Переименовать')}</Text>
               </Pressable>
             </View>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => save(false)} hitSlop={8} style={styles.city}>
               <Ionicons name="person-add-outline" size={17} color={colors.accent} />
-              <Text variant="label" tone="accent">Сохранить в близкие</Text>
+              <Text variant="label" tone="accent">{t('Сохранить в близкие')}</Text>
             </Pressable>
           )}
         </View>
@@ -202,12 +204,12 @@ export default function WishlistScreen() {
             {contact.birth_month && contact.birth_day ? (
               <View style={styles.contactRow}>
                 <Ionicons name="gift-outline" size={18} color={colors.brand} />
-                <Text style={styles.infoText}>День рождения {contact.birth_day} {MONTHS[contact.birth_month - 1]}</Text>
+                <Text style={styles.infoText}>{t('День рождения')} {contact.birth_day} {MONTHS[contact.birth_month - 1]}</Text>
                 {dateAdded ? (
                   <Ionicons name="checkmark-circle" size={20} color={colors.brand} />
                 ) : (
                   <Pressable accessibilityRole="button" onPress={addBirthday} hitSlop={8}>
-                    <Text variant="label" tone="accent">Напомнить</Text>
+                    <Text variant="label" tone="accent">{t('Напомнить')}</Text>
                   </Pressable>
                 )}
               </View>
@@ -216,7 +218,7 @@ export default function WishlistScreen() {
               <Pressable accessibilityRole="button" style={styles.contactRow} onPress={() => Linking.openURL(`tel:${contact.phone!.replace(/[^\d+]/g, '')}`).catch(() => undefined)}>
                 <Ionicons name="call-outline" size={18} color={colors.brand} />
                 <Text style={styles.infoText}>{contact.phone}</Text>
-                <Text variant="label" tone="accent">Позвонить</Text>
+                <Text variant="label" tone="accent">{t('Позвонить')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -226,12 +228,12 @@ export default function WishlistScreen() {
           <Text style={styles.infoText}>
             {data.canDeliver
               ? data.address
-                ? `Адрес доставки: ${data.address}. При оформлении выбери этого человека в «Кому доставить?»`
-                : 'Адрес скрыт. Выбери подарок, и магазин доставит его по сохранённому адресу'
-              : 'Выбери подарок для близкого человека. Адрес можно указать при оформлении'}
+                ? t('Адрес доставки: {address}. При оформлении выбери этого человека в «Кому доставить?»', { address: data.address })
+                : t('Адрес скрыт. Выбери подарок, и магазин доставит его по сохранённому адресу')
+              : t('Выбери подарок для близкого человека. Адрес можно указать при оформлении')}
           </Text>
         </View>
-        <Text variant="heading" style={styles.subtitle}>Желания · {data.cards.length}</Text>
+        <Text variant="heading" style={styles.subtitle}>{t('Желания')} · {data.cards.length}</Text>
         {rows.map((r) => (
           <View key={r[0].id} style={styles.row}>
             {r.map((c) => (

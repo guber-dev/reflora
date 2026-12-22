@@ -16,6 +16,7 @@ import { cancelOrder, claimPayment, extendOrderHold, fetchOrder, formatSlot, get
 import { orderPaymentOptions, type PaymentOption, type PickedImage, privateImageUrl, uploadReceipt } from '@/lib/payments';
 import { handwriting, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { locale, t, useT } from '@/lib/i18n';
 
 function useCountdown(until: string | null) {
   const [now, setNow] = useState(Date.now());
@@ -32,6 +33,7 @@ function useCountdown(until: string | null) {
 }
 
 export default function OrderScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,8 +77,8 @@ export default function OrderScreen() {
   if (missing) {
     return (
       <Screen>
-        <Text variant="heading">Заказ не найден</Text>
-        <Button title="К заказам" variant="secondary" onPress={() => router.replace('/orders')} style={styles.cta} />
+        <Text variant="heading">{t('Заказ не найден')}</Text>
+        <Button title={t('К заказам')} variant="secondary" onPress={() => router.replace('/orders')} style={styles.cta} />
       </Screen>
     );
   }
@@ -107,7 +109,7 @@ export default function OrderScreen() {
     try {
       if (kind === 'claim') {
         if (direct && !receipt) {
-          setError('Прикрепите скриншот или фото чека, чтобы магазин быстрее нашёл перевод.');
+          setError(t('Прикрепите скриншот или фото чека, чтобы магазин быстрее нашёл перевод.'));
           return;
         }
         const path = receipt ? await uploadReceipt(receipt) : null;
@@ -121,7 +123,7 @@ export default function OrderScreen() {
       }
       await load();
     } catch {
-      setError(kind === 'claim' ? 'Время брони истекло или заказ уже изменился.' : kind === 'extend' ? 'Букет уже забронировал другой покупатель.' : 'Не получилось отменить заказ.');
+      setError(kind === 'claim' ? t('Время брони истекло или заказ уже изменился.') : kind === 'extend' ? t('Букет уже забронировал другой покупатель.') : t('Не получилось отменить заказ.'));
     } finally {
       setBusy(null);
     }
@@ -130,11 +132,11 @@ export default function OrderScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <Pressable accessibilityLabel="К заказам" onPress={() => router.replace('/orders')} style={styles.round}>
+        <Pressable accessibilityLabel={t('К заказам')} onPress={() => router.replace('/orders')} style={styles.round}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="label" style={styles.topTitle}>Заказ № {order.number}</Text>
-        <Pressable accessibilityLabel="Помощь" onPress={() => contactSupport().catch(() => undefined)} style={styles.round}>
+        <Text variant="label" style={styles.topTitle}>{t('Заказ')} № {order.number}</Text>
+        <Pressable accessibilityLabel={t('Помощь')} onPress={() => contactSupport().catch(() => undefined)} style={styles.round}>
           <Ionicons name="help-circle-outline" size={22} color={colors.text} />
         </Pressable>
       </View>
@@ -148,7 +150,7 @@ export default function OrderScreen() {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Открыть букет"
+        accessibilityLabel={t('Открыть букет')}
         onPress={() => order.listing && router.push({ pathname: '/listing/[id]', params: { id: order.listing.id } })}
         style={({ pressed }) => [styles.bouquet, pressed && { opacity: 0.85 }]}>
         {orderPhoto(order) ? (
@@ -162,8 +164,7 @@ export default function OrderScreen() {
           <Text variant="heading" numberOfLines={2}>{order.listing?.title}</Text>
           <Text tone="muted">{formatMoney(order.total_minor)}</Text>
           <Text variant="caption" tone="faint">
-            Оформлен {new Date(order.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} в{' '}
-            {new Date(order.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+            {t('Оформлен {date} в {time}', { date: new Date(order.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), time: new Date(order.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -172,15 +173,15 @@ export default function OrderScreen() {
         // Which shop the order was from, even for cancelled ones; opens its storefront.
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`Магазин ${order.seller.name}`}
+          accessibilityLabel={`${t('Магазин')} ${order.seller.name}`}
           onPress={() => router.push({ pathname: '/seller/[id]', params: { id: order.seller!.id } })}
           style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.85 }]}>
           <Ionicons name="storefront-outline" size={20} color={colors.brand} />
           <View style={styles.receiptText}>
-            <Text variant="caption" tone="muted">Магазин</Text>
+            <Text variant="caption" tone="muted">{t('Магазин')}</Text>
             <Text variant="label" numberOfLines={1}>{order.seller.name}</Text>
           </View>
-          <Text variant="caption" tone="muted">Витрина</Text>
+          <Text variant="caption" tone="muted">{t('Витрина')}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
         </Pressable>
       ) : null}
@@ -189,20 +190,20 @@ export default function OrderScreen() {
         <View style={styles.payBox}>
           {timer ? (
             <View style={styles.payTop}>
-              <Text variant="label" tone="dark">Бронь действует</Text>
+              <Text variant="label" tone="dark">{t('Бронь действует')}</Text>
               <Text variant="label" tone="accent">{timer.text}</Text>
             </View>
           ) : null}
           <View style={styles.amountRow}>
-            <Text variant="heading" tone="dark">К оплате</Text>
+            <Text variant="heading" tone="dark">{t('К оплате')}</Text>
             <Text variant="title" tone="dark">{formatMoney(order.total_minor)}</Text>
           </View>
           {direct && payment?.seller_name ? (
-            <Text tone="darkMuted" style={styles.centerText}>Перевод напрямую магазину «{payment.seller_name}»</Text>
+            <Text tone="darkMuted" style={styles.centerText}>{t('Перевод напрямую магазину «{name}»', { name: payment.seller_name })}</Text>
           ) : null}
           {direct && options.length > 1 ? (
             <View style={styles.chips}>
-              <Text variant="caption" tone="darkMuted" style={styles.centerText}>Выберите банк, в который удобнее перевести</Text>
+              <Text variant="caption" tone="darkMuted" style={styles.centerText}>{t('Выберите банк, в который удобнее перевести')}</Text>
               <View style={styles.chipRow}>
                 {options.map((x, i) => {
                   const on = x.id === (opt?.id ?? null);
@@ -221,7 +222,7 @@ export default function OrderScreen() {
             <View style={[styles.qr, styles.qrEmpty]}>
               <Ionicons name="qr-code-outline" size={64} color={colors.paperMuted} />
               <Text tone="darkMuted" style={styles.centerText}>
-                {direct && shown?.account ? 'Переведите по реквизитам ниже.' : 'QR-код не загружен. Напишите продавцу.'}
+                {direct && shown?.account ? t('Переведите по реквизитам ниже.') : t('QR-код не загружен. Напишите продавцу.')}
               </Text>
             </View>
           )}
@@ -233,27 +234,27 @@ export default function OrderScreen() {
           ) : null}
           {shown?.note ? <Text variant="caption" tone="darkMuted" style={styles.centerText}>{shown.note}</Text> : null}
           <Text variant="caption" tone="darkMuted" style={styles.centerText}>
-            В комментарии к переводу укажите: {payment?.reference ?? `Flava ${order.number}`}
+            {t('В комментарии к переводу укажите:')} {payment?.reference ?? `Flava ${order.number}`}
           </Text>
         </View>
       ) : null}
 
       {expired ? (
         <Text tone="danger" style={styles.sub}>
-          Время брони истекло. Если букет ещё свободен, забронируйте его снова. Если вы уже перевели деньги, напишите {direct ? 'магазину' : 'в поддержку'}.
+          {t('Время брони истекло. Если букет ещё свободен, забронируйте его снова. Если вы уже перевели деньги, напишите {who}.', { who: direct ? t('магазину') : t('в поддержку') })}
         </Text>
       ) : null}
       {expired ? (
-        <Button title="Забронировать снова" onPress={() => run('extend')} loading={busy === 'extend'} style={styles.cta} />
+        <Button title={t('Забронировать снова')} onPress={() => run('extend')} loading={busy === 'extend'} style={styles.cta} />
       ) : null}
       {expired && !direct ? (
-        <Button title="Написать в поддержку" variant="secondary" icon={<Ionicons name="paper-plane-outline" size={18} color={colors.text} />} onPress={() => contactSupport().catch(() => undefined)} />
+        <Button title={t('Написать в поддержку')} variant="secondary" icon={<Ionicons name="paper-plane-outline" size={18} color={colors.text} />} onPress={() => contactSupport().catch(() => undefined)} />
       ) : null}
       {order.status === 'awaiting_confirmation' ? (
         <Text tone="muted" style={styles.sub}>
           {direct
-            ? 'Магазин проверяет перевод и подтвердит заказ. Если ответа долго нет, напишите магазину.'
-            : 'Мы проверяем перевод. Обычно это занимает до 30 минут.'}
+            ? t('Магазин проверяет перевод и подтвердит заказ. Если ответа долго нет, напишите магазину.')
+            : t('Мы проверяем перевод. Обычно это занимает до 30 минут.')}
         </Text>
       ) : null}
 
@@ -269,19 +270,19 @@ export default function OrderScreen() {
                 <Ionicons name="receipt-outline" size={28} color={colors.textMuted} />
               )}
               <View style={styles.receiptText}>
-                <Text variant="label">{receipt ? 'Чек прикреплён' : 'Прикрепить чек'}</Text>
-                <Text variant="caption" tone="muted">{receipt ? 'Нажмите, чтобы заменить' : 'Скриншот перевода из банка'}</Text>
+                <Text variant="label">{receipt ? t('Чек прикреплён') : t('Прикрепить чек')}</Text>
+                <Text variant="caption" tone="muted">{receipt ? t('Нажмите, чтобы заменить') : t('Скриншот перевода из банка')}</Text>
               </View>
             </Pressable>
           ) : null}
-          <Button title={direct ? 'Я оплатил, отправить чек' : 'Я оплатил'} onPress={() => run('claim')} loading={busy === 'claim'} />
-          <Button title="Отменить заказ" variant="ghost" onPress={() => run('cancel')} loading={busy === 'cancel'} />
+          <Button title={direct ? t('Я оплатил, отправить чек') : t('Я оплатил')} onPress={() => run('claim')} loading={busy === 'claim'} />
+          <Button title={t('Отменить заказ')} variant="ghost" onPress={() => run('cancel')} loading={busy === 'cancel'} />
         </View>
       ) : null}
 
       {order.seller && !['created', 'awaiting_confirmation', 'cancelled', 'refunded'].includes(order.status) ? (
         <View style={styles.shop}>
-          <Text variant="heading">{order.delivery_type === 'pickup' ? 'Где забрать' : 'Продавец'}</Text>
+          <Text variant="heading">{order.delivery_type === 'pickup' ? t('Где забрать') : t('Продавец')}</Text>
           {order.seller.name ? (
             <View style={styles.shopLine}>
               <Ionicons name="storefront-outline" size={18} color={colors.textMuted} />
@@ -292,7 +293,7 @@ export default function OrderScreen() {
             <Pressable style={styles.shopLine} onPress={() => open2gis(order.seller!.address, order.seller!.map_url)}>
               <Ionicons name="location-outline" size={18} color={colors.textMuted} />
               <Text style={styles.shopText}>{order.seller.address}</Text>
-              <Text variant="label" tone="accent">Карта</Text>
+              <Text variant="label" tone="accent">{t('Карта')}</Text>
             </Pressable>
           ) : null}
           {order.seller.contact_whatsapp ? (
@@ -302,7 +303,7 @@ export default function OrderScreen() {
             </View>
           ) : null}
           {!order.seller.address && !order.seller.contact_whatsapp && !order.seller.contact_telegram ? (
-            <Text variant="caption" tone="muted">Продавец пока не указал адрес и телефон. Мы напомним ему, а вы можете написать в поддержку.</Text>
+            <Text variant="caption" tone="muted">{t('Продавец пока не указал адрес и телефон. Мы напомним ему, а вы можете написать в поддержку.')}</Text>
           ) : null}
         </View>
       ) : null}
@@ -325,10 +326,10 @@ export default function OrderScreen() {
       ) : null}
 
       <View style={styles.summary}>
-        <Line label="Букет" value={formatMoney(order.item_price_minor)} />
-        {order.delivery_price_minor ? <Line label="Доставка" value={formatMoney(order.delivery_price_minor)} /> : null}
-        <Line label="Получение" value={order.delivery_type === 'pickup' ? 'Самовывоз' : 'Доставка'} />
-        {order.delivery_at ? <Line label="Когда" value={formatSlot(order.delivery_at)} /> : null}
+        <Line label={t('Букет')} value={formatMoney(order.item_price_minor)} />
+        {order.delivery_price_minor ? <Line label={t('Доставка')} value={formatMoney(order.delivery_price_minor)} /> : null}
+        <Line label={t('Получение')} value={order.delivery_type === 'pickup' ? t('Самовывоз') : t('Доставка')} />
+        {order.delivery_at ? <Line label={t('Когда')} value={formatSlot(order.delivery_at)} /> : null}
       </View>
     </Screen>
   );
@@ -345,7 +346,7 @@ const TRACK_INDEX: Partial<Record<Order['status'], number>> = {
 function StatusPath({ order }: { order: Order }) {
   const styles = useStyles();
   const at = TRACK_INDEX[order.status] ?? -1;
-  const steps = ['Оплачен', 'Собирают букет', order.delivery_type === 'pickup' ? 'Готов к самовывозу' : 'В пути', 'Получен'];
+  const steps = [t('Оплачен'), t('Собирают букет'), order.delivery_type === 'pickup' ? t('Готов к самовывозу') : t('В пути'), t('Получен')];
   return (
     <View style={styles.track}>
       {steps.map((step, i) => {

@@ -12,10 +12,12 @@ import { type FeedFilters, NO_FILTERS, activePool, matchesFilters, setFeedFilter
 import { formatMoney } from '@/lib/format';
 import { fetchTaxonomy, type ListingCard, type Tag } from '@/lib/listings';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, tn, useT } from '@/lib/i18n';
 
 const STEP = 50000; // 500 сом in minor units
 
 export default function FeedFiltersScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const applied = useFeedFilters();
@@ -46,9 +48,9 @@ export default function FeedFiltersScreen() {
   }, [pool]);
 
   const groups = [
-    { title: 'Цветы', tags: tags.filter((t) => t.kind === 'flower') },
-    { title: 'Формат', tags: tags.filter((t) => t.kind === 'format') },
-    { title: 'Не только цветы', tags: tags.filter((t) => t.kind === 'extra') },
+    { title: t('Цветы'), tags: tags.filter((t) => t.kind === 'flower') },
+    { title: t('Формат'), tags: tags.filter((t) => t.kind === 'format') },
+    { title: t('Не только цветы'), tags: tags.filter((t) => t.kind === 'extra') },
   ];
 
   // A bound at the slider's edge means «no bound».
@@ -64,12 +66,12 @@ export default function FeedFiltersScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Закрыть" onPress={close} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Закрыть')} onPress={close} style={styles.round} hitSlop={6}>
           <Ionicons name="close" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading">Фильтры</Text>
+        <Text variant="heading">{t('Фильтры')}</Text>
         <Pressable accessibilityRole="button" onPress={() => setF(NO_FILTERS)} hitSlop={8} style={styles.resetBtn}>
-          <Text variant="label" tone="accent">Сбросить</Text>
+          <Text variant="label" tone="accent">{t('Сбросить')}</Text>
         </Pressable>
       </View>
 
@@ -82,7 +84,7 @@ export default function FeedFiltersScreen() {
           {bounds ? (
             <View style={styles.group}>
               <View style={styles.between}>
-                <Text style={styles.groupTitle}>Бюджет</Text>
+                <Text style={styles.groupTitle}>{t('Бюджет')}</Text>
                 <Text variant="label">
                   {formatMoney(f.lo ?? bounds.lo)} – {formatMoney(f.hi ?? bounds.hi)}
                 </Text>
@@ -99,7 +101,7 @@ export default function FeedFiltersScreen() {
           ) : null}
           {shops.length ? (
             <View style={styles.group}>
-              <Text style={styles.groupTitle}>Магазины</Text>
+              <Text style={styles.groupTitle}>{t('Магазины')}</Text>
               <View style={styles.wrap}>
                 {shops.map((s) => (
                   <Chip key={s.id} label={s.name} selected={f.sellers.includes(s.id)} onPress={() => toggle('sellers', s.id)} />
@@ -124,7 +126,7 @@ export default function FeedFiltersScreen() {
 
       <View style={styles.footer}>
         <Button
-          title={count === null ? 'Показать' : count ? `Показать ${count} ${plural(count, 'букет', 'букета', 'букетов')}` : 'Нет подходящих букетов'}
+          title={count === null ? t('Показать') : count ? t('Показать {n} {items}', { n: count, items: tn(count, 'букет', 'букета', 'букетов') }) : t('Нет подходящих букетов')}
           disabled={count === 0}
           onPress={() => {
             setFeedFilters(clean);
@@ -136,12 +138,6 @@ export default function FeedFiltersScreen() {
   );
 }
 
-function plural(n: number, one: string, few: string, many: string) {
-  const m = n % 100;
-  if (m % 10 === 1 && m !== 11) return one;
-  if ([2, 3, 4].includes(m % 10) && (m < 12 || m > 14)) return few;
-  return many;
-}
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },

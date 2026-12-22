@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { type GestureResponderEvent, View, type ViewInstance } from 'react-native';
 
 import { makeStyles } from '@/theme/theme';
+import { t } from '@/lib/i18n';
 
 const THUMB = 28;
 
@@ -88,7 +89,7 @@ export function RangeSlider({ min, max, step, low, high, onChange }: Props) {
         held.current = null;
       }}
       accessibilityRole="adjustable"
-      accessibilityLabel="Бюджет">
+      accessibilityLabel={t('Бюджет')}>
       <View style={styles.rail} pointerEvents="none" />
       <View style={[styles.fill, { left: loPx + THUMB / 2, width: Math.max(0, hiPx - loPx) }]} pointerEvents="none" />
       <View style={[styles.thumb, { transform: [{ translateX: loPx }] }]} pointerEvents="none" />

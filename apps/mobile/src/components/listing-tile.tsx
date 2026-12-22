@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/format';
 import { type ListingCard, toggleFavorite } from '@/lib/listings';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { useT } from '@/lib/i18n';
 
 export function ListingTile({
   card,
@@ -31,6 +32,7 @@ export function ListingTile({
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const t = useT();
   const { session } = useAuth();
   const soldOut = card.status !== 'active' || card.available_qty < 1;
   const [liked, setLiked] = useState(!!card.is_favorite || source === 'favorites');
@@ -65,13 +67,13 @@ export function ListingTile({
             <>
               <View style={styles.soldVeil} />
               <View style={styles.soldPill}>
-                <Text variant="caption" style={styles.soldText}>Нет в наличии</Text>
+                <Text variant="caption" style={styles.soldText}>{t('Нет в наличии')}</Text>
               </View>
             </>
           ) : null}
           {card.seller_is_demo ? (
             <View style={styles.demo}>
-              <Text variant="caption" style={{ color: colors.accentText }}>ТЕСТ</Text>
+              <Text variant="caption" style={{ color: colors.accentText }}>{t('ТЕСТ')}</Text>
             </View>
           ) : null}
         </View>
@@ -87,7 +89,7 @@ export function ListingTile({
       {heart ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${liked ? 'Убрать из вишлиста' : 'В вишлист'}: ${card.title}`}
+          accessibilityLabel={`${liked ? t('Убрать из вишлиста') : t('В вишлист')}: ${card.title}`}
           accessibilityState={{ selected: liked }}
           onPress={like}
           hitSlop={6}

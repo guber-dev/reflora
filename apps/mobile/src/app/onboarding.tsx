@@ -19,6 +19,7 @@ import {
 } from '@/lib/onboarding';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 const ALL_STEPS = ['gender', 'flowers', 'birthday', 'addresses'] as const;
 // First run is short: addresses are asked at the first delivery order (and can be edited in the profile).
@@ -29,6 +30,7 @@ let draftSeq = 0;
 const newDraft = (label: string): DraftAddress => ({ key: `new-${++draftSeq}`, label, address_line: '', comment: '' });
 
 export default function OnboardingScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
@@ -91,8 +93,8 @@ export default function OnboardingScreen() {
     return (
       <Screen>
         <View style={styles.center}>
-          <Text variant="title">Сначала войдите</Text>
-          <Button title="Войти" onPress={() => router.replace('/auth')} style={styles.mt} />
+          <Text variant="title">{t('Сначала войдите')}</Text>
+          <Button title={t('Войти')} onPress={() => router.replace('/auth')} style={styles.mt} />
         </View>
       </Screen>
     );
@@ -127,7 +129,7 @@ export default function OnboardingScreen() {
       await refreshProfile();
       leave();
     } catch {
-      setError('Не получилось сохранить. Проверьте интернет и попробуйте ещё раз.');
+      setError(t('Не получилось сохранить. Проверьте интернет и попробуйте ещё раз.'));
     } finally {
       setBusy(false);
     }
@@ -135,7 +137,7 @@ export default function OnboardingScreen() {
 
   function next() {
     if (editing && current === 'birthday' && dateTyped && !birthDate) {
-      setError('Проверьте дату: например, 14.02.1998');
+      setError(t('Проверьте дату: например, 14.02.1998'));
       return;
     }
     if (editing) {
@@ -144,7 +146,7 @@ export default function OnboardingScreen() {
       return;
     }
     if (current === 'birthday' && dateTyped && !birthDate) {
-      setError('Проверьте дату: например, 14.02.1998');
+      setError(t('Проверьте дату: например, 14.02.1998'));
       return;
     }
     setError(null);
@@ -177,19 +179,19 @@ export default function OnboardingScreen() {
     const addr = drafts.filter((d) => d.address_line.trim());
     const flowerNames = tags.filter((t) => selected.includes(t.id)).map((t) => t.name);
     const rows: { step: number; icon: keyof typeof Ionicons.glyphMap; title: string; value: string }[] = [
-      { step: 0, icon: 'person-outline', title: 'Пол', value: gender === 'female' ? 'Женский' : gender === 'male' ? 'Мужской' : 'Не указан' },
+      { step: 0, icon: 'person-outline', title: t('Пол'), value: gender === 'female' ? t('Женский') : gender === 'male' ? t('Мужской') : t('Не указан') },
       {
         step: 1,
         icon: 'flower-outline',
-        title: 'Любимые цветы и оттенки',
-        value: flowerNames.length ? flowerNames.slice(0, 4).join(', ') + (flowerNames.length > 4 ? ` и ещё ${flowerNames.length - 4}` : '') : 'Не выбраны',
+        title: t('Любимые цветы и оттенки'),
+        value: flowerNames.length ? flowerNames.slice(0, 4).join(', ') + (flowerNames.length > 4 ? ` ${t('и ещё {n}', { n: flowerNames.length - 4 })}` : '') : t('Не выбраны'),
       },
-      { step: 2, icon: 'gift-outline', title: 'День рождения', value: birthDate ? `${day}.${month}.${year}` : 'Не указан' },
+      { step: 2, icon: 'gift-outline', title: t('День рождения'), value: birthDate ? `${day}.${month}.${year}` : t('Не указан') },
       {
         step: 3,
         icon: 'location-outline',
-        title: 'Адреса',
-        value: addr.length ? addr.map((a) => a.label || a.address_line).join(', ') : 'Не добавлены',
+        title: t('Адреса'),
+        value: addr.length ? addr.map((a) => a.label || a.address_line).join(', ') : t('Не добавлены'),
       },
     ];
     return (
@@ -200,8 +202,8 @@ export default function OnboardingScreen() {
           </Pressable>
         </View>
         <View style={[styles.block, styles.summaryHead]}>
-          <Text variant="title">Мои предпочтения</Text>
-          <Text tone="muted">Выберите, что изменить. Остальное останется как есть.</Text>
+          <Text variant="title">{t('Мои предпочтения')}</Text>
+          <Text tone="muted">{t('Выберите, что изменить. Остальное останется как есть.')}</Text>
         </View>
         <View style={styles.block}>
           {rows.map((r) => (
@@ -225,8 +227,8 @@ export default function OnboardingScreen() {
         </View>
         {error ? <Text tone="danger" style={styles.mt}>{error}</Text> : null}
         <View style={styles.actions}>
-          <Button title="Сохранить" onPress={() => finish('completed')} loading={busy} />
-          <Button title="Отмена" variant="ghost" onPress={leave} disabled={busy} />
+          <Button title={t('Сохранить')} onPress={() => finish('completed')} loading={busy} />
+          <Button title={t('Отмена')} variant="ghost" onPress={leave} disabled={busy} />
         </View>
       </Screen>
     );
@@ -257,7 +259,7 @@ export default function OnboardingScreen() {
         )}
         {editing ? null : (
           <Pressable accessibilityRole="button" hitSlop={12} disabled={busy} onPress={() => finish('skipped')}>
-            <Text variant="label" tone="muted">Позже</Text>
+            <Text variant="label" tone="muted">{t('Позже')}</Text>
           </Pressable>
         )}
       </View>
@@ -266,25 +268,25 @@ export default function OnboardingScreen() {
         <View style={styles.counter} />
       ) : (
         <Text variant="caption" tone="faint" style={styles.counter}>
-          Шаг {step + 1} из {STEPS.length}
+          {t('Шаг {a} из {b}', { a: step + 1, b: STEPS.length })}
         </Text>
       )}
 
       {current === 'gender' ? (
         <View style={styles.block}>
-          <Text variant="display">Расскажите о себе</Text>
-          <Text tone="muted">Так мы подберём букеты, которые подходят именно вам.</Text>
+          <Text variant="display">{t('Расскажите о себе')}</Text>
+          <Text tone="muted">{t('Так мы подберём букеты, которые подходят именно вам.')}</Text>
           <View style={styles.options}>
-            <Option icon="woman" label="Женский" selected={gender === 'female'} onPress={() => setGender('female')} />
-            <Option icon="man" label="Мужской" selected={gender === 'male'} onPress={() => setGender('male')} />
+            <Option icon="woman" label={t('Женский')} selected={gender === 'female'} onPress={() => setGender('female')} />
+            <Option icon="man" label={t('Мужской')} selected={gender === 'male'} onPress={() => setGender('male')} />
           </View>
         </View>
       ) : null}
 
       {current === 'flowers' ? (
         <View style={styles.block}>
-          <Text variant="display">Какие цветы вам нравятся?</Text>
-          <Text tone="muted">Выберите сколько угодно — лента начнёт с них.</Text>
+          <Text variant="display">{t('Какие цветы вам нравятся?')}</Text>
+          <Text tone="muted">{t('Выберите сколько угодно — лента начнёт с них.')}</Text>
           <View style={styles.chips}>
             {flowers.map((t) => (
               <Chip key={t.id} label={t.name} selected={selected.includes(t.id)} onPress={() => toggle(t.id)} />
@@ -293,7 +295,7 @@ export default function OnboardingScreen() {
           {palette.length ? (
             <>
               <Text variant="heading" style={styles.mt}>
-                Любимые оттенки
+                {t('Любимые оттенки')}
               </Text>
               <View style={styles.chips}>
                 {palette.map((t) => (
@@ -307,17 +309,17 @@ export default function OnboardingScreen() {
 
       {current === 'birthday' ? (
         <View style={styles.block}>
-          <Text variant="display">Когда у вас день рождения?</Text>
-          <Text tone="muted">Чтобы поздравить вас в этот день.</Text>
+          <Text variant="display">{t('Когда у вас день рождения?')}</Text>
+          <Text tone="muted">{t('Чтобы поздравить вас в этот день.')}</Text>
           <View style={styles.dateRow}>
             <View style={styles.dateCell}>
-              <Input label="День" placeholder="14" value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} />
+              <Input label={t('День')} placeholder="14" value={day} onChangeText={(v) => setDay(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} />
             </View>
             <View style={styles.dateCell}>
-              <Input label="Месяц" placeholder="02" value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} />
+              <Input label={t('Месяц')} placeholder="02" value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" maxLength={2} />
             </View>
             <View style={styles.yearCell}>
-              <Input label="Год" placeholder="1998" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} />
+              <Input label={t('Год')} placeholder="1998" value={year} onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} />
             </View>
           </View>
         </View>
@@ -325,8 +327,8 @@ export default function OnboardingScreen() {
 
       {current === 'addresses' ? (
         <View style={styles.block}>
-          <Text variant="display">Где вам удобно получать цветы?</Text>
-          <Text tone="muted">Добавьте несколько адресов, например дом и работу, и выбирайте нужный при заказе доставки.</Text>
+          <Text variant="display">{t('Где вам удобно получать цветы?')}</Text>
+          <Text tone="muted">{t('Добавьте несколько адресов, например дом и работу, и выбирайте нужный при заказе доставки.')}</Text>
           {drafts.map((d, i) => {
             const custom = !PRESET_LABELS.includes(d.label);
             return (
@@ -334,13 +336,13 @@ export default function OnboardingScreen() {
                 <View style={styles.addressHead}>
                   <View style={styles.chips}>
                     {PRESET_LABELS.map((l) => (
-                      <Chip key={l} label={l} selected={d.label === l} onPress={() => patchDraft(d.key, { label: l })} />
+                      <Chip key={l} label={t(l)} selected={d.label === l} onPress={() => patchDraft(d.key, { label: l })} />
                     ))}
-                    <Chip label="Другое" selected={custom} onPress={() => !custom && patchDraft(d.key, { label: '' })} />
+                    <Chip label={t('Другое')} selected={custom} onPress={() => !custom && patchDraft(d.key, { label: '' })} />
                   </View>
                   {drafts.length > 1 ? (
                     <Pressable
-                      accessibilityLabel="Удалить адрес"
+                      accessibilityLabel={t('Удалить адрес')}
                       hitSlop={10}
                       onPress={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}>
                       <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
@@ -348,16 +350,16 @@ export default function OnboardingScreen() {
                   ) : null}
                 </View>
                 {custom ? (
-                  <Input placeholder="Название, например «Мама»" value={d.label} onChangeText={(v) => patchDraft(d.key, { label: v })} maxLength={30} />
+                  <Input placeholder={t('Название, например «Мама»')} value={d.label} onChangeText={(v) => patchDraft(d.key, { label: v })} maxLength={30} />
                 ) : null}
                 <Input
-                  placeholder={i === 0 ? 'Улица, дом, квартира' : 'Адрес'}
+                  placeholder={i === 0 ? t('Улица, дом, квартира') : t('Адрес')}
                   value={d.address_line}
                   onChangeText={(v) => patchDraft(d.key, { address_line: v })}
                   maxLength={200}
                 />
                 <Input
-                  placeholder="Подъезд, этаж, ориентир"
+                  placeholder={t('Подъезд, этаж, ориентир')}
                   value={d.comment}
                   onChangeText={(v) => patchDraft(d.key, { comment: v })}
                   maxLength={200}
@@ -366,7 +368,7 @@ export default function OnboardingScreen() {
             );
           })}
           <Button
-            title="Добавить ещё адрес"
+            title={t('Добавить ещё адрес')}
             variant="secondary"
             icon={<Ionicons name="add" size={18} color={colors.text} />}
             onPress={() => {
@@ -380,8 +382,8 @@ export default function OnboardingScreen() {
       {error ? <Text tone="danger" style={styles.mt}>{error}</Text> : null}
 
       <View style={styles.actions}>
-        <Button title={editing ? 'Готово' : last ? 'Готово' : 'Далее'} onPress={next} loading={busy} />
-        {!editing ? <Button title="Пропустить шаг" variant="ghost" onPress={skipStep} disabled={busy} /> : null}
+        <Button title={editing ? t('Готово') : last ? t('Готово') : t('Далее')} onPress={next} loading={busy} />
+        {!editing ? <Button title={t('Пропустить шаг')} variant="ghost" onPress={skipStep} disabled={busy} /> : null}
       </View>
     </Screen>
   );

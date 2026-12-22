@@ -4,6 +4,7 @@ import { open2gis } from '@/lib/maps';
 import { space } from '@/theme/tokens';
 
 import { Input, Text } from './ui';
+import { t } from '@/lib/i18n';
 
 /** Exact shop address plus an optional link to the shop's card in 2GIS. */
 export function ShopAddressFields({
@@ -20,14 +21,14 @@ export function ShopAddressFields({
   return (
     <View style={styles.wrap}>
       <Input
-        label="Точный адрес магазина"
+        label={t('Точный адрес магазина')}
         value={address}
         onChangeText={onAddress}
         maxLength={200}
-        placeholder="ул. Киевская 95, ТЦ «Весна», 1 этаж"
+        placeholder={t('ул. Киевская 95, ТЦ «Весна», 1 этаж')}
       />
       <Input
-        label="Ссылка на магазин в 2ГИС (необязательно)"
+        label={t('Ссылка на магазин в 2ГИС (необязательно)')}
         value={mapUrl}
         onChangeText={onMapUrl}
         autoCapitalize="none"
@@ -35,11 +36,11 @@ export function ShopAddressFields({
         keyboardType="url"
         maxLength={500}
         placeholder="https://go.2gis.com/…"
-        hint="В 2ГИС откройте свой магазин → «Поделиться» → скопируйте ссылку. Без ссылки покупатель увидит поиск по адресу."
+        hint={t('В 2ГИС откройте свой магазин → «Поделиться» → скопируйте ссылку. Без ссылки покупатель увидит поиск по адресу.')}
       />
       {address.trim() ? (
         <Pressable accessibilityRole="link" onPress={() => open2gis(address, mapUrl)} style={styles.check}>
-          <Text variant="label" tone="accent">Проверить в 2ГИС</Text>
+          <Text variant="label" tone="accent">{t('Проверить в 2ГИС')}</Text>
         </Pressable>
       ) : null}
     </View>

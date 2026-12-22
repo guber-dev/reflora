@@ -15,6 +15,7 @@ import { photoUrl } from '@/lib/listings';
 import { formatSlot, myOrders, type Order, orderPhoto, statusLabel } from '@/lib/orders';
 import { useTabBarSpace } from '@/lib/tab-bar';
 import { makeStyles, useColors, useTheme } from '@/theme/theme';
+import { locale, t, useT } from '@/lib/i18n';
 
 const HEART = require('@/assets/images/onboarding/heart.webp');
 const activeStatuses = ['created', 'awaiting_confirmation', 'paid', 'accepted', 'in_delivery', 'ready_for_pickup'];
@@ -32,6 +33,7 @@ const CHIP = {
 } as const;
 
 export default function OrdersScreen() {
+  const t = useT();
   const styles = useStyles();
   const barSpace = useTabBarSpace();
   const colors = useColors();
@@ -51,7 +53,7 @@ export default function OrdersScreen() {
 
   const top = (
     <View style={styles.top}>
-      <Text variant="title" style={styles.topTitle}>Заказы</Text>
+      <Text variant="title" style={styles.topTitle}>{t('Заказы')}</Text>
     </View>
   );
 
@@ -59,7 +61,7 @@ export default function OrdersScreen() {
     return (
       <Screen padded={false}>
         {top}
-        <EmptyState icon="bag-handle-outline" title="Войди, чтобы видеть заказы" text="Здесь будут твои покупки и подарки для тебя" action={{ title: 'Войти', href: '/auth' }} />
+        <EmptyState icon="bag-handle-outline" title={t('Войди, чтобы видеть заказы')} text={t('Здесь будут твои покупки и подарки для тебя')} action={{ title: t('Войти'), href: '/auth' }} />
       </Screen>
     );
   }
@@ -90,8 +92,8 @@ export default function OrdersScreen() {
           <Text variant="caption" tone="muted">
             № {o.number} ·{' '}
             {timeOnly
-              ? new Date(o.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-              : new Date(o.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+              ? new Date(o.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+              : new Date(o.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}
           </Text>
           <View style={[styles.state, { backgroundColor: bg }]}>
             <Text style={[styles.stateText, { color: fg }]}>{statusLabel[o.status]}</Text>
@@ -106,7 +108,7 @@ export default function OrdersScreen() {
             </View>
           )}
           <View style={styles.previewText}>
-            <Text variant="label" numberOfLines={1}>{o.listing?.title ?? `Заказ №${o.number}`}</Text>
+            <Text variant="label" numberOfLines={1}>{o.listing?.title ?? `${t('Заказ')} №${o.number}`}</Text>
             <Text variant="caption" tone="muted" numberOfLines={1}>
               {[o.seller?.name, formatMoney(o.total_minor)].filter(Boolean).join(' · ')}
             </Text>
@@ -115,9 +117,9 @@ export default function OrdersScreen() {
         <View style={styles.recipient}>
           <Ionicons name={o.delivery_type === 'delivery_gift' ? 'gift-outline' : o.delivery_type === 'pickup' ? 'storefront-outline' : 'bicycle-outline'} size={15} color={colors.textMuted} />
           <Text variant="caption" tone="muted" numberOfLines={1}>
-            {o.delivery_type === 'delivery_gift' ? 'В подарок' : o.delivery_type === 'pickup' ? 'Самовывоз' : 'Доставка'}
+            {o.delivery_type === 'delivery_gift' ? t('В подарок') : o.delivery_type === 'pickup' ? t('Самовывоз') : t('Доставка')}
             {' · '}
-            {o.delivery_at ? formatSlot(o.delivery_at) : 'как можно скорее'}
+            {o.delivery_at ? formatSlot(o.delivery_at) : t('как можно скорее')}
           </Text>
         </View>
       </Pressable>
@@ -128,10 +130,10 @@ export default function OrdersScreen() {
     <View key={g.id} style={[styles.surprise, gradient(scheme === 'dark' ? 'linear-gradient(110deg, #3a2329 0%, #47252f 100%)' : 'linear-gradient(110deg, #fff1ec 0%, #ffdee8 100%)', colors.accentSoft)]}>
       <Image source={HEART} style={styles.surpriseHeart} contentFit="contain" />
       <View style={styles.surpriseText}>
-        <Text variant="caption" tone="muted">№ {g.number} · {g.status === 'completed' ? 'Подарок получен' : 'Тебе сюрприз'}</Text>
+        <Text variant="caption" tone="muted">№ {g.number} · {g.status === 'completed' ? t('Подарок получен') : t('Тебе сюрприз')}</Text>
         <Text variant="heading">{giftStatusText(g)}</Text>
         <Text variant="caption" tone="muted">
-          {g.delivery_at ? formatSlot(g.delivery_at) : g.sender_name ? `От: ${g.sender_name}` : 'От кого-то из близких'}
+          {g.delivery_at ? formatSlot(g.delivery_at) : g.sender_name ? `${t('От')}: ${g.sender_name}` : t('От кого-то из близких')}
         </Text>
         {g.card_note && g.status === 'completed' ? <Text variant="caption" numberOfLines={3}>«{g.card_note}»</Text> : null}
       </View>
@@ -142,8 +144,8 @@ export default function OrdersScreen() {
     <Screen padded={false}>
       {top}
       <View style={styles.tabs}>
-        <Chip label="Мои заказы" selected={!incoming} onPress={() => setIncoming(false)} />
-        <Chip label={`Мне${gifts.length ? ` · ${gifts.length}` : ''}`} selected={incoming} onPress={() => setIncoming(true)} />
+        <Chip label={t('Мои заказы')} selected={!incoming} onPress={() => setIncoming(false)} />
+        <Chip label={`${t('Мне')}${gifts.length ? ` · ${gifts.length}` : ''}`} selected={incoming} onPress={() => setIncoming(true)} />
       </View>
       {orders === null ? (
         <View style={styles.center}>
@@ -151,15 +153,15 @@ export default function OrdersScreen() {
         </View>
       ) : incoming ? (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barSpace + 16 }]}>
-          <Text variant="heading" style={styles.subtitle}>Подарки для тебя</Text>
+          <Text variant="heading" style={styles.subtitle}>{t('Подарки для тебя')}</Text>
           {gifts.length ? (
             gifts.map(surpriseCard)
           ) : (
-            <EmptyState icon="gift-outline" title="Здесь будут сюрпризы" text="Поделись вишлистом, чтобы близким было проще выбрать подарок" action={{ title: 'Открыть вишлист', href: '/likes' }} />
+            <EmptyState icon="gift-outline" title={t('Здесь будут сюрпризы')} text={t('Поделись вишлистом, чтобы близким было проще выбрать подарок')} action={{ title: t('Открыть вишлист'), href: '/likes' }} />
           )}
           <View style={styles.info}>
             <Ionicons name="lock-closed" size={16} color={colors.brand} />
-            <Text variant="caption" style={styles.infoText}>Сюрприз остаётся сюрпризом: показываем этапы и время доставки</Text>
+            <Text variant="caption" style={styles.infoText}>{t('Сюрприз остаётся сюрпризом: показываем этапы и время доставки')}</Text>
           </View>
         </ScrollView>
       ) : (
@@ -167,13 +169,13 @@ export default function OrdersScreen() {
           {liveGift ? <Pressable onPress={() => setIncoming(true)}>{surpriseCard(liveGift)}</Pressable> : null}
           {active.length ? (
             <>
-              <Text variant="heading" style={styles.subtitle}>Сейчас</Text>
+              <Text variant="heading" style={styles.subtitle}>{t('Сейчас')}</Text>
               {active.map((o) => orderCard(o))}
             </>
           ) : null}
           {past.length ? (
             <>
-              <Text variant="heading" style={styles.subtitle}>История</Text>
+              <Text variant="heading" style={styles.subtitle}>{t('История')}</Text>
               {pastDays.map((g) => (
                 <View key={g.day} style={styles.day}>
                   <Text variant="caption" tone="muted" style={styles.dayTitle}>{g.day}</Text>
@@ -182,7 +184,7 @@ export default function OrdersScreen() {
               ))}
             </>
           ) : null}
-          {!orders.length ? <EmptyState icon="bag-handle-outline" title="Пока нет заказов" text="Выбери букет в ленте или каталоге" action={{ title: 'Выбрать подарок', href: '/catalog' }} /> : null}
+          {!orders.length ? <EmptyState icon="bag-handle-outline" title={t('Пока нет заказов')} text={t('Выбери букет в ленте или каталоге')} action={{ title: t('Выбрать подарок'), href: '/catalog' }} /> : null}
         </ScrollView>
       )}
     </Screen>
@@ -196,9 +198,9 @@ function dayTitle(iso: string) {
   const now = new Date();
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (key(d) === key(now)) return 'Сегодня';
-  if (key(d) === key(yesterday)) return 'Вчера';
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  if (key(d) === key(now)) return t('Сегодня');
+  if (key(d) === key(yesterday)) return t('Вчера');
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
 }
 
 const useStyles = makeStyles((colors) => ({

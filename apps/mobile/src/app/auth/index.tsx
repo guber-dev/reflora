@@ -9,8 +9,10 @@ import { useAuth } from '@/lib/auth';
 import { isTelegram } from '@/lib/telegram';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 export default function SignInScreen() {
+  const t = useT();
   const colors = useColors();
   const { signInWithGoogle, signInWithApple, signInWithTelegram } = useAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -31,7 +33,7 @@ export default function SignInScreen() {
       if (Platform.OS !== 'web' || kind === 'telegram') done();
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
-      if (!/cancel/i.test(msg)) setError('Не получилось войти, попробуйте ещё раз');
+      if (!/cancel/i.test(msg)) setError(t('Не получилось войти, попробуйте ещё раз'));
     } finally {
       setBusy(null);
     }
@@ -40,19 +42,19 @@ export default function SignInScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.close}>
-        <Button title="Закрыть" variant="ghost" onPress={done} />
+        <Button title={t('Закрыть')} variant="ghost" onPress={done} />
       </View>
-      <Text variant="display">{partner ? 'Войдите в\nFlava Partner' : 'Войдите\nв Flava'}</Text>
+      <Text variant="display">{partner ? t('Войдите в\nFlava Partner') : t('Войдите\nв Flava')}</Text>
       <Text tone="muted" style={styles.lead}>
         {partner
-          ? 'Кабинет магазина: товары, продажи и оплата по вашему QR. Комиссия 0%.'
-          : 'Сохраняйте избранное и покупайте букеты.'}
+          ? t('Кабинет магазина: товары, продажи и оплата по вашему QR. Комиссия 0%.')
+          : t('Сохраняйте избранное и покупайте букеты.')}
       </Text>
 
       <View style={styles.block}>
         {inTelegram ? (
           <Button
-            title="Войти через Telegram"
+            title={t('Войти через Telegram')}
             icon={<Ionicons name="paper-plane" size={18} color={colors.accentText} />}
             loading={busy === 'telegram'}
             onPress={() => run('telegram', signInWithTelegram)}
@@ -67,7 +69,7 @@ export default function SignInScreen() {
           />
         ) : (
           <Button
-            title="Войти с Apple"
+            title={t('Войти с Apple')}
             variant="light"
             icon={<Ionicons name="logo-apple" size={18} color={colors.paperText} />}
             loading={busy === 'apple'}
@@ -78,7 +80,7 @@ export default function SignInScreen() {
             «Bot domain invalid», and shops come with Google or Apple. Inside the Telegram mini app the button above stays. */}
         {inTelegram ? null : (
           <Button
-            title="Войти с Google"
+            title={t('Войти с Google')}
             variant="secondary"
             icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
             loading={busy === 'google'}
@@ -94,9 +96,9 @@ export default function SignInScreen() {
       ) : null}
 
       <Text variant="caption" tone="faint" style={styles.legal}>
-        Продолжая, вы соглашаетесь с{' '}
+        {t('Продолжая, вы соглашаетесь с')}{' '}
         <Text variant="caption" tone="muted" onPress={() => router.push('/legal/privacy')} style={styles.link}>
-          политикой конфиденциальности
+          {t('политикой конфиденциальности')}
         </Text>
         .
       </Text>

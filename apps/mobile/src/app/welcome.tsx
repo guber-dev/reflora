@@ -18,6 +18,8 @@ import { track } from '@/lib/analytics';
 import { FLOWER_STYLES, markWelcomeSeen, myStylePrefs, saveStylePrefs } from '@/lib/onboarding';
 import { space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
+import { ChoiceRow } from '@/components/choice-row';
+import { LANGS, likelyInKyrgyzstan, savedLangPreference, t, useI18n } from '@/lib/i18n';
 
 const EXAMPLES = [
   require('@/assets/images/onboarding/0.webp'),
@@ -28,6 +30,9 @@ const HEART = require('@/assets/images/onboarding/heart.webp');
 const THRESHOLD = 34;
 
 export default function WelcomeScreen() {
+  const { t, lang, setPreference } = useI18n();
+  // People in Kyrgyzstan pick the language first (iOS has no Kyrgyz system language); elsewhere the system language is used.
+  const [askLang, setAskLang] = useState<boolean | null>(null);
   const styles = useStyles();
   const colors = useColors();
   const [step, setStep] = useState(0);
@@ -39,6 +44,7 @@ export default function WelcomeScreen() {
   useEffect(() => {
     track('welcome_opened');
     myStylePrefs().then(setPrefs);
+    savedLangPreference().then((p) => setAskLang(p === null && likelyInKyrgyzstan()));
   }, []);
 
   function answer(like: boolean) {
@@ -59,20 +65,54 @@ export default function WelcomeScreen() {
     else setStep(step + 1);
   }
 
-  const cta = step === 2 ? 'К подаркам' : step === 0 && deckDone ? 'Выбрать интересы' : 'Дальше';
+  if (askLang === null) return <Screen padded={false} edges={['top', 'bottom']}>{null}</Screen>;
+  if (askLang) {
+    return (
+      <Screen padded={false} edges={['top', 'bottom']}>
+        <View style={styles.head}>
+          <BrandLogo height={24} />
+        </View>
+        <ScrollView contentContainerStyle={styles.scroller}>
+          <Animated.View entering={FadeIn.duration(220)} style={styles.langBox}>
+            <Text variant="title" style={styles.center}>Тилди тандаңыз</Text>
+            <Text tone="muted" style={styles.lead}>Выберите язык · Choose language</Text>
+            <View style={styles.langList}>
+              {LANGS.map((l) => (
+                <ChoiceRow key={l.key} icon="language-outline" title={l.label} active={lang === l.key} onPress={() => setPreference(l.key)} />
+              ))}
+            </View>
+          </Animated.View>
+        </ScrollView>
+        <View style={styles.footer}>
+          <Button
+            title={t('Дальше')}
+            onPress={() => {
+              track('welcome_language', { lang });
+              setPreference(lang);
+              setAskLang(false);
+            }}
+            icon={<Ionicons name="arrow-forward" size={19} color={colors.accentText} />}
+            iconAfter
+          />
+        </View>
+      </Screen>
+    );
+  }
+
+  const cta = step === 2 ? t('К подаркам') : step === 0 && deckDone ? t('Выбрать интересы') : t('Дальше');
 
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={styles.head}>
         {step ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={() => setStep(step - 1)} style={styles.round} hitSlop={6}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={() => setStep(step - 1)} style={styles.round} hitSlop={6}>
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
         ) : (
           <BrandLogo height={24} />
         )}
         <Pressable accessibilityRole="button" onPress={() => finish(true)} hitSlop={12}>
-          <Text variant="label">Пропустить</Text>
+          <Text variant="label">{t('Пропустить')}</Text>
         </Pressable>
       </View>
       <View style={styles.progress}>
@@ -94,17 +134,17 @@ export default function WelcomeScreen() {
                   </Animated.View>
                   <View style={styles.pill}>
                     <Ionicons name="checkmark" size={18} color="#F32C41" />
-                    <Text style={styles.pillText}>Все три карточки</Text>
+                    <Text style={styles.pillText}>{t('Все три карточки')}</Text>
                   </View>
                 </View>
               )}
-              <Text variant="title" style={styles.center}>{deckDone ? 'Свайпы освоены!' : 'Выбирай сердцем'}</Text>
+              <Text variant="title" style={styles.center}>{deckDone ? t('Свайпы освоены!') : t('Выбирай сердцем')}</Text>
               <Text tone="muted" style={styles.lead}>
                 {deckDone
                   ? liked
-                    ? 'Так букеты попадают в вишлист. Теперь выбери, что показывать в ленте'
-                    : 'Теперь укажи, что тебе нравится, и мы подберём другие букеты'
-                  : 'Смахни вправо, чтобы добавить букет в вишлист, или влево, чтобы пропустить'}
+                    ? t('Так букеты попадают в вишлист. Теперь выбери, что показывать в ленте')
+                    : t('Теперь укажи, что тебе нравится, и мы подберём другие букеты')
+                  : t('Смахни вправо, чтобы добавить букет в вишлист, или влево, чтобы пропустить')}
               </Text>
               {deckDone ? (
                 <Pressable
@@ -116,7 +156,7 @@ export default function WelcomeScreen() {
                   style={styles.again}
                   hitSlop={8}>
                   <Ionicons name="refresh" size={15} color={colors.accent} />
-                  <Text variant="label" tone="accent">Попробовать ещё</Text>
+                  <Text variant="label" tone="accent">{t('Попробовать ещё')}</Text>
                 </Pressable>
               ) : null}
             </>
@@ -124,8 +164,8 @@ export default function WelcomeScreen() {
 
           {step === 1 ? (
             <>
-              <Text variant="title" style={styles.center}>Что тебе нравится?</Text>
-              <Text tone="muted" style={styles.lead}>Выбери один или несколько стилей, чтобы мы настроили твою ленту</Text>
+              <Text variant="title" style={styles.center}>{t('Что тебе нравится?')}</Text>
+              <Text tone="muted" style={styles.lead}>{t('Выбери один или несколько стилей, чтобы мы настроили твою ленту')}</Text>
               <View style={styles.grid}>
                 {FLOWER_STYLES.map((s) => {
                   const on = prefs.includes(s.name);
@@ -134,13 +174,13 @@ export default function WelcomeScreen() {
                       key={s.name}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: on }}
-                      accessibilityLabel={`${s.name}. ${s.sub}`}
+                      accessibilityLabel={`${t(s.name)}. ${t(s.sub)}`}
                       onPress={() => setPrefs(on ? prefs.filter((p) => p !== s.name) : [...prefs, s.name])}
                       style={[styles.choice, on && styles.choiceOn]}>
                       <Image source={s.image} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '36%', left: '50%' }} />
                       <View style={[StyleSheet.absoluteFill, gradient('linear-gradient(transparent 8%, rgba(36, 11, 18, 0.8) 95%)', 'rgba(36, 11, 18, 0.35)')]} />
-                      <Text style={styles.choiceName}>{s.name}</Text>
-                      <Text style={styles.choiceSub}>{s.sub}</Text>
+                      <Text style={styles.choiceName}>{t(s.name)}</Text>
+                      <Text style={styles.choiceSub}>{t(s.sub)}</Text>
                       {on ? (
                         <View style={styles.check}>
                           <Ionicons name="checkmark" size={15} color="#FFFFFF" />
@@ -156,9 +196,9 @@ export default function WelcomeScreen() {
           {step === 2 ? (
             <>
               <LoveMap style={styles.map} />
-              <Text variant="title" style={styles.center}>Намекай красиво</Text>
+              <Text variant="title" style={styles.center}>{t('Намекай красиво')}</Text>
               <Text tone="muted" style={styles.lead}>
-                Сохрани адрес для каждого вишлиста. Близким покажем только город, а точку доставки получит магазин
+                {t('Сохрани адрес для каждого вишлиста. Близким покажем только город, а точку доставки получит магазин')}
               </Text>
             </>
           ) : null}
@@ -213,17 +253,17 @@ function PracticeDeck({ card, onAnswer }: { card: number; onAnswer: (like: boole
         </View>
       ) : null}
       <GestureDetector gesture={pan}>
-        <Animated.View key={card} style={[styles.try, top]} accessibilityLabel="Попробуй свайп">
+        <Animated.View key={card} style={[styles.try, top]} accessibilityLabel={t('Попробуй свайп')}>
           <Image source={EXAMPLES[card]} style={styles.tryImage} contentFit="cover" />
         </Animated.View>
       </GestureDetector>
       <View style={[styles.pill, styles.index]}>
         <Text style={styles.pillText}>{card + 1} / 3</Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Попробовать пропустить" onPress={() => fly(false)} style={[styles.tryButton, styles.tryNo]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Попробовать пропустить')} onPress={() => fly(false)} style={[styles.tryButton, styles.tryNo]}>
         <Ionicons name="close" size={27} color="#191719" />
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Попробовать лайк" onPress={() => fly(true)} style={[styles.tryButton, { right: '12%', backgroundColor: colors.brand }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Попробовать лайк')} onPress={() => fly(true)} style={[styles.tryButton, { right: '12%', backgroundColor: colors.brand }]}>
         <Ionicons name="heart" size={27} color="#FFFFFF" />
       </Pressable>
     </View>
@@ -238,6 +278,8 @@ const useStyles = makeStyles((colors) => ({
   barDone: { backgroundColor: colors.brand },
   scroller: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 26, paddingBottom: space.lg },
   inner: { alignItems: 'center' },
+  langBox: { width: '100%', alignItems: 'center' },
+  langList: { alignSelf: 'stretch', marginTop: space.xl },
   center: { textAlign: 'center' },
   lead: { textAlign: 'center', fontSize: 16, lineHeight: 23, marginTop: space.sm, maxWidth: 340 },
   stage: { width: '100%', height: 320, borderRadius: 27, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 27 },

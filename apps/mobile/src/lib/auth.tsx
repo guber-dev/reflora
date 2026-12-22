@@ -12,6 +12,7 @@ import { attributePendingCode, rememberCode } from './pending-code';
 import { dropPush } from './push';
 import { rememberSession, supabase } from './supabase';
 import { isTelegram, telegramInitData, telegramStartParam } from './telegram';
+import { t } from './i18n';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -174,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ],
       nonce: hashedNonce,
     });
-    if (!credential.identityToken) throw new Error('Apple не вернул токен');
+    if (!credential.identityToken) throw new Error(t('Apple не вернул токен'));
     const { error } = await supabase.auth.signInWithIdToken({
       provider: 'apple',
       token: credential.identityToken,

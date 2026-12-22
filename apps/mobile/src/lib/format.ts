@@ -1,8 +1,9 @@
+import { t } from './i18n';
 // Money is stored in minor units (tyiyn). 300000 -> "3 000 сом".
 export function formatMoney(minor: number, currency = 'KGS') {
   const value = Math.round(minor / 100);
   const grouped = value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return currency === 'KGS' ? `${grouped} сом` : `${grouped} ${currency}`;
+  return currency === 'KGS' ? `${grouped} ${t('сом')}` : `${grouped} ${currency}`;
 }
 
 export function toMinor(som: number) {

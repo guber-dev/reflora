@@ -9,8 +9,10 @@ import { Button, Text } from '@/components/ui';
 import { accountLabel, deleteMyAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { makeStyles, useColors } from '@/theme/theme';
+import { t, useT } from '@/lib/i18n';
 
 export default function AccountScreen() {
+  const t = useT();
   const styles = useStyles();
   const colors = useColors();
   const { session, signOut } = useAuth();
@@ -42,7 +44,7 @@ export default function AccountScreen() {
       setConfirmDelete(false);
       await leave();
     } catch {
-      setDeleteError('Не получилось удалить аккаунт. Попробуйте ещё раз или напишите нам.');
+      setDeleteError(t('Не получилось удалить аккаунт. Попробуйте ещё раз или напишите нам.'));
     } finally {
       setDeleting(false);
     }
@@ -51,10 +53,10 @@ export default function AccountScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Назад" onPress={back} style={styles.round} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Назад')} onPress={back} style={styles.round} hitSlop={6}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text variant="heading" style={styles.headTitle}>Аккаунт</Text>
+        <Text variant="heading" style={styles.headTitle}>{t('Аккаунт')}</Text>
         <View style={styles.headSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -63,27 +65,26 @@ export default function AccountScreen() {
             <View style={styles.who}>
               <Ionicons name="person-circle-outline" size={22} color={colors.textMuted} />
               <View style={styles.whoText}>
-                <Text variant="caption" tone="muted">Вы вошли как</Text>
+                <Text variant="caption" tone="muted">{t('Вы вошли как')}</Text>
                 <Text variant="label" numberOfLines={1}>{accountLabel(session.user)}</Text>
               </View>
             </View>
-            <Button title="Сменить аккаунт" variant="secondary" onPress={switchAccount} />
-            <Button title="Выйти" variant="secondary" onPress={leave} />
+            <Button title={t('Сменить аккаунт')} variant="secondary" onPress={switchAccount} />
+            <Button title={t('Выйти')} variant="secondary" onPress={leave} />
             {confirmDelete ? (
               <View style={styles.deleteBox}>
-                <Text variant="heading">Удалить аккаунт?</Text>
+                <Text variant="heading">{t('Удалить аккаунт?')}</Text>
                 <Text tone="muted">
-                  Мы удалим профиль, избранное, адреса, контакты, даты и баллы, а ваши букеты снимем с продажи. Вход через
-                  Google или Apple будет отвязан. Оплаченные заказы останутся у продавца без ваших данных. Отменить это нельзя.
+                  {t('Мы удалим профиль, избранное, адреса, контакты, даты и баллы, а ваши букеты снимем с продажи. Вход через Google или Apple будет отвязан. Оплаченные заказы останутся у продавца без ваших данных. Отменить это нельзя.')}
                 </Text>
                 {deleteError ? <Text tone="accent">{deleteError}</Text> : null}
-                <Button title="Удалить навсегда" loading={deleting} onPress={onDeleteAccount} />
-                <Button title="Отмена" variant="secondary" onPress={() => setConfirmDelete(false)} />
+                <Button title={t('Удалить навсегда')} loading={deleting} onPress={onDeleteAccount} />
+                <Button title={t('Отмена')} variant="secondary" onPress={() => setConfirmDelete(false)} />
               </View>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={styles.deleteLink}>
                 <Ionicons name="trash-outline" size={17} color={colors.danger} />
-                <Text variant="label" tone="danger">Удалить аккаунт</Text>
+                <Text variant="label" tone="danger">{t('Удалить аккаунт')}</Text>
               </Pressable>
             )}
           </>
