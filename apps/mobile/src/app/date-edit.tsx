@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChoiceRow } from '@/components/choice-row';
 import { Toggle } from '@/components/toggle';
 import { Button, Chip, Input, Text } from '@/components/ui';
-import { daysInMonth, deleteSpecialDate, LEADS, MONTHS, MONTHS_SHORT, mySpecialDates, saveSpecialDate, type SpecialDate, todayIso } from '@/lib/dates';
+import { daysInMonth, deleteSpecialDate, HOLIDAYS, type HolidayRule, LEADS, MONTHS, MONTHS_SHORT, mySpecialDates, nextRuleDate, saveSpecialDate, type SpecialDate, todayIso } from '@/lib/dates';
 import { type GiftContact, myGiftContacts } from '@/lib/gifts';
 import { ensurePush } from '@/lib/push';
 import { showToast } from '@/lib/toast';
@@ -34,6 +34,7 @@ export default function DateEditScreen() {
   const [remind, setRemind] = useState(true);
   const [lead, setLead] = useState<SpecialDate['lead_days']>(3);
   const [contactId, setContactId] = useState<string | null>(contact ?? null);
+  const [rule, setRule] = useState<HolidayRule | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
@@ -54,6 +55,7 @@ export default function DateEditScreen() {
           setRemind(d.remind);
           setLead(d.lead_days);
           setContactId(d.contact_id);
+          setRule(d.rule ?? null);
         }
       })
       .catch(() => undefined)
@@ -63,15 +65,28 @@ export default function DateEditScreen() {
   const thisYear = Number(today.slice(0, 4));
   const maxDay = daysInMonth(yearly ? 2024 : year, month); // a leap year lets a yearly date be 29 Feb
   const dd = Math.min(day, maxDay);
-  const onDate = `${yearly ? 2000 : year}-${pad(month + 1)}-${pad(dd)}`;
-  const invalid = !name.trim() || (!yearly && onDate < today);
+  // a moving holiday keeps its rule and stores the next occurrence (the server recounts it every year)
+  const ruleNext = rule ? nextRuleDate(rule) : null;
+  const ruleKnown = !!ruleNext;
+  const onDate = ruleNext ? ruleNext : `${yearly ? 2000 : year}-${pad(month + 1)}-${pad(dd)}`;
+  const invalid = !name.trim() || (!!rule && !ruleKnown) || (!rule && !yearly && onDate < today);
+
+  function pickHoliday(h: (typeof HOLIDAYS)[number]) {
+    setName(t(h.name));
+    setYearly(true);
+    setRule(h.rule ?? null);
+    if (h.month !== undefined && h.day !== undefined) {
+      setMonth(h.month);
+      setDay(h.day);
+    }
+  }
   const back = () => (router.canGoBack() ? router.back() : router.replace('/dates'));
 
   async function save() {
     setBusy(true);
     try {
       // a yearly date is stored in 2000 (a leap year): only day and month matter
-      await saveSpecialDate({ id: old?.id, name, on_date: onDate, yearly, remind, lead_days: lead, contact_id: contactId });
+      await saveSpecialDate({ id: old?.id, name, on_date: onDate, yearly: rule ? true : yearly, remind, lead_days: lead, contact_id: contactId, rule });
       showToast('Дата сохранена');
       if (remind) ensurePush(true);
       back();
@@ -105,8 +120,37 @@ export default function DateEditScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {!old ? (
+            <>
+              <Text variant="label" style={styles.step}>{t('Праздники')}</Text>
+              <View style={styles.chipsWrap}>
+                {HOLIDAYS.map((h) => (
+                  <Chip key={h.name} label={t(h.name)} selected={name === t(h.name)} onPress={() => pickHoliday(h)} />
+                ))}
+              </View>
+            </>
+          ) : null}
           <Input label={t('Повод')} placeholder={t('Например, наша годовщина')} maxLength={42} value={name} onChangeText={setName} />
 
+          {rule ? (
+            <>
+              <Text variant="label" style={styles.step}>
+                {t('Дата')}
+                {ruleKnown ? ` · ${Number(onDate.slice(8, 10))} ${MONTHS[Number(onDate.slice(5, 7)) - 1]} ${onDate.slice(0, 4)}` : ''}
+              </Text>
+              <Text variant="caption" tone="muted">
+                {!ruleKnown
+                  ? t('Дата пока неизвестна')
+                  : rule === 'mothers_day_kg'
+                    ? t('Третье воскресенье мая, дата меняется каждый год. Напомним вовремя')
+                    : t('Дата меняется каждый год. Указана примерно, точный день объявляет муфтият')}
+              </Text>
+              <Pressable accessibilityRole="button" onPress={() => setRule(null)} hitSlop={6}>
+                <Text variant="caption" tone="accent">{t('Указать дату вручную')}</Text>
+              </Pressable>
+            </>
+          ) : (
+          <>
           <Text variant="label" style={styles.step}>{t('Дата')} · {dd} {MONTHS[month]}{yearly ? '' : ` ${year}`}</Text>
           <View style={styles.months}>
             {MONTHS_SHORT.map((m, i) => (
@@ -133,6 +177,8 @@ export default function DateEditScreen() {
             </View>
           ) : null}
           {!yearly && onDate < today ? <Text variant="caption" tone="danger">{t('Эта дата уже прошла')}</Text> : null}
+          </>
+          )}
 
           <Text variant="label" style={styles.step}>{t('Для кого')}</Text>
           <ChoiceRow icon="person-outline" title={t('Без контакта')} active={!contactId} onPress={() => setContactId(null)} />
@@ -140,10 +186,12 @@ export default function DateEditScreen() {
             <ChoiceRow key={c.id} icon="heart-outline" title={c.name} sub={c.phone} active={contactId === c.id} onPress={() => setContactId(c.id)} />
           ))}
 
-          <View style={styles.toggleRow}>
-            <Text variant="label">{t('Каждый год')}</Text>
-            <Toggle label={t('Каждый год')} value={yearly} onChange={setYearly} />
-          </View>
+          {!rule ? (
+            <View style={styles.toggleRow}>
+              <Text variant="label">{t('Каждый год')}</Text>
+              <Toggle label={t('Каждый год')} value={yearly} onChange={setYearly} />
+            </View>
+          ) : null}
           <View style={styles.toggleRow}>
             <Text variant="label">{t('Напомнить')}</Text>
             <Toggle label={t('Напомнить')} value={remind} onChange={setRemind} />

@@ -107,6 +107,10 @@ export default function CheckoutScreen() {
   const delivery = gift || mode === 'delivery_buyer' ? card.delivery_price_minor : 0;
   const total = card.price_minor + delivery;
   const needsNewAddress = !gift && mode === 'delivery_buyer' && !addressId;
+  /** A saved contact without a phone or an address: ask for the missing part right here and offer to save it. */
+  const pickedNoPhone = !!picked && !wishCode && !phoneValid(picked.phone ?? '');
+  const pickedNoAddress = !!picked && !wishCode && (picked.address_line ?? '').trim().length < 5;
+  const pickedMissing = pickedNoPhone || pickedNoAddress;
 
   async function submit() {
     setError(null);
@@ -138,8 +142,21 @@ export default function CheckoutScreen() {
           await supabase.rpc('cancel_order', { p_order: order, p_reason: 'gift recipient failed' });
           throw e;
         }
-        if (!wishCode && saveContact && !contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
-          await saveGiftContact({ name: gName, phone: phoneValue(gPhone), address_line: gAddress }).catch(() => undefined);
+        if (!wishCode && saveContact) {
+          if (picked) {
+            // fill in what the saved contact was missing (phone, address), keep the rest as it was
+            if (pickedMissing) {
+              await saveGiftContact({
+                id: picked.id,
+                name: picked.name,
+                phone: phoneValue(gPhone) ?? picked.phone,
+                address_line: gAddress.trim() || picked.address_line,
+                comment: picked.comment,
+              }).catch(() => undefined);
+            }
+          } else if (!contacts.some((c) => c.name === gName.trim() && c.address_line === gAddress.trim())) {
+            await saveGiftContact({ name: gName, phone: phoneValue(gPhone), address_line: gAddress }).catch(() => undefined);
+          }
         }
         track('order_created', { listing_id: card!.id, delivery: 'gift', total_minor: total, wishlist: !!wishCode });
         setGiftContext(null);
@@ -250,20 +267,33 @@ export default function CheckoutScreen() {
                 </View>
               ) : (
                 <>
-                  {pickedContact ? (
-                    <Text variant="caption" tone="muted">
-                      {[pickedContact.address_line, pickedContact.phone].filter(Boolean).join(' · ')}
+                  {pickedContact && (!pickedNoPhone || !pickedNoAddress) ? (
+                    <Text variant="caption" tone="muted" style={styles.known}>
+                      {[pickedNoAddress ? null : pickedContact.address_line, pickedNoPhone ? null : pickedContact.phone].filter(Boolean).join(' · ')}
                     </Text>
                   ) : null}
-                  {pickedContact && !pickedContact.address_line ? (
-                    <Input label={t('Адрес получателя')} value={gAddress} onChangeText={setGAddress} placeholder={t('ул. Киевская 95, кв. 12')} />
+                  {pickedContact && pickedMissing ? (
+                    <View style={styles.form}>
+                      <Text variant="caption" tone="muted">
+                        {pickedNoPhone && pickedNoAddress
+                          ? t('Для доставки нужны телефон и адрес получателя')
+                          : pickedNoPhone
+                            ? t('Для доставки нужен телефон получателя: магазин позвонит, если не найдёт адрес')
+                            : t('Для доставки нужен адрес получателя')}
+                      </Text>
+                      {pickedNoPhone ? <PhoneInput label={t('Телефон получателя')} value={gPhone} onChange={setGPhone} /> : null}
+                      {pickedNoAddress ? (
+                        <Input label={t('Адрес получателя')} value={gAddress} onChangeText={setGAddress} placeholder={t('ул. Киевская 95, кв. 12')} />
+                      ) : null}
+                      <OptionRow title={t('Сохранить в близких')} sub={t('В следующий раз заполнится само')} value={saveContact} onChange={setSaveContact} />
+                    </View>
                   ) : null}
                   {needsGiftForm ? (
                     <View style={styles.form}>
                       <Input label={t('Имя получателя')} value={gName} onChangeText={setGName} placeholder={t('Мама, Айгерим…')} />
                       <PhoneInput label={t('Телефон получателя')} value={gPhone} onChange={setGPhone} />
                       <Input label={t('Адрес получателя')} value={gAddress} onChangeText={setGAddress} placeholder={t('ул. Киевская 95, кв. 12')} />
-                      <OptionRow title={t('Запомнить получателя')} sub={t('Появится в «Близких»')} value={saveContact} onChange={setSaveContact} />
+                      <OptionRow title={t('Сохранить в близких')} sub={t('Появится в «Близких»')} value={saveContact} onChange={setSaveContact} />
                     </View>
                   ) : null}
                 </>
@@ -455,6 +485,7 @@ const useStyles = makeStyles((colors) => ({
   card: { marginTop: space.md, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, gap: 2 },
   cardGap: { paddingVertical: 12 },
   form: { gap: space.md, paddingVertical: 8 },
+  known: { paddingTop: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   optionText: { flex: 1, gap: 1 },
   extras: { marginTop: space.lg },
