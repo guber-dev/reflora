@@ -3,7 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { type ListingCard, searchListings } from './listings';
+import { type ListingCard, searchAllListings } from './listings';
 
 export type FeedFilters = { lo: number | null; hi: number | null; sellers: string[]; tags: string[] };
 
@@ -58,15 +58,7 @@ let pool: { at: number; cards: Promise<ListingCard[]> } | null = null;
 /** All active bouquets (up to 300), cached for a minute: shops and price bounds for the filters, cards for a filtered feed. */
 export function activePool(fresh = false): Promise<ListingCard[]> {
   if (!pool || fresh || Date.now() - pool.at > 60_000) {
-    const cards = (async () => {
-      const all: ListingCard[] = [];
-      for (let offset = 0; offset < 300; offset += 100) {
-        const page = await searchListings({ sort: 'new', limit: 100, offset });
-        all.push(...page);
-        if (page.length < 100) break;
-      }
-      return all;
-    })();
+    const cards = searchAllListings({ sort: 'new' });
     pool = { at: Date.now(), cards };
     cards.catch(() => {
       pool = null;

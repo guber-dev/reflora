@@ -14,6 +14,7 @@ const editable: Record<string, string> = {
   'referral.percent': 'Баллы за покупку приглашённого, %',
   'referral.pending_hours': 'Через сколько часов баллы доступны',
   'order.reserve_minutes': 'Бронь букета на оплату, минут',
+  'feed.cheap_first_som': 'Сначала показывать букеты дешевле, сом (0 = выключить)',
   'payment.mode': 'Куда платит покупатель: platform или direct',
   'mechanics.referrals_enabled': 'Рефералы включены (true/false)',
   'mechanics.tasks_enabled': 'Задания включены (true/false)',
