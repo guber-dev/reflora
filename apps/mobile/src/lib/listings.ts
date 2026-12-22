@@ -30,6 +30,8 @@ export type ListingCard = {
   video?: string | null;
   tags: Tag[];
   published_at: string | null;
+  /** 0 = affordable, shown first; 1 and 2 are dearer. The server decides (setting feed.cheap_first_som). */
+  price_tier?: number;
   is_favorite?: boolean;
   is_mine?: boolean;
   /** People who saw the bouquet in the feed or opened it, and people who keep it in favourites (listing_stats). */
@@ -80,6 +82,17 @@ export async function searchListings(opts: {
   });
   if (error) throw error;
   return (data ?? []) as ListingCard[];
+}
+
+/** Every matching bouquet (up to 300), page by page: the server caps one page at 100. */
+export async function searchAllListings(opts: Omit<Parameters<typeof searchListings>[0], 'limit' | 'offset'>): Promise<ListingCard[]> {
+  const all: ListingCard[] = [];
+  for (let offset = 0; offset < 300; offset += 100) {
+    const page = await searchListings({ ...opts, limit: 100, offset });
+    all.push(...page);
+    if (page.length < 100) break;
+  }
+  return all;
 }
 
 export async function recordSwipe(listing: string, direction: SwipeDirection, source: FeedSource = 'general') {

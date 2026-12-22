@@ -16,7 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { formatMoney } from '@/lib/format';
 import { myReceivedWishlists, type ReceivedPerson, sharedWishlist } from '@/lib/gifts';
 import { useTabBar, useTabBarLift, useTabBarSpace } from '@/lib/tab-bar';
-import { fetchFeed, fetchTaxonomy, type ListingCard, searchListings, type SortKey, type Tag } from '@/lib/listings';
+import { fetchFeed, fetchTaxonomy, type ListingCard, searchAllListings, type SortKey, type Tag } from '@/lib/listings';
 import { font } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -114,7 +114,7 @@ export default function CatalogScreen() {
   // Keep the current grid on screen while the next one loads, so nothing jumps.
   useEffect(() => {
     setBusy(true);
-    searchListings({ tags: selected, sort, min: price.lo, max: price.hi, limit: 100 })
+    searchAllListings({ tags: selected, sort, min: price.lo, max: price.hi })
       .then(setItems)
       .catch(() => setItems([]))
       .finally(() => setBusy(false));
@@ -122,15 +122,9 @@ export default function CatalogScreen() {
 
   useEffect(() => {
     if (!open || pool) return;
-    (async () => {
-      const all: ListingCard[] = [];
-      for (let offset = 0; offset < 300; offset += 100) {
-        const page = await searchListings({ sort: 'cheap', limit: 100, offset });
-        all.push(...page);
-        if (page.length < 100) break;
-      }
-      setPool(all);
-    })().catch(() => setPool([]));
+    searchAllListings({ sort: 'cheap' })
+      .then(setPool)
+      .catch(() => setPool([]));
   }, [open, pool]);
 
   // Slider bounds: cheapest and dearest bouquet, rounded out to 500 сом.

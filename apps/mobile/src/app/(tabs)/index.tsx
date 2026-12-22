@@ -71,15 +71,15 @@ export default function FeedScreen() {
       let more: ListingCard[];
       const f = filtersRef.current;
       if (filtersActive(f)) {
-        // Filtered feed: matching bouquets from the whole catalogue, in a fresh random order.
+        // Filtered feed: matching bouquets from the whole catalogue, affordable first, random inside a price tier.
         const all = await activePool(reset);
-        more = shuffle(all.filter((c) => matchesFilters(c, f) && !seen.current.includes(c.id))).slice(0, 20);
+        more = shuffleByTier(all.filter((c) => matchesFilters(c, f) && !seen.current.includes(c.id))).slice(0, 20);
       } else if (replay.current) {
         if (replay.current.done) return;
         const page = await searchListings({ sort: 'new', offset: replay.current.offset });
         replay.current.offset += page.length;
         if (!page.length) replay.current.done = true;
-        more = shuffle(page.filter((c) => !seen.current.includes(c.id)));
+        more = shuffleByTier(page.filter((c) => !seen.current.includes(c.id)));
       } else {
         more = await fetchFeed(seen.current);
       }
@@ -345,6 +345,11 @@ function shuffle<T>(items: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+/** Random order inside each price tier; affordable bouquets stay ahead of dearer ones. */
+function shuffleByTier(items: ListingCard[]): ListingCard[] {
+  return shuffle(items).sort((a, b) => (a.price_tier ?? 0) - (b.price_tier ?? 0));
 }
 
 function pick(c: ListingCard) {
