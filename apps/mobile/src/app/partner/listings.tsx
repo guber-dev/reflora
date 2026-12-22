@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
+import { BulkUpload } from '@/components/office/bulk-upload';
 import { OfficeHeading, OfficePage } from '@/components/office/kit';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { VerifiedBadge } from '@/components/verified-badge';
@@ -23,9 +24,9 @@ export default function SellScreen() {
   const colors = useColors();
   const { session } = useAuth();
   const { seller, refreshSeller } = useSellerMode();
-  const params = useLocalSearchParams<{ new?: string }>();
+  const params = useLocalSearchParams<{ new?: string; bulk?: string }>();
   const [listings, setListings] = useState<ListingStats[]>([]);
-  const [mode, setMode] = useState<'list' | 'form'>(params.new === '1' ? 'form' : 'list');
+  const [mode, setMode] = useState<'list' | 'form' | 'bulk'>(params.new === '1' ? 'form' : params.bulk === '1' ? 'bulk' : 'list');
   const [plan, setPlan] = useState<MyPlanStatus | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -59,6 +60,13 @@ export default function SellScreen() {
       router.setParams({ new: undefined });
     }
   }, [params.new]);
+
+  useEffect(() => {
+    if (params.bulk === '1') {
+      setMode('bulk');
+      router.setParams({ bulk: undefined });
+    }
+  }, [params.bulk]);
 
   const refresh = useCallback(async () => {
     if (!seller) return;
@@ -109,6 +117,19 @@ export default function SellScreen() {
       </Screen>
     );
   }
+  if (mode === 'bulk') {
+    return (
+      <BulkUpload
+        seller={seller}
+        onCancel={() => setMode('list')}
+        onDone={async () => {
+          setMode('list');
+          await refreshSeller();
+          await refresh();
+        }}
+      />
+    );
+  }
   if (mode === 'form') {
     return (
       <ListingForm
@@ -131,14 +152,22 @@ export default function SellScreen() {
         title="Товары"
         count={listings.length}
         right={
-          <Button
-            title="Добавить товар"
-            icon={<Ionicons name="add" size={20} color={colors.accentText} />}
-            onPress={() => {
-              setEditId(null);
-              setMode('form');
-            }}
-          />
+          <View style={styles.addButtons}>
+            <Button
+              title="Массовая загрузка"
+              variant="secondary"
+              icon={<Ionicons name="images-outline" size={20} color={colors.text} />}
+              onPress={() => setMode('bulk')}
+            />
+            <Button
+              title="Добавить один товар"
+              icon={<Ionicons name="add" size={20} color={colors.accentText} />}
+              onPress={() => {
+                setEditId(null);
+                setMode('form');
+              }}
+            />
+          </View>
         }
       />
       <ShopBanner seller={seller} />
@@ -508,6 +537,7 @@ function ListingForm({
 
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  addButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.sm },
   sellerName: { flexShrink: 1 },
   list: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   item: { gap: space.xs, flexGrow: 1, flexBasis: 320, maxWidth: '100%' },
