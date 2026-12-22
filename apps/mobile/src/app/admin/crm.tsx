@@ -25,6 +25,8 @@ import {
   parseSheet,
   phoneHref,
   statusInfo,
+  waChatUrl,
+  waNumber,
   yandexRouteUrl,
 } from '@/lib/crm';
 import { instagramUrl } from '@/lib/shop';
@@ -52,6 +54,8 @@ function day(date: string | null) {
   if (date === addDays(1)) return 'завтра';
   return new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 }
+const WA_TEXT_KEY = 'flava.crm.waText';
+const readWaText = () => (Platform.OS === 'web' ? (localStorage.getItem(WA_TEXT_KEY) ?? '') : '');
 const isDue = (s: CrmShop) => !!s.next_step_at && s.next_step_at <= today() && !CLOSED.includes(s.status);
 
 export default function AdminCrm() {
@@ -169,6 +173,11 @@ export default function AdminCrm() {
                 {[s.address?.replace(/, Бишкек$/, ''), s.district?.replace(/ район$/, '')].filter(Boolean).join(' · ') || 'адреса нет'}
               </Text>
             </View>
+            {waNumber(s) ? (
+              <Pressable onPress={() => Linking.openURL(waChatUrl(waNumber(s)!))} hitSlop={8} accessibilityLabel="Открыть WhatsApp">
+                <Ionicons name="logo-whatsapp" size={22} color={colors.success} />
+              </Pressable>
+            ) : null}
             <Badge status={s.status} label={info.label} />
             {wide ? (
               <>
@@ -404,6 +413,11 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
     coords: shop.lat !== null ? `${shop.lat}, ${shop.lng}` : '',
   });
   const [saved, setSaved] = useState(false);
+  const [waText, setWaText] = useState(() => readWaText());
+  const saveWaText = (v: string) => {
+    setWaText(v);
+    if (Platform.OS === 'web') localStorage.setItem(WA_TEXT_KEY, v);
+  };
 
   useEffect(() => {
     crmCalls(shop.id).then(setCalls).catch(() => setCalls([]));
@@ -451,9 +465,9 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
   }
 
   const ig = instagramUrl(shop.instagram);
+  const wa = waNumber(shop);
   const links: { label: string; url: string }[] = [
     ...(shop.phone ? [{ label: `Позвонить ${shop.phone}`, url: phoneHref(shop.phone) }] : []),
-    ...(shop.whatsapp ? [{ label: 'WhatsApp', url: shop.whatsapp.startsWith('http') ? shop.whatsapp : `https://wa.me/${shop.whatsapp.replace(/\D/g, '')}` }] : []),
     ...(ig ? [{ label: 'Instagram', url: ig }] : []),
     ...(shop.gis_url ? [{ label: '2ГИС', url: shop.gis_url }] : []),
     ...(shop.telegram ? [{ label: 'Telegram', url: shop.telegram.startsWith('http') ? shop.telegram : `https://t.me/${shop.telegram.replace(/^@/, '')}` }] : []),
@@ -478,11 +492,31 @@ function ShopCard({ shop, onChange, onClose }: { shop: CrmShop; onChange: (p: Pa
       </View>
       {facts.length ? <Text variant="caption" tone="muted">{facts.join(' · ')}</Text> : null}
       {shop.categories ? <Text variant="caption" tone="faint">{shop.categories}</Text> : null}
+      {wa ? (
+        <View style={adminStyles.row}>
+          <Button title="WhatsApp: звонок или чат" onPress={() => Linking.openURL(waChatUrl(wa))} />
+          {waText.trim() ? (
+            <Button title="WhatsApp с текстом" variant="dark" onPress={() => Linking.openURL(waChatUrl(wa, waText.trim().replace(/\{магазин\}/g, shop.name)))} />
+          ) : null}
+          <Text variant="caption" tone="faint" style={{ flexBasis: '100%' }}>
+            Откроется чат с магазином, звонок начните кнопкой с трубкой в чате. Сразу позвонить ссылкой WhatsApp не даёт.
+          </Text>
+        </View>
+      ) : null}
       <View style={adminStyles.row}>
         {links.map((l) => (
           <Button key={l.label} title={l.label} variant="secondary" onPress={() => Linking.openURL(l.url)} />
         ))}
       </View>
+      {wa ? (
+        <Input
+          label="Текст первого сообщения в WhatsApp (общий для всех, {магазин} подставит название)"
+          placeholder="Здравствуйте! Меня зовут …"
+          value={waText}
+          onChangeText={saveWaText}
+          multiline
+        />
+      ) : null}
 
       <View style={styles.inner}>
         <Text variant="heading">Записать звонок</Text>
