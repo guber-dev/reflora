@@ -271,4 +271,16 @@ export function googleRouteUrl(stops: Pt[], mode: 'walk' | 'car') {
   }`;
 }
 
+/** Number for wa.me: the shop's WhatsApp (link or number), else its phone. Kyrgyz local numbers get 996. */
+export function waNumber(shop: { whatsapp: string | null; phone: string | null }): string | null {
+  const raw = shop.whatsapp?.match(/wa\.me\/(\d+)/)?.[1] ?? shop.whatsapp ?? shop.phone;
+  let d = (raw ?? '').replace(/\D/g, '');
+  if (d.length === 10 && d.startsWith('0')) d = `996${d.slice(1)}`;
+  if (d.length === 9) d = `996${d}`;
+  return d.length >= 11 ? d : null;
+}
+
+/** Opens a chat in WhatsApp (the app that owns wa.me links on this device). A link cannot start a call by itself. */
+export const waChatUrl = (num: string, text?: string) => `https://wa.me/${num}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+
 export const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
