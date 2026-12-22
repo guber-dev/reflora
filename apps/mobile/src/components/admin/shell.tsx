@@ -16,6 +16,7 @@ const nav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/orders', label: 'Заказы и оплаты', icon: 'bag-handle-outline' },
   { href: '/admin/listings', label: 'Модерация', icon: 'checkmark-done-outline' },
   { href: '/admin/reports', label: 'Жалобы', icon: 'flag-outline' },
+  { href: '/admin/crm', label: 'Обзвон', icon: 'call-outline' },
   { href: '/admin/shops', label: 'Магазины', icon: 'storefront-outline' },
   { href: '/admin/users', label: 'Пользователи', icon: 'people-outline' },
   { href: '/admin/payments', label: 'QR-реквизиты', icon: 'qr-code-outline' },
