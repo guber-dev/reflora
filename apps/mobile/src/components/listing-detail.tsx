@@ -25,7 +25,8 @@ import { supabase } from '@/lib/supabase';
 import { useTabBarLift } from '@/lib/tab-bar';
 import { layout, radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
-import { useT } from '@/lib/i18n';
+import { useI18n, useT } from '@/lib/i18n';
+import { type ListingTranslation, translateListing } from '@/lib/translate';
 
 const conditionLabel = { new: 'Свежий', excellent: 'Отличное', good: 'Хорошее' } as const; // translated at render
 
@@ -74,6 +75,23 @@ export function ListingDetail({
   const [reported, setReported] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
   const [shop, setShop] = useState<{ address: string | null; map_url: string | null } | null>(null);
+  // «Перевести»: machine translation of the shop's texts into the interface language (shops write in Russian).
+  const { lang } = useI18n();
+  const [tr, setTr] = useState<{ key: string; state: 'loading' | 'shown' | 'error'; data?: ListingTranslation } | null>(null);
+  const trKey = `${id}:${lang}`;
+  const trNow = tr?.key === trKey ? tr : null;
+  async function toggleTranslation() {
+    if (trNow?.state === 'shown') return setTr(null);
+    if (trNow?.state === 'loading') return;
+    setTr({ key: trKey, state: 'loading' });
+    track('listing_translate');
+    try {
+      const data = await translateListing(id, lang);
+      setTr((cur) => (cur?.key === trKey ? { key: trKey, state: 'shown', data } : cur));
+    } catch {
+      setTr((cur) => (cur?.key === trKey ? { key: trKey, state: 'error' } : cur));
+    }
+  }
   const photoW = inline ? inline.width : Math.min(width, layout.maxContentWidth);
 
   // In-place opening (inline): the media goes from the full card to ~half the height.
@@ -251,8 +269,37 @@ export function ListingDetail({
                 <Text tone="muted" style={styles.old}>{formatMoney(card.old_price_minor)}</Text>
               </View>
             ) : null}
-            {card.description ? <Text tone="muted" style={styles.desc}>{card.description}</Text> : null}
-            {card.composition ? <Text tone="muted">{t('Состав')}: {card.composition}</Text> : null}
+            {card.description ? (
+              <Text tone="muted" style={styles.desc}>
+                {trNow?.state === 'shown' && trNow.data?.description ? trNow.data.description : card.description}
+              </Text>
+            ) : null}
+            {card.composition ? (
+              <Text tone="muted">
+                {t('Состав')}: {trNow?.state === 'shown' && trNow.data?.composition ? trNow.data.composition : card.composition}
+              </Text>
+            ) : null}
+            {lang !== 'ru' && (card.description || card.composition) ? (
+              <Pressable onPress={toggleTranslation} hitSlop={8} style={styles.translate} accessibilityRole="button">
+                {trNow?.state === 'loading' ? (
+                  <ActivityIndicator size="small" color={colors.textMuted} />
+                ) : (
+                  <Ionicons name="language-outline" size={16} color={colors.accent} />
+                )}
+                <Text variant="caption" style={{ color: colors.accent }}>
+                  {trNow?.state === 'loading'
+                    ? t('Переводим…')
+                    : trNow?.state === 'shown'
+                      ? t('Показать оригинал')
+                      : trNow?.state === 'error'
+                        ? `${t('Не удалось перевести')} · ${t('Перевести')}`
+                        : t('Перевести')}
+                </Text>
+                {trNow?.state === 'shown' ? (
+                  <Text variant="caption" tone="muted">· {t('Переведено автоматически')}</Text>
+                ) : null}
+              </Pressable>
+            ) : null}
 
             {tagNames.length ? (
               <View style={styles.tags}>
@@ -488,6 +535,7 @@ const useStyles = makeStyles((colors) => ({
   sellerName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   sellerText: { flexShrink: 1 },
   desc: { marginTop: space.md },
+  translate: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', padding: space.lg, maxWidth: layout.maxContentWidth },
   topRight: { flexDirection: 'row', gap: space.sm },

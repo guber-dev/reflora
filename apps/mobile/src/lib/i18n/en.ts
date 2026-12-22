@@ -592,6 +592,11 @@ export const en: Record<string, string> = {
   "Роскошный": "Luxury",
   "Минимализм": "Minimal",
   "Полевой": "Wild",
+  "Перевести": "Translate",
+  "Переводим…": "Translating…",
+  "Показать оригинал": "Show original",
+  "Не удалось перевести": "Couldn't translate",
+  "Переведено автоматически": "Translated automatically",
 };
 
 /** English plurals, keyed by the Russian singular passed to tn(n, one, few, many). */

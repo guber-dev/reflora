@@ -11,6 +11,7 @@ export type EventName =
   | 'welcome_opened'
   | 'welcome_finished'
   | 'welcome_language'
+  | 'listing_translate'
   | 'onboarding_completed'
   | 'onboarding_skipped'
   | 'listing_impression'
