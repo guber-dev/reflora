@@ -96,6 +96,36 @@ export async function advanceOrder(order: string, to: string) {
   if (error) throw error;
 }
 
+/** A chat order whose recipient address is hidden from the buyer: the shop asks Flava for it by number. */
+export type AddressRequest = {
+  id: number;
+  created_at: string;
+  done_at: string | null;
+  listing_title: string | null;
+  shop_name: string | null;
+  shop_whatsapp: string | null;
+  shop_telegram: string | null;
+  buyer_name: string | null;
+  recipient_name: string | null;
+};
+export type RevealedAddress = { recipient_name: string | null; phone: string | null; address_line: string; address_comment: string | null };
+
+export async function addressRequests(): Promise<AddressRequest[]> {
+  const { data, error } = await supabase.rpc('admin_address_requests');
+  if (error) throw error;
+  return (data ?? []) as AddressRequest[];
+}
+/** null = no longer available (address removed, buyer blocked or the request is older than 30 days). Every call is written to the audit log. */
+export async function revealAddress(id: number): Promise<RevealedAddress | null> {
+  const { data, error } = await supabase.rpc('admin_reveal_address', { p_id: id });
+  if (error) throw error;
+  return ((data ?? []) as RevealedAddress[])[0] ?? null;
+}
+export async function closeAddressRequest(id: number, done: boolean) {
+  const { error } = await supabase.rpc('admin_close_address_request', { p_id: id, p_done: done });
+  if (error) throw error;
+}
+
 export type PaymentAccount = {
   id: string;
   label: string;
