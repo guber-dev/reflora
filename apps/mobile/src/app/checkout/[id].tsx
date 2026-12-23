@@ -8,17 +8,17 @@ import { Avatar } from '@/components/avatar';
 import { BouquetPhoto } from '@/components/bouquet-photo';
 import { ChoiceRow, placeIcon } from '@/components/choice-row';
 import { PhoneInput, phoneValid, phoneValue } from '@/components/phone-input';
-import { SellerContact } from '@/components/seller-contact';
 import { ShopLocation } from '@/components/shop-location';
 import { Toggle } from '@/components/toggle';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
+import { setChatOrder } from '@/lib/chat-order';
 import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, bishkekDay, createOrder, DELIVERY_SLOTS, myAddresses, orderErrorText, slotTime } from '@/lib/orders';
-import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
+import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, sharedWishlist, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 import { locale, t, useT } from '@/lib/i18n';
@@ -62,8 +62,6 @@ export default function CheckoutScreen() {
   const [openedAt] = useState(() => Date.now());
   const pickDeliveryAt = () => (when && slotTime(when.day, when.hour).getTime() > Date.now() ? slotTime(when.day, when.hour) : null);
   const [error, setError] = useState<string | null>(null);
-  // The shop has not added its own QR yet: the buyer arranges payment in a chat with the shop.
-  const [chatShop, setChatShop] = useState<{ name: string; whatsapp: string | null; telegram: string | null } | null>(null);
 
   useEffect(() => {
     if (authLoading) return; // wait for the stored session before deciding the user is signed out
@@ -164,22 +162,56 @@ export default function CheckoutScreen() {
         return;
       }
       let address = mode === 'delivery_buyer' ? addressId : null;
-      if (mode === 'delivery_buyer' && !address) address = await addAddress(newLine.trim(), null, null);
+      if (mode === 'delivery_buyer' && !address) {
+        address = await addAddress(newLine.trim(), null, null);
+        // saved now: a second attempt must reuse it, not add the same address again
+        setAddresses(await myAddresses());
+        setAddressId(address);
+      }
       const order = await createOrder({ listing: card!.id, deliveryType: mode, address, cardNote, comment, deliveryAt: pickDeliveryAt() });
       track('order_created', { listing_id: card!.id, delivery: mode, total_minor: total });
       router.replace({ pathname: '/order/[id]', params: { id: order } });
     } catch (e) {
       const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
       if (m.includes('seller payment details')) {
-        const { data } = await supabase.from('sellers').select('name, contact_whatsapp, contact_telegram').eq('id', card!.seller_id).maybeSingle();
-        track('order_chat_fallback', { listing_id: card!.id });
-        setChatShop({ name: data?.name ?? card!.seller_name, whatsapp: data?.contact_whatsapp ?? null, telegram: data?.contact_telegram ?? null });
+        await openChatOrder().catch((err) => setError(giftErrorText(err) ?? orderErrorText(err)));
       } else {
         setError(giftErrorText(e) ?? orderErrorText(e));
       }
     } finally {
       setBusy(false);
     }
+  }
+
+  /** The shop has no payment details in Flava yet: the order is arranged in a chat, on its own screen with a ready message. */
+  async function openChatOrder() {
+    // The server checks this only for real orders; without an address the shop would have nowhere to deliver.
+    if (wishCode) {
+      const [wish] = await sharedWishlist(wishCode);
+      if (wish && !wish.can_deliver) throw new Error('wishlist has no address');
+    }
+    const { data } = await supabase.from('sellers').select('name, contact_whatsapp, contact_telegram').eq('id', card!.seller_id).maybeSingle();
+    track('order_chat_fallback', { listing_id: card!.id });
+    setChatOrder({
+      listing: { id: card!.id, title: card!.title, photos: card!.photos, tags: card!.tags },
+      shop: { name: data?.name ?? card!.seller_name, whatsapp: data?.contact_whatsapp ?? null, telegram: data?.contact_telegram ?? null },
+      priceMinor: card!.price_minor,
+      deliveryMinor: delivery,
+      delivery: gift ? 'gift' : mode === 'pickup' ? 'pickup' : 'self',
+      buyerName: profile?.display_name ?? null,
+      address: !gift && mode === 'delivery_buyer' ? (addresses.find((a) => a.id === addressId)?.address_line ?? newLine.trim()) : null,
+      recipient: !gift
+        ? null
+        : wishCode
+          ? { hidden: true, name: (fromWishlist && giftCtx ? giftCtx.ownerName : picked?.name) ?? '' }
+          : { hidden: false, name: gName.trim(), phone: phoneValue(gPhone) ?? gPhone.trim(), address: gAddress.trim() },
+      surprise,
+      anonymous,
+      deliveryAt: pickDeliveryAt()?.toISOString() ?? null,
+      cardNote,
+      comment,
+    });
+    router.push({ pathname: '/checkout/chat/[id]', params: { id: card!.id } });
   }
 
   const needsGiftForm = gift && !wishCode && !contactId;
@@ -384,39 +416,20 @@ export default function CheckoutScreen() {
             {delivery ? <Line label={t('Доставка')} value={formatMoney(delivery)} /> : null}
           </View>
 
-          {chatShop ? (
-            <View>
-              <Text variant="heading" style={styles.hint}>{t('Закажите через чат с магазином')}</Text>
-              <Text tone="muted" style={styles.hint}>
-                {t('У магазина «{name}» пока нет QR для оплаты в Flava. Напишите ему: он подтвердит букет, время и способ оплаты.', { name: chatShop.name })}
-              </Text>
-              {chatShop.whatsapp || chatShop.telegram ? (
-                <SellerContact
-                  whatsapp={chatShop.whatsapp}
-                  telegram={chatShop.telegram}
-                  message={`Здравствуйте! Хочу заказать «${card.title}» за ${formatMoney(total)} (нашёл(а) в Flava).`}
-                />
-              ) : (
-                <Text tone="muted" style={styles.hint}>{t('Контакты магазина не указаны. Попробуйте другой букет.')}</Text>
-              )}
-            </View>
-          ) : null}
           <Text variant="caption" tone="faint" style={styles.legal}>
             {t('Букет закрепляется за вами на короткое время после перехода к оплате. Оплата переводом магазину по его QR-коду, затем прикрепите чек.')}
           </Text>
         </ScrollView>
-        {chatShop ? null : (
-          <View style={styles.footer}>
-            {error ? <Text variant="caption" tone="danger">{error}</Text> : null}
-            <View style={styles.footerRow}>
-              <View>
-                <Text variant="caption" tone="muted">{t('Итого')}</Text>
-                <Text variant="heading">{formatMoney(total)}</Text>
-              </View>
-              <Button title={t('Перейти к оплате')} onPress={submit} loading={busy} style={styles.cta} />
+        <View style={styles.footer}>
+          {error ? <Text variant="caption" tone="danger">{error}</Text> : null}
+          <View style={styles.footerRow}>
+            <View>
+              <Text variant="caption" tone="muted">{t('Итого')}</Text>
+              <Text variant="heading">{formatMoney(total)}</Text>
             </View>
+            <Button title={t('Перейти к оплате')} onPress={submit} loading={busy} style={styles.cta} />
           </View>
-        )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -490,7 +503,6 @@ const useStyles = makeStyles((colors) => ({
   optionText: { flex: 1, gap: 1 },
   extras: { marginTop: space.lg },
   small: { minHeight: 64 },
-  hint: { marginTop: space.md },
   summary: { marginTop: space.lg, paddingHorizontal: 4, gap: space.xs },
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   legal: { marginTop: space.md, textAlign: 'center' },
