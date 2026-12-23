@@ -108,6 +108,7 @@ function RootStack() {
       <Stack.Screen name="s/[code]" />
       <Stack.Screen name="listing/[id]" />
       <Stack.Screen name="checkout/[id]" />
+      <Stack.Screen name="checkout/chat/[id]" />
       <Stack.Screen name="order/[id]" />
       <Stack.Screen name="partner" />
       <Stack.Screen name="plans/index" />

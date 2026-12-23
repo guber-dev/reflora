@@ -23,9 +23,9 @@ export function whatsappUrl(raw: string | null | undefined, text?: string): stri
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
-export function telegramUrl(raw: string | null | undefined): string | null {
+export function telegramUrl(raw: string | null | undefined, text?: string): string | null {
   const h = telegramHandle(raw);
-  return h ? `https://t.me/${h}` : null;
+  return h ? `https://t.me/${h}${text ? `?text=${encodeURIComponent(text)}` : ''}` : null;
 }
 
 export async function openContact(url: string) {

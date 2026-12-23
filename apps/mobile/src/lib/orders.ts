@@ -163,9 +163,9 @@ export function slotTime(offset: number, hour: number): Date {
 }
 
 /** «15 декабря, 13:00–15:00» in Bishkek time. */
-export function formatSlot(at: string | Date) {
+export function formatSlot(at: string | Date, tag = locale()) {
   const t = new Date(new Date(at).getTime() + 6 * 3600_000);
-  const day = t.toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const day = t.toLocaleDateString(tag, { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const h = t.getUTCHours();
   return `${day}, ${String(h).padStart(2, '0')}:00–${String(h + 2).padStart(2, '0')}:00`;
 }
