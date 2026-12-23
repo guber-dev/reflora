@@ -5,7 +5,7 @@
 // The person can override it in Profile → «Язык» and, in Kyrgyzstan, on the first welcome screen.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCalendars, getLocales } from 'expo-localization';
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, Fragment } from 'react';
 import { Platform } from 'react-native';
 
 import { telegramLanguage } from '../telegram';
@@ -15,11 +15,32 @@ import { ky } from './ky';
 export type Lang = 'ru' | 'ky' | 'en';
 export type LangPreference = 'system' | Lang;
 
-export const LANGS: { key: Lang; label: string }[] = [
-  { key: 'ky', label: 'Кыргызча' },
-  { key: 'ru', label: 'Русский' },
-  { key: 'en', label: 'English' },
+/** `code`: the Latin short name shown instead of an icon (the owner's choice: KG, RU, EN). */
+export const LANGS: { key: Lang; label: string; code: string }[] = [
+  { key: 'ky', label: 'Кыргызча', code: 'KG' },
+  { key: 'ru', label: 'Русский', code: 'RU' },
+  { key: 'en', label: 'English', code: 'EN' },
 ];
+
+export function langCode(l: Lang): string {
+  return LANGS.find((x) => x.key === l)?.code ?? l.toUpperCase();
+}
+
+// The choice made in this session, so a read right after a change doesn't race the storage write.
+let chosen: LangPreference | null = null;
+// Where to go after the app is redrawn in a new language (the tree remounts, see I18nProvider).
+let returnRoute: string | null = null;
+
+/** Ask the app to open this route once it has been redrawn in the new language. */
+export function returnAfterLanguageChange(route: string) {
+  returnRoute = route;
+}
+/** The route asked for by returnAfterLanguageChange, once. */
+export function consumeReturnRoute(): string | null {
+  const r = returnRoute;
+  returnRoute = null;
+  return r;
+}
 
 const STORAGE_KEY = 'reflora.lang';
 const dicts: Record<Lang, Record<string, string> | null> = { ru: null, ky, en };
@@ -123,6 +144,7 @@ function readWebPreference(): LangPreference | null {
 
 /** Saved choice, or null if the person never picked a language. */
 export async function savedLangPreference(): Promise<LangPreference | null> {
+  if (chosen) return chosen;
   try {
     const v = await AsyncStorage.getItem(STORAGE_KEY);
     return isPreference(v) ? v : null;
@@ -153,6 +175,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       preference: pref,
       setPreference: (p) => {
+        chosen = p;
         setPref(p);
         AsyncStorage.setItem(STORAGE_KEY, p).catch(() => undefined);
       },
@@ -164,7 +187,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 
   if (preference === null) return null; // native reads the saved choice asynchronously; the splash stays up
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  // key={lang}: the whole app is drawn again on a language change. The React Compiler memoises JSX, so text from
+  // t() and from lib helpers (statusLabel, formatMoney, months) would otherwise stay in the old language.
+  return (
+    <I18nContext.Provider value={value}>
+      <Fragment key={lang}>{children}</Fragment>
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n() {

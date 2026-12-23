@@ -9,13 +9,16 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 export function ChoiceRow({
   icon,
+  badge,
   title,
   sub,
   active,
   chevron,
   onPress,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  /** Short text in the square instead of the icon (language codes: KG, RU, EN). */
+  badge?: string;
   title: string;
   sub?: string | null;
   /** Shows a filled check (radio-like choice). */
@@ -32,7 +35,11 @@ export function ChoiceRow({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
       <View style={[styles.mark, active && styles.markActive]}>
-        <Ionicons name={icon} size={20} color={colors.brand} />
+        {badge ? (
+          <Text variant="label" style={[styles.badge, { color: colors.brand }]}>{badge}</Text>
+        ) : icon ? (
+          <Ionicons name={icon} size={20} color={colors.brand} />
+        ) : null}
       </View>
       <View style={styles.body}>
         <Text variant="label" style={styles.title} numberOfLines={1}>{title}</Text>
@@ -61,6 +68,7 @@ const useStyles = makeStyles((colors) => ({
   markActive: { backgroundColor: colors.accentSoft },
   body: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 15 },
+  badge: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5 },
   check: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
 }));

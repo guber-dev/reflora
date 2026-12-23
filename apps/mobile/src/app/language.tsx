@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LanguagePicker } from '@/components/language-picker';
 import { Text } from '@/components/ui';
 import { makeStyles, useColors } from '@/theme/theme';
-import { useT } from '@/lib/i18n';
+import { returnAfterLanguageChange, useT } from '@/lib/i18n';
 
 export default function LanguageScreen() {
   const t = useT();
@@ -24,7 +24,7 @@ export default function LanguageScreen() {
         <View style={styles.headSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <LanguagePicker />
+        <LanguagePicker onPicked={() => returnAfterLanguageChange('/language')} />
       </ScrollView>
     </SafeAreaView>
   );

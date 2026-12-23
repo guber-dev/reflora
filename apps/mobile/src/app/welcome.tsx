@@ -33,6 +33,8 @@ export default function WelcomeScreen() {
   const { t, lang, setPreference } = useI18n();
   // People in Kyrgyzstan pick the language first (iOS has no Kyrgyz system language); elsewhere the system language is used.
   const [askLang, setAskLang] = useState<boolean | null>(null);
+  // Applied on «Дальше»: a language change redraws the whole app, so tapping a row only marks it.
+  const [picked, setPicked] = useState(lang);
   const styles = useStyles();
   const colors = useColors();
   const [step, setStep] = useState(0);
@@ -78,7 +80,7 @@ export default function WelcomeScreen() {
             <Text tone="muted" style={styles.lead}>Выберите язык · Choose language</Text>
             <View style={styles.langList}>
               {LANGS.map((l) => (
-                <ChoiceRow key={l.key} icon="language-outline" title={l.label} active={lang === l.key} onPress={() => setPreference(l.key)} />
+                <ChoiceRow key={l.key} badge={l.code} title={l.label} active={picked === l.key} onPress={() => setPicked(l.key)} />
               ))}
             </View>
           </Animated.View>
@@ -87,8 +89,8 @@ export default function WelcomeScreen() {
           <Button
             title={t('Дальше')}
             onPress={() => {
-              track('welcome_language', { lang });
-              setPreference(lang);
+              track('welcome_language', { lang: picked });
+              setPreference(picked);
               setAskLang(false);
             }}
             icon={<Ionicons name="arrow-forward" size={19} color={colors.accentText} />}
