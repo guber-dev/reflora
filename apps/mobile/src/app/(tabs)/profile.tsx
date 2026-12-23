@@ -22,7 +22,7 @@ import { useTabBarSpace } from '@/lib/tab-bar';
 
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, type ThemePreference, useColors, useTheme } from '@/theme/theme';
-import { LANGS, t, tn, useI18n } from '@/lib/i18n';
+import { LANGS, langCode, t, tn, useI18n } from '@/lib/i18n';
 
 export default function ProfileScreen() {
   const { t, lang, preference: langPref } = useI18n();
@@ -119,7 +119,7 @@ export default function ProfileScreen() {
 
       <Text variant="caption" tone="muted" style={styles.section}>{t('Приложение')}</Text>
       <View>
-        <ChoiceRow icon="language-outline" title={t('Язык')} sub={langPref === 'system' ? `${t('Как в системе')} · ${langName}` : langName} chevron onPress={() => router.push('/language')} />
+        <ChoiceRow badge={langCode(lang)} title={t('Язык')} sub={langPref === 'system' ? `${t('Как в системе')} · ${langName}` : langName} chevron onPress={() => router.push('/language')} />
         <ChoiceRow icon="moon-outline" title={t('Тема оформления')} sub={t(THEME_LABEL[preference])} chevron onPress={() => router.push('/settings')} />
         <ChoiceRow icon="chatbubble-ellipses-outline" title={t('Помощь')} sub={t('Напишите нам в Telegram')} chevron onPress={() => contactSupport().catch(() => undefined)} />
         <ChoiceRow icon="refresh-outline" title={t('Знакомство с Flava')} chevron onPress={() => router.push('/welcome')} />

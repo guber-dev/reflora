@@ -15,7 +15,7 @@ export function LanguagePicker({ onPicked }: { onPicked?: (p: LangPreference) =>
     <View>
       <ChoiceRow icon="phone-portrait-outline" title={t('Как в системе')} sub={sys} active={preference === 'system'} onPress={() => pick('system')} />
       {LANGS.map((l) => (
-        <ChoiceRow key={l.key} icon="language-outline" title={l.label} active={preference === l.key} onPress={() => pick(l.key)} />
+        <ChoiceRow key={l.key} badge={l.code} title={l.label} active={preference === l.key} onPress={() => pick(l.key)} />
       ))}
     </View>
   );
