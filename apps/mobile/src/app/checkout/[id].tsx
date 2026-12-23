@@ -13,12 +13,12 @@ import { Toggle } from '@/components/toggle';
 import { Button, Chip, Input, Screen, Text } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
-import { setChatOrder } from '@/lib/chat-order';
+import { createAddressRequest, setChatOrder } from '@/lib/chat-order';
 import { supabase } from '@/lib/supabase';
 import { formatMoney } from '@/lib/format';
 import { fetchListing, type ListingCard } from '@/lib/listings';
 import { addAddress, bishkekDay, createOrder, DELIVERY_SLOTS, myAddresses, orderErrorText, slotTime } from '@/lib/orders';
-import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, sharedWishlist, type GiftContact } from '@/lib/gifts';
+import { contactAvatars, getGiftContext, giftErrorText, myGiftContacts, saveGiftContact, setGiftContext, setOrderGift, type GiftContact } from '@/lib/gifts';
 import { radius, space } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 import { locale, t, useT } from '@/lib/i18n';
@@ -185,11 +185,8 @@ export default function CheckoutScreen() {
 
   /** The shop has no payment details in Flava yet: the order is arranged in a chat, on its own screen with a ready message. */
   async function openChatOrder() {
-    // The server checks this only for real orders; without an address the shop would have nowhere to deliver.
-    if (wishCode) {
-      const [wish] = await sharedWishlist(wishCode);
-      if (wish && !wish.can_deliver) throw new Error('wishlist has no address');
-    }
+    // Also fails when the wishlist has no address: the shop would have nowhere to deliver.
+    const request = wishCode ? await createAddressRequest(card!.id, wishCode) : null;
     const { data } = await supabase.from('sellers').select('name, contact_whatsapp, contact_telegram').eq('id', card!.seller_id).maybeSingle();
     track('order_chat_fallback', { listing_id: card!.id });
     setChatOrder({
@@ -202,8 +199,8 @@ export default function CheckoutScreen() {
       address: !gift && mode === 'delivery_buyer' ? (addresses.find((a) => a.id === addressId)?.address_line ?? newLine.trim()) : null,
       recipient: !gift
         ? null
-        : wishCode
-          ? { hidden: true, name: (fromWishlist && giftCtx ? giftCtx.ownerName : picked?.name) ?? '' }
+        : request !== null
+          ? { hidden: true, name: (fromWishlist && giftCtx ? giftCtx.ownerName : picked?.name) ?? '', request }
           : { hidden: false, name: gName.trim(), phone: phoneValue(gPhone) ?? gPhone.trim(), address: gAddress.trim() },
       surprise,
       anonymous,

@@ -3,6 +3,7 @@
 import { config } from './config';
 import type { ListingCard } from './listings';
 import { formatSlot } from './orders';
+import { supabase } from './supabase';
 
 /** Flava's WhatsApp: the shop asks here for an address the buyer must not see. */
 const FLAVA_WHATSAPP = 'https://wa.me/996551565382';
@@ -17,7 +18,7 @@ export type ChatOrder = {
   /** Buyer's own address, delivery to self only. */
   address: string | null;
   /** hidden = the gift goes to a wishlist owner: the buyer must see neither the address nor the phone, so they are not here at all. */
-  recipient: { hidden: true; name: string } | { hidden: false; name: string; phone: string; address: string } | null;
+  recipient: { hidden: true; name: string; request: number } | { hidden: false; name: string; phone: string; address: string } | null;
   surprise: boolean;
   anonymous: boolean;
   /** ISO time of the slot; null = as soon as possible. */
@@ -25,6 +26,13 @@ export type ChatOrder = {
   cardNote: string;
   comment: string;
 };
+
+/** Asks Flava to pass the hidden wishlist address to the shop. Only the request number comes back, never the address. */
+export async function createAddressRequest(listing: string, wishlistCode: string): Promise<number> {
+  const { data, error } = await supabase.rpc('create_address_request', { p_listing: listing, p_wishlist_code: wishlistCode });
+  if (error) throw error;
+  return data as number;
+}
 
 /** Kept in memory, not in the URL: it holds names, phones and addresses. */
 let draft: ChatOrder | null = null;
@@ -51,7 +59,7 @@ export function chatOrderMessage(o: ChatOrder): string {
     r ? `Получатель: ${r.name}` : null,
     r && !r.hidden ? `Телефон получателя: ${r.phone}` : null,
     r && !r.hidden ? `Адрес: ${r.address}` : null,
-    r?.hidden ? `Адрес и телефон получателя скрыты, я их не вижу. Запросите их, пожалуйста, у Flava: ${FLAVA_WHATSAPP}` : null,
+    r?.hidden ? `Адрес и телефон получателя скрыты, я их не вижу. Запросите их, пожалуйста, у Flava по номеру заявки ${r.request}: ${FLAVA_WHATSAPP}` : null,
     o.address ? `Адрес: ${o.address}` : null,
     r && o.surprise ? 'Это сюрприз: не говорите получателю, что внутри.' : null,
     r && o.anonymous ? 'Подарок анонимный: не говорите получателю, от кого он.' : null,

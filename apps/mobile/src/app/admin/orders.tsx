@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { AddressRequests } from '@/components/admin/address-requests';
 import { AdminShell, useAdminStyles } from '@/components/admin/shell';
 import { Button, Chip, Input, Text } from '@/components/ui';
 import { type AdminOrder, adminOrders, advanceOrder, confirmPayment, rejectPayment } from '@/lib/admin';
@@ -9,7 +10,7 @@ import { statusLabel, type OrderStatus } from '@/lib/orders';
 import { space } from '@/theme/tokens';
 import { useColors } from '@/theme/theme';
 
-type Filter = 'check' | 'active' | 'all';
+type Filter = 'check' | 'active' | 'all' | 'address';
 
 function nextSteps(o: AdminOrder): { to: string; label: string }[] {
   switch (o.status) {
@@ -36,6 +37,7 @@ export default function AdminOrders() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    if (filter === 'address') return; // its own list and data
     setItems(null);
     adminOrders(filter).then(setItems).catch(() => setItems([]));
   }, [filter]);
@@ -64,10 +66,13 @@ export default function AdminOrders() {
           <Chip label="Проверить оплату" selected={filter === 'check'} onPress={() => setFilter('check')} />
           <Chip label="В работе" selected={filter === 'active'} onPress={() => setFilter('active')} />
           <Chip label="Все" selected={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip label="Адреса для магазинов" selected={filter === 'address'} onPress={() => setFilter('address')} />
         </View>
       }>
       {error ? <Text tone="danger" style={{ marginBottom: space.md }}>{error}</Text> : null}
-      {items === null ? (
+      {filter === 'address' ? (
+        <AddressRequests />
+      ) : items === null ? (
         <ActivityIndicator color={colors.accent} />
       ) : items.length === 0 ? (
         <Text tone="muted">Здесь пусто.</Text>
