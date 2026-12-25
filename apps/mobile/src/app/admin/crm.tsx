@@ -105,6 +105,7 @@ export default function AdminCrm() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<Filter>('all');
   const [district, setDistrict] = useState<string>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [withNumber, setWithNumber] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -186,6 +187,9 @@ export default function AdminCrm() {
 
   const stageChips = CRM_STATUSES.filter((s) => !s.old || (shops ?? []).some((x) => x.status === s.key));
 
+  /** What is chosen in the folded filters, shown on their button. */
+  const picked = [status === 'all' || status === 'due' ? '' : statusInfo(status).label, district === 'all' ? '' : district.replace(/ район$/, '')].filter(Boolean).join(', ');
+
   return (
     <AdminShell
       title="Обзвон магазинов"
@@ -212,21 +216,39 @@ export default function AdminCrm() {
 
       <View style={{ gap: space.md, marginBottom: space.lg }}>
         <View style={styles.chips}>
-          <Chip style={styles.chip} label={`Все ${pool.length}`} selected={status === 'all'} onPress={() => setStatus('all')} />
-          <Chip style={styles.chip} label={`Связаться сегодня ${due}`} selected={status === 'due'} onPress={() => setStatus('due')} />
-          {stageChips.map((s) => (
-            <Chip key={s.key} style={styles.chip} label={`${s.label} ${count(s.key)}`} selected={status === s.key} onPress={() => setStatus(s.key)} />
-          ))}
-        </View>
-        <View style={styles.chips}>
           <View style={{ flexGrow: 1, flexBasis: 280 }}>
             <Input placeholder="Название, телефон, адрес или Instagram" value={query} onChangeText={setQuery} />
           </View>
+          <Chip style={styles.chip} label={`Связаться сегодня ${due}`} selected={status === 'due'} onPress={() => setStatus(status === 'due' ? 'all' : 'due')} />
           <Chip style={styles.chip} label="Только с номером" selected={withNumber} onPress={() => setWithNumber(!withNumber)} />
-          {districts.map((d) => (
-            <Chip key={d} style={styles.chip} label={d.replace(/ район$/, '')} selected={district === d} onPress={() => setDistrict(district === d ? 'all' : d)} />
-          ))}
+          <Chip style={styles.chip} label={picked ? `Фильтры: ${picked}` : 'Фильтры'} selected={!!picked} accessibilityState={{ expanded: filtersOpen }} onPress={() => setFiltersOpen(!filtersOpen)} />
+          {picked ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                if (status !== 'due') setStatus('all');
+                setDistrict('all');
+              }}>
+              <Text variant="label" tone="muted">Сбросить</Text>
+            </Pressable>
+          ) : null}
         </View>
+        {filtersOpen ? (
+          <>
+            <View style={styles.chips}>
+              <Chip style={styles.chip} label={`Все ${pool.length}`} selected={status === 'all'} onPress={() => setStatus('all')} />
+              {stageChips.map((s) => (
+                <Chip key={s.key} style={styles.chip} label={`${s.label} ${count(s.key)}`} selected={status === s.key} onPress={() => setStatus(s.key)} />
+              ))}
+            </View>
+            <View style={styles.chips}>
+              {districts.map((d) => (
+                <Chip key={d} style={styles.chip} label={d.replace(/ район$/, '')} selected={district === d} onPress={() => setDistrict(district === d ? 'all' : d)} />
+              ))}
+            </View>
+          </>
+        ) : null}
       </View>
 
       {shops === null ? (
