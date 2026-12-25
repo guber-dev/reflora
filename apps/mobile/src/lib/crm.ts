@@ -2,30 +2,45 @@ import { supabase } from './supabase';
 
 /** «Обзвон» in the admin: shops we call, their call history and points on the map (tables crm_shops, crm_calls). */
 
-export type CrmStatus = 'new' | 'no_answer' | 'callback' | 'visit_needed' | 'visit_planned' | 'registered' | 'refused';
+export type CrmStatus =
+  | 'new'
+  | 'messaged'
+  | 'no_answer'
+  | 'callback'
+  | 'passed_up'
+  | 'lpr_contact'
+  | 'lpr_sent'
+  | 'lpr_replied'
+  | 'visit_needed'
+  | 'visit_planned'
+  | 'registered'
+  | 'refused';
 export type CrmOutcome = Exclude<CrmStatus, 'new'> | 'note';
 
-/** tone is a palette key from the theme: pins and badges take their colour from useColors(). */
-export const CRM_STATUSES: { key: CrmStatus; label: string; tone: 'textFaint' | 'textMuted' | 'warning' | 'info' | 'accent' | 'success' | 'danger' }[] = [
-  { key: 'new', label: 'Новый', tone: 'textFaint' },
-  { key: 'no_answer', label: 'Не дозвонился', tone: 'textMuted' },
-  { key: 'callback', label: 'Перезвонить', tone: 'warning' },
-  { key: 'visit_needed', label: 'Нужен визит', tone: 'info' },
-  { key: 'visit_planned', label: 'Визит назначен', tone: 'accent' },
-  { key: 'registered', label: 'Зарегистрировался', tone: 'success' },
-  { key: 'refused', label: 'Отказ', tone: 'danger' },
+/** Stages of a deal in the order they usually happen. tone is a palette key from the theme; days: when to come back by default (null: never). */
+export const CRM_STATUSES: {
+  key: CrmStatus;
+  label: string;
+  tone: 'textFaint' | 'textMuted' | 'warning' | 'info' | 'accent' | 'success' | 'danger';
+  days: number | null;
+  /** Not offered as a button any more, kept so that saved rows still read well. */
+  old?: boolean;
+}[] = [
+  { key: 'new', label: 'Новый', tone: 'textFaint', days: null },
+  { key: 'messaged', label: 'Написал, жду ответа', tone: 'info', days: 1 },
+  { key: 'no_answer', label: 'Не ответили', tone: 'textMuted', days: 1 },
+  { key: 'callback', label: 'Просили перезвонить', tone: 'warning', days: 1 },
+  { key: 'passed_up', label: 'Передадут руководству', tone: 'warning', days: 3 },
+  { key: 'lpr_contact', label: 'Есть контакт руководства', tone: 'accent', days: 0 },
+  { key: 'lpr_sent', label: 'Написал руководству', tone: 'info', days: 3 },
+  { key: 'lpr_replied', label: 'Руководство ответило', tone: 'accent', days: 1 },
+  { key: 'visit_needed', label: 'Нужен визит', tone: 'info', days: 1, old: true },
+  { key: 'visit_planned', label: 'Визит назначен', tone: 'accent', days: 1, old: true },
+  { key: 'registered', label: 'Зарегистрировался', tone: 'success', days: null },
+  { key: 'refused', label: 'Отказ', tone: 'danger', days: null },
 ];
 export const statusInfo = (s: CrmStatus) => CRM_STATUSES.find((x) => x.key === s) ?? CRM_STATUSES[0];
-
-export const CRM_OUTCOMES: { key: CrmOutcome; label: string }[] = [
-  { key: 'visit_needed', label: 'Интересно, нужен визит' },
-  { key: 'visit_planned', label: 'Визит назначен' },
-  { key: 'callback', label: 'Перезвонить' },
-  { key: 'no_answer', label: 'Не дозвонился' },
-  { key: 'registered', label: 'Зарегистрировался' },
-  { key: 'refused', label: 'Отказ' },
-  { key: 'note', label: 'Просто заметка' },
-];
+export const outcomeLabel = (o: CrmOutcome) => (o === 'note' ? 'Заметка' : statusInfo(o).label);
 
 export type CrmShop = {
   id: string;
@@ -46,7 +61,9 @@ export type CrmShop = {
   price_median: number | null;
   kind: string | null;
   source: string | null;
+  /** The manager who decides (ЛПР): name and position, own number. */
   contact_person: string | null;
+  contact_phone: string | null;
   status: CrmStatus;
   assignee: string | null;
   next_step: string | null;
@@ -271,14 +288,15 @@ export function googleRouteUrl(stops: Pt[], mode: 'walk' | 'car') {
   }`;
 }
 
-/** Number for wa.me: the shop's WhatsApp (link or number), else its phone. Kyrgyz local numbers get 996. */
-export function waNumber(shop: { whatsapp: string | null; phone: string | null }): string | null {
-  const raw = shop.whatsapp?.match(/wa\.me\/(\d+)/)?.[1] ?? shop.whatsapp ?? shop.phone;
-  let d = (raw ?? '').replace(/\D/g, '');
+/** Number for wa.me from a wa.me link or a phone. Kyrgyz local numbers get 996. */
+export function toWa(raw: string | null): string | null {
+  let d = (raw?.match(/wa\.me\/(\d+)/)?.[1] ?? raw ?? '').replace(/\D/g, '');
   if (d.length === 10 && d.startsWith('0')) d = `996${d.slice(1)}`;
   if (d.length === 9) d = `996${d}`;
   return d.length >= 11 ? d : null;
 }
+/** The shop's WhatsApp, else its phone. */
+export const waNumber = (shop: { whatsapp: string | null; phone: string | null }) => toWa(shop.whatsapp ?? shop.phone);
 
 /** Opens a chat in WhatsApp (the app that owns wa.me links on this device). A link cannot start a call by itself. */
 export const waChatUrl = (num: string, text?: string) => `https://wa.me/${num}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
