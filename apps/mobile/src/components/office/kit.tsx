@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/brand-logo';
@@ -19,6 +19,10 @@ export const OFFICE_WIDE = 900;
 export const OFFICE_MAX = 1160;
 /** Pressable reports `hovered` on web only. */
 const isHovered = (state: object) => !!(state as { hovered?: boolean }).hovered;
+/** Browser tooltip: react-native-web does not pass `title` through. */
+function webTooltip(el: unknown, label: string) {
+  if (Platform.OS === 'web') (el as { setAttribute?: (k: string, v: string) => void } | null)?.setAttribute?.('title', label);
+}
 const PEONY = 'https://flava.world/l/peony.webp';
 
 export function OfficeTopBar({ section, right }: { section: string; right?: ReactNode }) {
@@ -57,31 +61,50 @@ export function OfficeSideNav({
   onSelect,
   title = 'Рабочее место',
   footer,
+  collapsed,
+  onToggle,
 }: {
   items: OfficeNavItem[];
   active: string;
   onSelect: (key: string) => void;
   title?: string;
   footer?: ReactNode;
+  /** Icons only. Pass onToggle to show the button that folds the menu. */
+  collapsed?: boolean;
+  onToggle?: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
   return (
-    <View style={styles.side}>
-      <Text variant="caption" tone="muted" style={styles.sideTitle}>{title}</Text>
+    <View style={[styles.side, collapsed && styles.sideCollapsed]}>
+      {onToggle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+          accessibilityState={{ expanded: !collapsed }}
+          onPress={onToggle}
+          style={(state) => [styles.navItem, collapsed && styles.navItemCollapsed, styles.sideToggle, isHovered(state) && styles.navHover]}>
+          {collapsed ? null : <Text variant="caption" tone="muted" style={styles.sideToggleText}>{title}</Text>}
+          <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-back'} size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : (
+        <Text variant="caption" tone="muted" style={styles.sideTitle}>{title}</Text>
+      )}
       <View style={styles.sideList}>
         {items.map((it) => {
           const on = it.key === active;
           return (
             <Pressable
               key={it.key}
+              ref={collapsed ? (el) => webTooltip(el, it.label) : undefined}
               accessibilityRole="link"
+              accessibilityLabel={it.label}
               accessibilityState={{ selected: on }}
               onPress={() => onSelect(it.key)}
-              style={(state) => [styles.navItem, on ? styles.navOn : isHovered(state) ? styles.navHover : null]}>
+              style={(state) => [styles.navItem, collapsed && styles.navItemCollapsed, on ? styles.navOn : isHovered(state) ? styles.navHover : null]}>
               <Ionicons name={it.icon} size={20} color={on ? colors.bg : colors.text} />
-              <Text style={[styles.navText, on && { color: colors.bg }]} numberOfLines={1}>{it.label}</Text>
-              {it.badge ? (
+              {collapsed ? null : <Text style={[styles.navText, on && { color: colors.bg }]} numberOfLines={1}>{it.label}</Text>}
+              {it.badge && !collapsed ? (
                 <View style={styles.navBadge}>
                   <Text variant="caption" style={{ color: colors.accentText }}>{it.badge}</Text>
                 </View>
@@ -90,7 +113,7 @@ export function OfficeSideNav({
           );
         })}
       </View>
-      {footer ? <View style={styles.sideFooter}>{footer}</View> : null}
+      {footer && !collapsed ? <View style={styles.sideFooter}>{footer}</View> : null}
     </View>
   );
 }
@@ -264,6 +287,10 @@ const useStyles = makeStyles((colors) => ({
   chipText: { flexShrink: 1, fontSize: 16 },
 
   side: { width: 260, paddingLeft: space.xl, paddingRight: space.md, paddingTop: space.xl, backgroundColor: colors.bg, flexShrink: 0 },
+  sideCollapsed: { width: 92, paddingRight: space.lg },
+  sideToggle: { height: 40, marginBottom: space.sm },
+  sideToggleText: { fontSize: 14, flex: 1 },
+  navItemCollapsed: { justifyContent: 'center', paddingHorizontal: 0 },
   sideTitle: { fontSize: 14, marginLeft: space.lg, marginBottom: space.md },
   sideList: { gap: 6 },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 52, paddingHorizontal: space.lg, borderRadius: 18 },

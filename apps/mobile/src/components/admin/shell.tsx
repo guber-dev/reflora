@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
@@ -25,6 +25,10 @@ const nav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/accounts', label: 'Аккаунты', icon: 'git-merge-outline' },
 ];
 
+// Remembered per browser: every admin page mounts its own shell.
+const MENU_KEY = 'flava.admin.menuCollapsed';
+const readCollapsed = () => Platform.OS === 'web' && localStorage.getItem(MENU_KEY) === '1';
+
 /** Admin layout in the office style (same kit as the shop cabinet): sidebar on wide screens, pills on phones. Only admins get past the gate. */
 export function AdminShell({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   const styles = useStyles();
@@ -34,6 +38,11 @@ export function AdminShell({ title, children, actions }: { title: string; childr
   const path = usePathname();
   const { width } = useWindowDimensions();
   const wide = width >= OFFICE_WIDE;
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggleMenu = () => {
+    if (Platform.OS === 'web') localStorage.setItem(MENU_KEY, collapsed ? '0' : '1');
+    setCollapsed(!collapsed);
+  };
 
   useEffect(() => {
     if (!session) return setRole(null);
@@ -61,7 +70,7 @@ export function AdminShell({ title, children, actions }: { title: string; childr
   }
 
   const page = (
-    <View style={styles.column}>
+    <View style={[styles.column, wide && collapsed && styles.columnWide]}>
       {wide ? null : (
         <>
           <View style={styles.brand}>
@@ -105,6 +114,8 @@ export function AdminShell({ title, children, actions }: { title: string; childr
             title="Управление"
             items={nav.map((n) => ({ key: n.href, label: n.label, icon: n.icon }))}
             active={path}
+            collapsed={collapsed}
+            onToggle={toggleMenu}
             onSelect={(href) => router.replace(href as never)}
             footer={<OfficeAside icon="shield-checkmark-outline" title="Админка Flava" text="Изменения здесь сразу видят покупатели и магазины" />}
           />
@@ -142,6 +153,8 @@ const useStyles = makeStyles((colors) => ({
   sideScroll: { flexGrow: 0, flexShrink: 0 },
   scroll: { alignItems: 'center', paddingBottom: space.xxxl },
   column: { width: '100%', maxWidth: OFFICE_MAX, paddingHorizontal: space.xl, paddingTop: space.lg },
+  // The folded menu gives its width to the page.
+  columnWide: { maxWidth: OFFICE_MAX + 240 },
   brand: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.md },
   nav: { gap: space.sm, paddingBottom: space.md },
   tab: { paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: colors.surface },
